@@ -268,6 +268,9 @@ export function warp(x, z, y) { Object.assign(P, { x, z, y: y ?? groundH(x, z, 2
 export function toLair() { if (P.ride) hopOut(); if (P.car) exitCar(true); endTaxi(); G.room = null; P.in = true; P.hide = null; P.sneak = false; G.sus = 0; warp(LX - 9, -5.6, 0); P.h = 0; G.setCam(PI - .35, .3); if (G.heat) { G.heat = 0; G.law = 0; SFX.clear(); toast('Down the drain. They lost you.'); G.lost = (G.lost || 0) + 1; } shelfDucks(); save(); }
 export function popOut(d) { warp(d.x + d.nx * .7, d.z + d.nz * .7, d.y); P.h = atan2(d.nx, d.nz); G.setCam(P.h, .2); for (let i = 0; i < 26; i++) spawnPed(true); }
 export function popUp(m) { P.in = false; warp(m.x, m.z + 1.4); SFX.boing(); P.vy = 7; P.on = false; }
+// however hard you bounce, fly or get launched, you stay inside the room you are in
+const headH = () => 1.95 * gator.HX.size[1];
+function indoors() { const R = P.in === true ? { x: LX, w: 34.4, d: 8.6 } : P.in && G.room ? { x: 1300, w: G.room.W / 2, d: G.room.D / 2 + .1 } : null; if (R) { P.x = clamp(P.x, R.x - R.w, R.x + R.w); P.z = clamp(P.z, -R.d, R.d); } }
 function walk(dt) {
   if (P.net > 0) { P.net -= dt; P.vx = P.vz = 0; P.mv = P.run = false; if (P.net <= 0) { P.net = 0; bustedEnd(); } return; } let [mx, my] = axis(); const l = min(1, hypot(mx, my)); if (P.hold > 0) { P.hold -= dt; P.vx = P.vz = 0; P.mv = P.run = false; return; } if (P.hide) { P.mv = P.run = false; if (l > .3 || P.jb > 0) P.hide = null; else return; }
   const fx = sin(yaw()), fz = cos(yaw()); let wx = fx * my - fz * mx, wz = fz * my + fx * mx; const wl = hypot(wx, wz) || 1; wx /= wl; wz /= wl; P.mv = l > .1; P.run = !!(K.ShiftLeft || K.ShiftRight) && P.mv && !P.swim && P.stun <= 0; if (P.run) P.sneak = false; const zoom = P.zoom > G.t;
@@ -276,7 +279,7 @@ function walk(dt) {
   P.jb = (P.jb || 0) - dt; P.co = P.on ? .1 : (P.co || 0) - dt; if (P.jb > 0 && (P.co > 0 || P.swim)) { P.vy = P.swim ? 8.4 : P.run ? 8.6 : 7.8; P.on = false; P.co = 0; P.jb = 0; P.swim = false; SFX.jump(); P.sw = .3; }
   else if (gator.kind === 'pigeon' && P.jb > 0 && !P.on && (P.flaps || 0) < 14) { P.flaps = (P.flaps || 0) + 1; P.jb = 0; P.vy = max(P.vy, 0) * .3 + 6.4; P.sw = .3; P.flap = .35; SFX.whip(); for (let i = 0; i < 4; i++) puff(P.x, P.y + .5, P.z, '#eef2ff', .16); if (!G.flew) { G.flew = 1; toast('Keep tapping jump to climb. Hold it to glide.'); } } if (P.on || P.swim) P.flaps = 0; P.flap = max(0, (P.flap || 0) - dt);
   P.dt = gator.kind === 'possum' && P.sneak && !P.mv && P.on ? (P.dt || 0) + dt : 0; if (P.dt > .45 && !P.dead) { P.dead = true; SFX.land(); toast(PK(['Playing dead. Very convincing.', '"Is it... okay?"', 'Bleh.'])); } if (!P.dt) P.dead = false;
-  pushOut(P, .42, P.y + .46, P.y + 1.6, nv); let cg = -99; // cars are solid, and you can stand on them
+  pushOut(P, .42, P.y + .46, P.y + 1.6, nv); indoors(); let cg = -99; // cars are solid, and you can stand on them
   for (const c of cars) {
     const f = sin(c.h), q = cos(c.h), dx = P.x - c.x, dz = P.z - c.z, a = dx * f + dz * q, b = dx * q - dz * f, hl = c.S.L / 2 + .1, hw = c.S.W / 2 + .05; if (abs(a) > hl + .35 || abs(b) > hw + .35) continue; const top = c.y + (c.S.box ? c.S.hr : abs(a - (c.S.zc || 0)) < (c.S.cl || 0) * .4 ? c.S.hr : c.S.hb);
     if (P.y > top - .45) { if (abs(a) < hl && abs(b) < hw) { cg = max(cg, top); if (P.on) { P.x += c.vx * dt; P.z += c.vz * dt; } } continue; }
@@ -287,8 +290,9 @@ function walk(dt) {
   else if (P.on) { if (g < P.y - .5) P.on = false; else { P.y = damp(P.y, g, 22, dt); P.vy = 0; } }
   if (!P.on && !P.swim) {
     P.air += dt; P.vy -= (P.vy > 0 && !K.Space && P.sw > -.2 ? 26 : 18) * dt; if (K.Space && P.vy < 0 && (G.owned.includes('umb') || gator.kind === 'pigeon')) { P.vy = max(P.vy, -2.3); P.glide = true; } P.y += P.vy * dt;
+    if (P.in) { const top = max(g, (P.in === true ? 4.85 : 4.15) - headH()); if (P.y > top) { P.y = top; if (P.vy > 5) { SFX.land(); burst(P.x, top + headH() - .1, P.z, 6, ['#fff', '#ffd23f']); } P.vy = min(P.vy, 0); } } // ceilings are real
     if (deep && P.y < WATER - .4) { P.swim = true; SFX.splash(); burst(P.x, WATER, P.z, 26, ['#fff', '#9fe3f0'], .2, 4, 6); }
-    else if (P.y <= g && P.vy <= 0) { P.y = g; if (info.b && info.b.bounce) { P.vy = 15.2; P.sw = -9; SFX.boing(); burst(P.x, P.y, P.z, 8, ['#fff', '#ffd23f']); } else { P.on = true; if (P.vy < -7) { SFX.land(); for (let i = 0; i < 5; i++) puff(P.x, P.y + .1, P.z); } P.vy = 0; } }
+    else if (P.y <= g && P.vy <= 0) { P.y = g; if (info.b && info.b.bounce) { P.vy = P.in ? 9.8 : 15.2; P.sw = -9; SFX.boing(); burst(P.x, P.y, P.z, 8, ['#fff', '#ffd23f']); } else { P.on = true; if (P.vy < -7) { SFX.land(); for (let i = 0; i < 5; i++) puff(P.x, P.y + .1, P.z); } P.vy = 0; } }
   } else P.air = 0;
   propsNear(P.x, P.z, p => { const dx = P.x - p.x, dz = P.z - p.z, d = hypot(dx, dz) || 1, r = p.D.r + .34; if (d < r && P.y < p.y + p.D.h - .3) { if (P.run && p.D.m <= 1) kick(p, -dx / d, -dz / d, 5); else { P.x = p.x + dx / d * r; P.z = p.z + dz / d * r; } } });
   const sp = hypot(P.vx, P.vz), pt = P.t; P.t += dt * (P.run ? 15.5 : P.sneak ? sp * 2.6 : min(13, sp * 2.05)); if (P.on && sp > .5 && floor(P.t / PI) !== floor(pt / PI)) { if (!P.sneak) SFX.step(P.run); if (P.run) puff(P.x, P.y + .08, P.z, '#d9d4c8', .16); } if (P.whip > 0) { P.whip = max(0, P.whip - dt / .42); if (P.hitT > 0 && (P.hitT -= dt) <= 0) slapHit(); }
