@@ -14,7 +14,10 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 
 - Cartoon look: one-piece sculpted characters and cars, flat shading, ink outlines
 - 8 x 8 block city where nearly every building has a door: cafes, shops, homes, offices, arcades, warehouses, the museum, the costume shop
-- 10 vehicles with drift physics, including a moped and boats
+- Countryside across two bridges: Maple Hollow (houses you can enter), Bea's Farm, Lake Soggybottom, a campsite, an airfield and Mount Nope with a road to the top
+- 15 vehicles: cars, moped, police cruiser, motorboat, speedboat, jet ski, sailboat and a flyable helicopter
+- 6 jobs with real tasks and pay: pizza, paper route, farm hand, lake taxi, mountain rescue, burger cook
+- Stealing (parcels, gnomes, pockets, registers, cars), witnesses, police chases, jail, and a home safe that survives an arrest
 - Suspicion meter, 7 outfits, up to 5 stars of heat, vans and agents that chase you
 - 19 story missions in three story lines: The Myth, Lost and Found, and Noodle War
 - 5 playable characters to pick and name: gator, rat, possum, pigeon and penguin
@@ -24,6 +27,8 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 
 ## Where things live
 
+- `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it
+- `js/world.js` country traffic, crimes, police routing, jail; `js/jobs.js` the jobs; `js/safe.js` the home safe
 | File | What it does |
 | --- | --- |
 | `index.html` | Page, HUD, menus, styles |

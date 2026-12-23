@@ -467,7 +467,7 @@ export function buildCity(scene) {
   // tidy ducks: keep 20
   while (spots.ducks.length > 20) spots.ducks.splice(Math.floor(rnd() * spots.ducks.length), 1);
 
-  buildCountry(g0);
+  buildCountry(g0); spots.manholes.push({ n: 'Maple Hollow', x: -404, z: -72 });
   for (const [k, q] of chunks) { const m = k.split('|')[0], me = new THREE.Mesh(q.build(), mats[m]); me.receiveShadow = true; me.castShadow = !['road', 'asphalt', 'walk', 'grass', 'sand', 'paver', 'mark', 'neon'].includes(m); g0.add(me); }
   chunks.clear();
   buildTrees(g0); buildLamps(g0); dressCountry(g0); return g0;

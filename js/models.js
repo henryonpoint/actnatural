@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Geo } from './city.js';
 import { toon, sculpt, rc, el, rb, cy, to, mir } from './toon.js';
-import { HEROES, headParts, jawParts, handParts, tailParts } from './heroes.js';
+import { HEROES, footParts, headParts, jawParts, handParts, tailParts } from './heroes.js';
 
 const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 // sections: [z, halfWidth, yBottom, yTop, xOffset?] -> smooth superellipse tube
@@ -42,6 +42,12 @@ export const CARS = {
   moped: { n: 'Putt Putt', L: 1.75, W: .62, hb: .8, hr: .82, top: 23, acc: 15, grip: 10, wr: .3, bike: 1, cols: ['#ff8fb4', '#36b6a8', '#ffd04a', '#ff5b4a'] },
   boat: { n: 'Seas the Day', L: 5, W: 2, hb: .8, hr: .8, top: 30, acc: 13, grip: 2.2, wr: .5, boat: 1, cols: ['#ff5b4a', '#fff1d8', '#1fb7ff'] }
 };
+Object.assign(CARS, {
+  jetski: { n: 'Wet Willy', L: 2.6, W: 1, hb: .7, hr: .7, top: 36, acc: 20, grip: 2.6, wr: .5, boat: 1, ski: 1, cols: ['#a4e22b', '#ff8fb4', '#1fb7ff', '#ffc21f'] },
+  speedboat: { n: 'Knot Speeding', L: 7, W: 2.3, hb: .9, hr: .9, top: 46, acc: 19, grip: 2, wr: .5, boat: 1, fast: 1, cols: ['#ff3d2e', '#8a4bff', '#ff7a1a'] },
+  sailboat: { n: 'Wind Breaker', L: 6, W: 2.2, hb: .8, hr: .8, top: 17, acc: 6, grip: 2.8, wr: .5, boat: 1, sail: 1, cols: ['#fff1d8', '#5fc4dc', '#f2b56b'] },
+  heli: { n: 'Chop Suey', L: 4.6, W: 2, hb: 1.3, hr: 2.3, top: 38, acc: 14, grip: 3, wr: .4, fly: 1, cols: ['#ff5b4a', '#ffc21f', '#36b6a8'] }
+}); CARS.police = { ...CARS.sedan, n: 'Police Cruiser', top: 36, acc: 19, cols: ['#27396f'], police: 1 };
 CARS.taxi = { ...CARS.sedan, n: 'Taxi', top: 33, acc: 15, cols: ['#ffc21f'], taxi: 1 };
 const wheelGeo = {};
 function wheel(r, w) {
@@ -54,6 +60,16 @@ function carGeo(type) {
   if (S.bike) {
     P = { k: .09, h: .032, P: [rc([0, .3, -.5], [0, .3, .35], .1, .09), rc([0, .3, .35], [0, .85, .62], .09, .05), el([0, .62, .52], [.24, .34, .1], [-.35, 0, 0]), el([0, .5, -.45], [.2, .22, .38]), el([0, .42, .72], [.12, .13, .24]), rc([0, .3, .3], [0, .3, -.1], .16, .16)] };
     T.push({ col: '#5a3a2c', k: .05, h: .03, P: [rb([0, .74, -.42], [.17, .07, .36], .07)] }, { col: '#2b2d35', k: .03, h: .026, P: [rc([-.34, .98, .5], [.34, .98, .5], .035), rc([0, .8, .6], [0, .98, .5], .04)] }); E.push({ col: '#fffbe0', h: .03, P: [el([0, .82, .66], [.12, .12, .1])] }, { col: '#ff3b30', h: .03, P: [el([0, .55, -.84], [.1, .06, .05])] });
+  } else if (S.fly) {
+    P = { k: .16, h: .055, P: [el([0, 1.25, .55], [.98, .95, 1.35]), rc([0, 1.5, -.6], [0, 1.75, -3.6], .5, .17), rb([0, 2.12, .1], [.42, .2, .75], .16), { ...rb([0, 2.1, -3.75], [.05, .55, .3], .05, [-.35, 0, 0]), k: .08 }, { ...rb([0, 1.72, -3.3], [.75, .05, .2], .05), k: .08 }], cut: [rb([0, 1.5, .75], [2, .5, .5], .2), rb([0, 1.75, 1.5], [.72, .52, .75], .2)] };
+    T.push({ col: '#2b2d35', h: .045, k: .06, P: mir(rc([.95, .16, 1.35], [.95, .16, -1.25], .07), rc([.95, .16, 1.35], [.95, .34, 1.62], .07), rc([.5, .6, .75], [.95, .16, .85], .06), rc([.5, .6, -.35], [.95, .16, -.65], .06)).concat(rc([0, 2.2, .1], [0, 2.75, .1], .1)) }, { col: '#c98d5a', h: .05, k: .05, P: [rb([0, .95, .55], [.7, .06, .75], .05), rb([0, 1.25, -.02], [.6, .4, .1], .08)] }, { col: cr, h: .05, k: .16, P: P.P, cut: P.cut, inf: .016, and: [rb([0, 1.02, 0], [3, .11, 5], .02)] }, { col: GL, h: .04, k: .05, P: [rb([0, 1.62, 1.52], [.6, .24, .04], .04, [-.6, 0, 0])] }); E.push({ col: '#fffbe0', h: .035, P: [el([0, .82, 1.84], [.17, .15, .1])] }, { col: '#ff3b30', h: .035, P: [el([0, 2.7, -3.95], .08)] });
+  } else if (S.ski) {
+    P = { k: .12, h: .04, P: [el([0, .22, .1], [.48, .32, 1.3]), rc([0, .45, .85], [0, .78, .38], .24, .16), rb([0, .52, -.5], [.24, .14, .62], .12)] }; T.push({ col: '#2b2d35', h: .035, k: .05, P: [rb([0, .7, -.5], [.2, .07, .55], .07), rc([-.4, .98, .3], [.4, .98, .3], .045), rc([0, .75, .4], [0, .98, .3], .05)] }, { col: '#fff', h: .04, k: .12, P: P.P, inf: .015, and: [rb([0, .26, 0], [2, .06, 3], .02)] });
+  } else if (S.boat && (S.fast || S.sail)) {
+    const q = S.L / 2; P = { k: .14, h: .06, P: [rb([0, .3, -q * .3], [hw, .44, q * .68], .3), el([0, .38, q * .4], [hw * .86, .44, q * .6])], cut: [rb([0, .88, -q * .28], [hw - .28, .5, q * .5], .2)] };
+    T.push({ col: '#c98d5a', h: .055, k: .05, P: [rb([0, .34, -q * .28], [hw - .24, .06, q * .52], .05), rb([0, .56, -q * .5], [hw - .32, .14, .28], .09)] }, { col: cr, h: .055, k: .05, P: P.P, and: [rb([0, .7, 0], [2, .06, 5], .02)] });
+    if (S.fast) T.push({ col: GL, h: .045, k: .05, P: [rb([0, 1.02, .75], [.78, .27, .05], .05, [-.6, 0, 0])] }, { col: '#fff', h: .05, k: .14, P: P.P, cut: P.cut, inf: .018, and: mir(rb([.32, .8, q], [.11, .6, q], .02)) }, { col: '#2b2d35', h: .045, k: .06, P: mir(rb([.42, .74, -q - .02], [.2, .34, .22], .12), rc([.42, .5, -q - .08], [.42, -.2, -q - .08], .09)) });
+    else { T.push({ col: '#8a5a3c', h: .05, k: .03, P: [rc([0, .4, .55], [0, 6, .55], .1, .07), rc([0, 1.35, .5], [0, 1.35, -2.3], .07)] }); for (const [a, b, d, c] of [[[0, 5.8, .42], [0, 1.5, .42], [.35, 1.5, -2.2], '#ffffff'], [[0, 5.4, .7], [0, 1, 2.7], [.2, 1.1, .75], '#ff6b4a']]) { for (const w of [0, 1]) X.quad(...(w ? [a, b, d, d] : [a, d, b, b]).map((v, i, A) => v), [0, 0, 1, 0, 1, 1, 0, 1], c); } }
   } else if (S.boat) {
     P = { k: .12, h: .055, P: [rb([0, .3, -.45], [hw, .42, 2], .3), el([0, .36, 1.35], [.82, .42, 1.35])], cut: [rb([0, .85, -.55], [hw - .26, .5, 1.45], .2)] };
     T.push({ col: '#c98d5a', h: .05, k: .05, P: [rb([0, .34, -.55], [hw - .22, .06, 1.5], .05), rb([0, .55, -1.2], [hw - .3, .14, .25], .09)] }, { col: cr, h: .05, k: .05, P: P.P, and: [rb([0, .66, 0], [2, .06, 4], .02)] }, { col: GL, h: .04, k: .05, P: [rb([0, .98, .55], [.66, .26, .05], .05, [-.5, 0, 0])] }, { col: '#2b2d35', h: .04, k: .06, P: [rb([0, .7, -2.5], [.24, .32, .2], .12), rc([0, .5, -2.55], [0, -.2, -2.55], .09)] });
@@ -74,6 +90,7 @@ function carGeo(type) {
     T.push({ col: S.cc ? '#2b2d35' : cr, h: .045, k: .05, P: [rb([0, .42, hl], [hw - .06, .11, .13], .1), rb([0, .42, -hl], [hw - .06, .11, .13], .1)] }); if (!S.bus) P.P = [...P.P, ...mir({ ...el([hw + .05, hb + .1, (S.box ? hl - .85 : S.zc + S.cl / 2 - .3)], [.13, .1, .08]), k: .06 })];
     const band = (c, y, t, z0 = 0, zl = 9) => T.push({ col: c, h: .05, k: .12, P: skin, cut, inf: .013, and: [rb([0, y, z0], [3, t, zl], .02)] });
     if (S.taxi) { band('#2b2d35', .72, .055, 0, L * .2); E.push({ col: '#fff1b8', h: .035, k: .03, P: [rb([0, hr + .09, S.zc], [.34, .13, .15], .08)] }); }
+    if (S.police) { T.push({ col: '#fff', h: .045, k: .12, P: skin, cut, inf: .014, and: [rb([0, .7, S.zc + .05], [3, .3, S.cl * .42], .02)] }, { col: '#ffd04a', h: .035, k: .02, P: mir(...[0, 1, 2, 3, 4].map(i => el([hw - .015, .72 + Math.cos(i * 1.2566) * .1, S.zc + .05 + Math.sin(i * 1.2566) * .1], [.04, .07, .07])), el([hw - .01, .72, S.zc + .05], [.045, .1, .1])) }, { col: '#2b2d35', h: .04, k: .03, P: [rb([0, hr - .02, S.zc], [.62, .05, .14], .04)] }); }
     if (S.wing) { P.P.push(...mir({ ...rc([.62, .8, -1.8], [.62, 1.16, -1.95], .06), k: .08 }), { ...rb([0, 1.2, -1.98], [.98, .05, .22], .05), k: .06 }); T.push({ col: '#fff', h: .045, k: .12, P: skin, cut, inf: .013, and: mir(rb([.24, 1, 0], [.11, 2, 9], .02)).map(q => ({ ...q })) , }); }
     if (S.cc) { band('#ff7a3d', .82, .13); T.push({ col: '#ff7a3d', h: .045, k: .1, P: cab, inf: .022, and: mir(el([hw, 1.55, -.85], [.3, .44, .44])) }, { col: '#f7f3ea', h: .045, k: .1, P: cab, inf: .03, and: mir(el([hw, 1.55, -.85], [.3, .34, .34])) }, { col: '#6fae3c', h: .035, k: .08, P: mir(el([hw - .02, 1.5, -.85], [.08, .13, .24]), el([hw - .02, 1.64, -.72], [.08, .09, .09])) }, { col: '#ff3b30', h: .035, k: .02, P: mir(rc([hw + .02, 1.8, -1.1], [hw + .02, 1.3, -.6], .045)) }); }
     if (S.ice) { band('#ff8fb4', .86, .16); band('#5fc4dc', .62, .05); T.push({ col: '#e0a35a', h: .045, k: .05, P: [rc([0, 2.55, -.5], [0, 3.05, -.5], .08, .32)] }, { col: '#ff8fb4', h: .05, k: .16, P: [el([0, 3.3, -.5], [.46, .4, .46]), ...[0, 1, 2, 3, 4].map(i => el([Math.cos(i * 1.26) * .34, 3.1, -.5 + Math.sin(i * 1.26) * .34], .16))] }, { col: '#fff6e2', h: .045, k: .12, P: [el([.02, 3.72, -.5], [.33, .3, .33])] }, { col: '#e8384f', h: .035, P: [el([.04, 4.06, -.5], .12)] }); for (let i = 0; i < 6; i++) X.add(new THREE.BoxGeometry(.64, .06, .3), hw + .24, 2.24, -1.7 + i * .3, i % 2 ? '#fff' : '#ff8fb4', 1, 1, 1, 0, 0, -.35); }
@@ -84,11 +101,12 @@ function carGeo(type) {
 export const warmCars = () => { for (const t in CARS) carGeo(t); };
 export function makeCar(type, c) {
   const S = CARS[type], g = new THREE.Group(), body = grp(g), [p, t, e] = carGeo(type); c ||= S.cols[Math.floor(Math.random() * S.cols.length)]; const pm = mesh(p, paint(c)); body.add(pm, mesh(t, M.trim)); if (e.attributes.position) body.add(new THREE.Mesh(e, M.glow)); const wz = S.L * .31, wh = [];
-  if (!S.boat) for (const [x, z] of S.bike ? [[0, 1.05], [0, -.98]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = grp(g, x * (S.W / 2 - .17), S.wr, z * wz), w = mesh(wheel(S.wr, S.bike ? .16 : .3), M.trim); h.add(w); wh.push([h, w, z > 0]); }
-  if (S.cc) { const q = [-.33, .33].map(x => { const m = new THREE.Mesh(sirenGeo ||= sculpt([{ h: .035, P: [rb([0, 0, 0], [.27, .12, .16], .1)] }]), new THREE.MeshBasicMaterial({ color: '#ff8a1f' })); m.position.set(x, S.hr + .06, .2); body.add(m); return m; }); g.userData.siren = q; }
+  if (!S.boat && !S.fly) for (const [x, z] of S.bike ? [[0, 1.05], [0, -.98]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = grp(g, x * (S.W / 2 - .17), S.wr, z * wz), w = mesh(wheel(S.wr, S.bike ? .16 : .3), M.trim); h.add(w); wh.push([h, w, z > 0]); }
+  if (S.fly) { const r = grp(body, 0, 2.78, .1), a = new Geo(); for (let i = 0; i < 4; i++) a.add(new THREE.BoxGeometry(.26, .05, 3.7).translate(0, 0, 1.85), 0, 0, 0, i % 2 ? '#fff' : '#3a3f4a', 1, 1, 1, i * PI2); a.add(new THREE.CylinderGeometry(.18, .2, .2, 14), 0, 0, 0, '#2b2d35'); r.add(mesh(a.build(), M.trim)); const t = grp(body, .16, 1.95, -3.72), b = new Geo(); for (let i = 0; i < 3; i++) b.add(new THREE.BoxGeometry(.04, .13, .62).translate(0, 0, .3), 0, 0, 0, i ? '#fff' : '#ff5b3a', 1, 1, 1, 0, i * 2.094); t.add(mesh(b.build(), M.trim)); g.userData.rotor = r; g.userData.tail = t; }
+  if (S.cc || S.police) { const q = [-.33, .33].map(x => { const m = new THREE.Mesh(sirenGeo ||= sculpt([{ h: .035, P: [rb([0, 0, 0], [.27, .12, .16], .1)] }]), new THREE.MeshBasicMaterial({ color: '#ff8a1f' })); m.position.set(x, S.hr + .06, S.police ? S.zc : .2); body.add(m); return m; }); g.userData.siren = q; }
   g.userData.body = body; g.userData.wheels = wh; g.userData.setPaint = q => { pm.material = paint(q); }; return g;
 }
-let sirenGeo;
+let sirenGeo; const PI2 = Math.PI / 2;
 
 /* =============== Willie =============== */
 const SK = '#74bb3c', SK2 = '#4f9430', BELLY = '#f3ee9f';
@@ -115,13 +133,13 @@ export function makeHero(kind = 'gator') {
   bind();
   /* head: one piece, from skull to snout */
   const b = (n, q) => ({ ...q, bn: n });
-  if (!X) rigid.head ||= sculpt([{ col: SK, k: .11, h: .023, P: [el([0, .13, -.1], [.27, .23, .25]), el([0, .06, .22], [.225, .125, .34]), el([0, .065, .6], [.215, .115, .24]), el([0, .1, -.22], [.2, .2, .2]), ...mir(el([.15, .31, -.03], [.165, .165, .15]), { ...el([.095, .155, .73], [.07, .06, .07]), k: .05 }, el([.2, .02, .06], [.1, .1, .16])), ...[0, 1, 2].map(i => ({ ...el([0, .33 - i * .11, -.24 - i * .06], [.035, .075, .06], [-.6 - i * .3, 0, 0]), k: .03, col: SK2 }))] }, { col: '#2c4a1c', h: .014, P: mir(el([.1, .205, .755], [.026, .016, .022])) }, { col: '#fffdf2', h: .016, k: .02, P: mir(rc([.185, .0, .36], [.18, -.06, .365], .026, .008), rc([.2, .0, .55], [.195, -.075, .56], .03, .008), rc([.12, .01, .8], [.115, -.05, .81], .024, .007)) }]);
-  add(head, X ? own('head', headParts[kind]) : rigid.head); head.scale.setScalar(X ? 1.32 : 1.2);
+  if (!X) rigid.head ||= sculpt([{ col: SK, k: .11, h: .023, P: [el([0, .13, -.1], [.27, .23, .25]), el([0, .06, .22], [.225, .125, .34]), el([0, .065, .6], [.215, .115, .24]), el([0, .1, -.22], [.2, .2, .2]), ...mir(el([.15, .31, -.03], [.165, .165, .15]), { ...el([.095, .155, .73], [.07, .06, .07]), k: .05 }, el([.2, .02, .06], [.1, .1, .16])), ...[0, 1, 2].map(i => ({ ...el([0, .33 - i * .11, -.24 - i * .06], [.035, .075, .06], [-.6 - i * .3, 0, 0]), k: .03, col: SK2 }))] }, { col: SK2, k: .06, h: .018, P: [...mir({ ...rc([.07, .47, .1], [.27, .5, .0], .045, .032), k: .03 }), ...mir(el([.12, .175, .38], [.03, .012, .034]), el([.07, .165, .52], [.024, .012, .028]), el([.17, .15, .56], [.02, .012, .024]))] }, { col: '#2c4a1c', h: .014, P: mir(el([.1, .212, .765], [.032, .02, .028])) }, { col: '#fffdf2', h: .016, k: .02, P: [...mir(rc([.185, .0, .34], [.18, -.065, .345], .03, .008), rc([.205, .0, .5], [.2, -.06, .51], .026, .008), rc([.12, .01, .8], [.115, -.055, .81], .026, .007)), rc([-.2, .0, .65], [-.195, -.095, .66], .036, .009)] }, { col: '#ffc528', h: .016, k: .02, P: [rc([.2, .0, .65], [.195, -.1, .66], .037, .01)] }]);
+  add(head, X ? own('head', headParts[kind]) : rigid.head); head.scale.setScalar(X ? 1.5 : 1.27);
   const jaw = grp(head, 0, -.03, -.1); R.jaw = jaw; if (!X) rigid.jaw ||= sculpt([{ col: BELLY, k: .09, h: .023, P: [el([0, -.05, .14], [.23, .1, .26]), el([0, -.045, .5], [.195, .065, .36]), el([0, -.045, .72], [.19, .06, .16])] }, { col: '#c23c4e', k: .05, h: .023, P: [el([0, .005, .42], [.15, .03, .36])] }, { col: '#ff8a94', k: .05, h: .023, P: [el([0, .02, .5], [.095, .03, .24])] }]); add(jaw, X ? own('jaw', jawParts[kind]) : rigid.jaw);
   R.lids = []; R.pup = []; const lidG = new Geo().add(new THREE.SphereGeometry(.163, 28, 14, 0, 6.2832, 0, Math.PI / 2), 0, 0, 0, HX.lid).build(), [ex, ey, ez, es] = HX.eye;
   for (const s of [-1, 1]) {
     const e = grp(head, s * ex, ey, ez); e.scale.setScalar(es); add(e, new Geo().add(sph(.15, 28, 20), 0, 0, 0, HX.wh), M.glow); const pq = grp(e), p = grp(pq); pq.rotation.y = X ? s * HX.sp : -s * .1; const pm = new THREE.Mesh(new Geo().add(sph(.1, 22, 16), 0, 0, .06, HX.iris, 1, 1.05, .94).add(sph(.062, 18, 14), 0, 0, .1, '#1a1410', .85, 1.15, .96).add(sph(.024, 10, 8), .03, .042, .152, '#fff').build(), M.glow); p.add(pm); R.pup.push(p);
-    const l = grp(e); add(l, lidG); l.rotation.z = s * .16; R.lids.push(l); const lo = grp(e); add(lo, new Geo().add(new THREE.SphereGeometry(.16, 24, 10, 0, 6.2832, Math.PI * .72, Math.PI * .28), 0, 0, 0, kind === 'possum' ? '#4a4654' : kind === 'penguin' ? '#ffffff' : HX.lid));
+    const l = grp(e); add(l, lidG); l.rotation.z = s * .16; R.lids.push(l); const lo = grp(e); add(lo, new Geo().add(new THREE.SphereGeometry(.16, 24, 10, 0, 6.2832, Math.PI * .72, Math.PI * .28), 0, 0, 0, kind === 'possum' ? '#38333f' : kind === 'penguin' ? '#ffffff' : HX.lid));
   }
   if (!X) rigid.hand ||= sculpt([{ col: SK, k: .05, h: .02, P: [el([0, -.04, .01], [.095, .11, .085]), rc([-.06, -.09, .02], [-.075, -.17, .035], .042, .036), rc([0, -.1, .02], [0, -.195, .04], .044, .037), rc([.06, -.09, .02], [.075, -.17, .035], .042, .036), rc([0, -.03, .06], [0, -.09, .13], .042, .035)] }]); R.arms.forEach(a => { add(a.hand, X ? own('hand', handParts[kind]) : rigid.hand); a.hand.scale.setScalar(1.12); });
   if (X) rigid[kind + 'tail'] ||= sculpt(tailParts[kind](b, B.neck, B.tail), bones); else rigid.tail ||= sculpt([{ col: SK, k: .1, h: .028, P: [b(B.neck, rc([0, -.1, 0], [0, .1, 0], .16, .15)), ...R.tail.map((_, i) => b(B.tail(i), rc([0, 0, .03], [0, 0, -.25], .2 * (1 - i / 8.2), .2 * (1 - (i + 1) / 8.2)))), ...R.tail.map((_, i) => b(B.tail(i), { ...el([0, .19 * (1 - i / 8), -.12], [.03, .085 * (1 - i / 11), .075], [-.5, 0, 0]), k: .035, col: SK2 }))] }], bones);
@@ -143,7 +161,7 @@ export function makeHero(kind = 'gator') {
       const shoe = sculpt([{ col: F.shoe, k: .08, h: .022, P: [el([0, .02, -.03], [.12, .13, .15]), el([0, -.02, .15], [.145, .105, .2])], cut: [rb([0, -.17, 0], [1, .09, 1], .01)] }, { col: F.shoe === '#ffffff' ? '#ff6b4a' : '#fff4e0', k: .06, h: .022, P: [rb([0, -.062, .08], [.13, .05, .255], .05)] }, { col: '#fff', k: .02, h: .016, P: [0, 1, 2].map(i => rc([-.05, .1 - i * .025, .1 + i * .055], [.05, .1 - i * .025, .1 + i * .055], .014)) }]);
       geos[id] = [g, shoe]; root.position.copy(pos); root.rotation.copy(rot); root.scale.copy(sc); if (par) par.add(root);
     }
-    const m = new THREE.SkinnedMesh(geos[id][0], M.char); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); m.bind(R.skel, new THREE.Matrix4()); wear.push(m); R.legs.forEach(l => on(l.f, geos[id][1]));
+    const m = new THREE.SkinnedMesh(geos[id][0], M.char); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); m.bind(R.skel, new THREE.Matrix4()); wear.push(m); R.legs.forEach(l => on(l.f, HX.foot ? (rigid['foot' + kind] ||= sculpt(footParts(HX.foot))) : geos[id][1]));
     if (F.case) on(R.arms[1].hand, sculpt([{ col: '#8a5430', k: .03, h: .026, P: [rb([0, -.37, 0], [.055, .17, .23], .05)] }, { col: '#ffd45e', k: .03, h: .02, P: [to([0, -.2, 0], .06, .016, [0, 0, 1.57])] }]));
     const H = [], sk = [el([0, .13, -.1], [.27, .23, .25])];
     if (F.hat === 'fedora') H.push({ col: '#9a7446', k: .05, h: .026, P: [rb([0, .5, -.16], [.42, .025, .4], .025), rc([0, .52, -.16], [0, .68, -.16], .22, .16)] }, { col: '#3a2a20', k: .04, h: .024, P: [to([0, .555, -.16], .215, .03)] });
@@ -156,7 +174,7 @@ export function makeHero(kind = 'gator') {
   R.wear('hoodie'); return R;
 }
 // procedural animation. s: {v speed 0..1.., run, sneak, air, swim, whip, drive, t phase, talk}
-export function animGator(R, s, dt) {
+export function animGator(R, s, dt) { let cl2 = 0;
   const { hips, torso, head, arms, legs, tail, body } = R, k = 1 - Math.exp(-14 * dt), L = (o, p, v) => { o[p] += (v - o[p]) * k; }; const t = s.t, S = Math.sin, C = Math.cos, mv = Math.min(1, s.v / 2.5);
   R.bt = (R.bt || 0) + dt; const id = S(R.bt * 2.2); let q = { hy: .82, bx: 0, tx: .03, hx: -.02, ty: 0 };
   if (s.drive) { legs.forEach(l => { L(l.a.rotation, 'x', -1.45); L(l.k.rotation, 'x', 1.25); L(l.f.rotation, 'x', 0); }); arms.forEach(a => { L(a.a.rotation, 'x', -1.15); L(a.a.rotation, 'z', a.s * -.05); L(a.e.rotation, 'x', -.35); }); q.hy = .55; }
@@ -175,7 +193,7 @@ export function animGator(R, s, dt) {
   if (s.dance) { const q = R.bt * 9; body.rotation.y = Math.sin(q * .5) * .9; hips.position.y += Math.abs(Math.sin(q)) * .12; arms.forEach(a => { a.a.rotation.z = a.s * (1.6 + Math.sin(q + a.s) * .8); }); }
   const tb = s.run ? -.75 : s.swim ? -.9 : s.drive ? .5 : s.dead ? -.3 : s.sneak ? .1 : R.HX.bird ? .25 : -.05; tail.forEach((b, i) => { const p = R.bt * (s.run || s.swim ? 9 : 2.2) + (s.run ? 0 : t) - i * .55; b.rotation.y = S(p) * (s.run ? .16 : s.swim ? .3 : .1 + .04 * mv) + (s.whip > 0 ? -.28 : 0); b.rotation.x += ((i === 0 ? tb - .25 : i < 3 ? -.13 : .16) - b.rotation.x) * k; });
   // face
-  R.bl = (R.bl ?? 2) - dt; if (R.bl < -.13) R.bl = 1.5 + Math.random() * 3.5; const cl = s.dead ? .9 : R.bl < 0 ? 1.7 : s.sneak ? .5 : s.scared ? -.5 : R.kind === 'gator' ? .12 : -.2; R.lids.forEach(l => { l.rotation.x += (cl - l.rotation.x) * Math.min(1, dt * 28); });
+  R.bl = (R.bl ?? 2) - dt; if (R.bl < -.13) R.bl = 1.5 + Math.random() * 3.5; const cl = s.dead ? .9 : R.bl < 0 ? 1.7 : s.sneak ? .5 : s.scared ? -.5 : R.HX.open; R.lids.forEach((l, i) => { if (R.kind === 'rat' && i && cl === R.HX.open) cl2 = .16; else cl2 = cl; l.rotation.x += (cl2 - l.rotation.x) * Math.min(1, dt * 28); });
   const jo = s.dead ? .55 : s.talk ? Math.abs(S(R.bt * 13)) * .35 : s.whip > 0 || s.scared ? .5 : s.run ? .28 + S(t) * .08 : s.air ? .3 : .035; L(R.jaw.rotation, 'x', jo); const lx = S(R.bt * .7) > .75 ? .3 : S(R.bt * .53) < -.8 ? -.3 : 0; R.pup.forEach(p => { p.rotation.y += ((s.sneak ? S(R.bt * 2.6) * .5 : lx) - p.rotation.y) * Math.min(1, dt * 10); });
 }
 
