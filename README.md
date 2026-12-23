@@ -17,6 +17,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - 10 vehicles with drift physics, including a moped and boats
 - Suspicion meter, 7 outfits, up to 5 stars of heat, vans and agents that chase you
 - 19 story missions in three story lines: The Myth, Lost and Found, and Noodle War
+- 5 playable characters to pick and name: gator, rat, possum, pigeon and penguin
 - 10 kinds of pets to adopt, name, dress up and play fetch with
 - Side activities: fishing (8 catches), 3 holes of mini golf, treasure maps, taxi shifts, an office job, an arcade game, and an apartment to buy and furnish
 - Day and night, touch controls, gamepad support, autosave in the browser
@@ -27,6 +28,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | --- | --- |
 | `index.html` | Page, HUD, menus, styles |
 | `logo.svg` | The logo. Drawn by `tools/logo.py` |
+| `js/heroes.js` | The five playable characters: heads, tails, abilities and the words the city uses for them |
 | `js/people.js` | The townspeople: a wardrobe of hair, hats, faces and clothes, plus the named cast |
 | `js/pets.js`, `js/petmodels.js` | Pets: behaviour, fetch, perks, hats, dogs on leashes, and their models |
 | `js/toon.js` | The cartoon look: sculpting, flat shading, ink outlines |

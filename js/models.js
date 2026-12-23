@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Geo } from './city.js';
 import { toon, sculpt, rc, el, rb, cy, to, mir } from './toon.js';
+import { HEROES, headParts, jawParts, handParts, tailParts } from './heroes.js';
 
 const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 // sections: [z, halfWidth, yBottom, yTop, xOffset?] -> smooth superellipse tube
@@ -101,8 +102,9 @@ export const FITS = {
   hero: { n: 'Captain Slap', cost: 400, blend: .3, d: 'Terrible disguise. Runs way faster.', top: '#7b3fe4', arm: '#7b3fe4', leg: '#7b3fe4', shoe: '#ffd23f', cape: '#ffd23f', fast: 1.25 }
 };
 const rigid = {}; // parts shared by every outfit
-export function makeGator() {
-  const root = new THREE.Group(), body = grp(root), hips = grp(body, 0, .82, 0), torso = grp(hips, 0, .05, 0), R = { root, body, hips, torso, fit: null }, add = (p, g, m = M.char) => { const q = mesh(g, m); p.add(q); return q; };
+export function makeHero(kind = 'gator') {
+  const HX = HEROES[kind], X = kind !== 'gator', own = (k, f) => rigid[kind + k] ||= sculpt(f());
+  const root = new THREE.Group(), body = grp(root), hips = grp(body, 0, .82, 0), torso = grp(hips, 0, .05, 0), R = { root, body, hips, torso, fit: null, kind, HX }, add = (p, g, m = M.char) => { const q = mesh(g, m); p.add(q); return q; };
   const neck = grp(torso, 0, .7, 0), head = grp(neck, 0, .1, .02); R.head = head; R.neck = neck;
   R.arms = [-1, 1].map(s => { const a = grp(torso, s * .25, .53, 0), e = grp(a, 0, -.31, 0), hand = grp(e, 0, -.31, 0); return { a, e, hand, s }; });
   R.legs = [-1, 1].map(s => { const a = grp(hips, s * .16, 0, 0), k = grp(a, 0, -.38, 0), f = grp(k, 0, -.34, 0); return { a, k, f, s }; });
@@ -113,22 +115,22 @@ export function makeGator() {
   bind();
   /* head: one piece, from skull to snout */
   const b = (n, q) => ({ ...q, bn: n });
-  rigid.head ||= sculpt([{ col: SK, k: .11, h: .023, P: [el([0, .13, -.1], [.27, .23, .25]), el([0, .06, .22], [.225, .125, .34]), el([0, .065, .6], [.215, .115, .24]), el([0, .1, -.22], [.2, .2, .2]), ...mir(el([.15, .31, -.03], [.165, .165, .15]), { ...el([.095, .155, .73], [.07, .06, .07]), k: .05 }, el([.2, .02, .06], [.1, .1, .16])), ...[0, 1, 2].map(i => ({ ...el([0, .33 - i * .11, -.24 - i * .06], [.035, .075, .06], [-.6 - i * .3, 0, 0]), k: .03, col: SK2 }))] }, { col: '#2c4a1c', h: .014, P: mir(el([.1, .205, .755], [.026, .016, .022])) }, { col: '#fffdf2', h: .016, k: .02, P: mir(rc([.185, .0, .36], [.18, -.06, .365], .026, .008), rc([.2, .0, .55], [.195, -.075, .56], .03, .008), rc([.12, .01, .8], [.115, -.05, .81], .024, .007)) }]);
-  add(head, rigid.head); head.scale.setScalar(1.2);
-  const jaw = grp(head, 0, -.03, -.1); R.jaw = jaw; rigid.jaw ||= sculpt([{ col: BELLY, k: .09, h: .023, P: [el([0, -.05, .14], [.23, .1, .26]), el([0, -.045, .5], [.195, .065, .36]), el([0, -.045, .72], [.19, .06, .16])] }, { col: '#c23c4e', k: .05, h: .023, P: [el([0, .005, .42], [.15, .03, .36])] }, { col: '#ff8a94', k: .05, h: .023, P: [el([0, .02, .5], [.095, .03, .24])] }]); add(jaw, rigid.jaw);
-  R.lids = []; R.pup = []; const lidG = new Geo().add(new THREE.SphereGeometry(.163, 28, 14, 0, 6.2832, 0, Math.PI / 2), 0, 0, 0, SK).build();
+  if (!X) rigid.head ||= sculpt([{ col: SK, k: .11, h: .023, P: [el([0, .13, -.1], [.27, .23, .25]), el([0, .06, .22], [.225, .125, .34]), el([0, .065, .6], [.215, .115, .24]), el([0, .1, -.22], [.2, .2, .2]), ...mir(el([.15, .31, -.03], [.165, .165, .15]), { ...el([.095, .155, .73], [.07, .06, .07]), k: .05 }, el([.2, .02, .06], [.1, .1, .16])), ...[0, 1, 2].map(i => ({ ...el([0, .33 - i * .11, -.24 - i * .06], [.035, .075, .06], [-.6 - i * .3, 0, 0]), k: .03, col: SK2 }))] }, { col: '#2c4a1c', h: .014, P: mir(el([.1, .205, .755], [.026, .016, .022])) }, { col: '#fffdf2', h: .016, k: .02, P: mir(rc([.185, .0, .36], [.18, -.06, .365], .026, .008), rc([.2, .0, .55], [.195, -.075, .56], .03, .008), rc([.12, .01, .8], [.115, -.05, .81], .024, .007)) }]);
+  add(head, X ? own('head', headParts[kind]) : rigid.head); head.scale.setScalar(X ? 1.32 : 1.2);
+  const jaw = grp(head, 0, -.03, -.1); R.jaw = jaw; if (!X) rigid.jaw ||= sculpt([{ col: BELLY, k: .09, h: .023, P: [el([0, -.05, .14], [.23, .1, .26]), el([0, -.045, .5], [.195, .065, .36]), el([0, -.045, .72], [.19, .06, .16])] }, { col: '#c23c4e', k: .05, h: .023, P: [el([0, .005, .42], [.15, .03, .36])] }, { col: '#ff8a94', k: .05, h: .023, P: [el([0, .02, .5], [.095, .03, .24])] }]); add(jaw, X ? own('jaw', jawParts[kind]) : rigid.jaw);
+  R.lids = []; R.pup = []; const lidG = new Geo().add(new THREE.SphereGeometry(.163, 28, 14, 0, 6.2832, 0, Math.PI / 2), 0, 0, 0, HX.lid).build(), [ex, ey, ez, es] = HX.eye;
   for (const s of [-1, 1]) {
-    const e = grp(head, s * .145, .36, .06); add(e, new Geo().add(sph(.15, 28, 20), 0, 0, 0, '#fffef8'), M.glow); const p = grp(e); p.rotation.y = -s * .1; const pm = new THREE.Mesh(new Geo().add(sph(.1, 22, 16), 0, 0, .06, '#ffb01f', 1, 1.05, .94).add(sph(.062, 18, 14), 0, 0, .1, '#1a1410', .85, 1.15, .96).add(sph(.024, 10, 8), .03, .042, .152, '#fff').build(), M.glow); p.add(pm); R.pup.push(p);
-    const l = grp(e); add(l, lidG); l.rotation.z = s * .16; R.lids.push(l); const lo = grp(e); add(lo, new Geo().add(new THREE.SphereGeometry(.16, 24, 10, 0, 6.2832, Math.PI * .72, Math.PI * .28), 0, 0, 0, SK));
+    const e = grp(head, s * ex, ey, ez); e.scale.setScalar(es); add(e, new Geo().add(sph(.15, 28, 20), 0, 0, 0, HX.wh), M.glow); const pq = grp(e), p = grp(pq); pq.rotation.y = X ? s * HX.sp : -s * .1; const pm = new THREE.Mesh(new Geo().add(sph(.1, 22, 16), 0, 0, .06, HX.iris, 1, 1.05, .94).add(sph(.062, 18, 14), 0, 0, .1, '#1a1410', .85, 1.15, .96).add(sph(.024, 10, 8), .03, .042, .152, '#fff').build(), M.glow); p.add(pm); R.pup.push(p);
+    const l = grp(e); add(l, lidG); l.rotation.z = s * .16; R.lids.push(l); const lo = grp(e); add(lo, new Geo().add(new THREE.SphereGeometry(.16, 24, 10, 0, 6.2832, Math.PI * .72, Math.PI * .28), 0, 0, 0, kind === 'possum' ? '#4a4654' : kind === 'penguin' ? '#ffffff' : HX.lid));
   }
-  rigid.hand ||= sculpt([{ col: SK, k: .05, h: .02, P: [el([0, -.04, .01], [.095, .11, .085]), rc([-.06, -.09, .02], [-.075, -.17, .035], .042, .036), rc([0, -.1, .02], [0, -.195, .04], .044, .037), rc([.06, -.09, .02], [.075, -.17, .035], .042, .036), rc([0, -.03, .06], [0, -.09, .13], .042, .035)] }]); R.arms.forEach(a => { add(a.hand, rigid.hand); a.hand.scale.setScalar(1.12); });
-  rigid.tail ||= sculpt([{ col: SK, k: .1, h: .028, P: [b(B.neck, rc([0, -.1, 0], [0, .1, 0], .16, .15)), ...R.tail.map((_, i) => b(B.tail(i), rc([0, 0, .03], [0, 0, -.25], .2 * (1 - i / 8.2), .2 * (1 - (i + 1) / 8.2)))), ...R.tail.map((_, i) => b(B.tail(i), { ...el([0, .19 * (1 - i / 8), -.12], [.03, .085 * (1 - i / 11), .075], [-.5, 0, 0]), k: .035, col: SK2 }))] }], bones);
-  skin(rigid.tail);
+  if (!X) rigid.hand ||= sculpt([{ col: SK, k: .05, h: .02, P: [el([0, -.04, .01], [.095, .11, .085]), rc([-.06, -.09, .02], [-.075, -.17, .035], .042, .036), rc([0, -.1, .02], [0, -.195, .04], .044, .037), rc([.06, -.09, .02], [.075, -.17, .035], .042, .036), rc([0, -.03, .06], [0, -.09, .13], .042, .035)] }]); R.arms.forEach(a => { add(a.hand, X ? own('hand', handParts[kind]) : rigid.hand); a.hand.scale.setScalar(1.12); });
+  if (X) rigid[kind + 'tail'] ||= sculpt(tailParts[kind](b, B.neck, B.tail), bones); else rigid.tail ||= sculpt([{ col: SK, k: .1, h: .028, P: [b(B.neck, rc([0, -.1, 0], [0, .1, 0], .16, .15)), ...R.tail.map((_, i) => b(B.tail(i), rc([0, 0, .03], [0, 0, -.25], .2 * (1 - i / 8.2), .2 * (1 - (i + 1) / 8.2)))), ...R.tail.map((_, i) => b(B.tail(i), { ...el([0, .19 * (1 - i / 8), -.12], [.03, .085 * (1 - i / 11), .075], [-.5, 0, 0]), k: .035, col: SK2 }))] }], bones);
+  skin(X ? rigid[kind + 'tail'] : rigid.tail); const hatG = grp(head, ...HX.hat.slice(0, 3)); hatG.scale.setScalar(HX.hat[3]);
   const wear = []; const geos = {};
   R.wear = id => {
     if (R.fit === id) return; R.fit = id; const F = FITS[id], cut = F.coat ? .0 : 0; wear.splice(0).forEach(q => q.parent.remove(q)); const on = (p, g, m) => { const q = add(p, g, m); wear.push(q); return q; };
     if (!geos[id]) {
-      const pos = root.position.clone(), rot = root.rotation.clone(), sc = root.scale.x, par = bind(), T = B.torso, d = dk(F.top), sleeve = [0, 1].flatMap(i => [b(B.arm(i), rc([0, 0, 0], [0, -.3, 0], .115, .1)), b(B.arm(i) + 1, rc([0, 0, 0], [0, -.25, 0], .1, .108))]);
+      const pos = root.position.clone(), rot = root.rotation.clone(), sc = root.scale.clone(), par = bind(), T = B.torso, d = dk(F.top), sleeve = [0, 1].flatMap(i => [b(B.arm(i), rc([0, 0, 0], [0, -.3, 0], .115, .1)), b(B.arm(i) + 1, rc([0, 0, 0], [0, -.25, 0], .1, .108))]);
       const chest = [b(B.hips, rc([0, .02, 0], [0, .06, 0], .27)), b(T, rc([0, .05, .01], [0, .32, 0], .285, .235)), b(T, rc([0, .32, 0], [0, .58, -.01], .225, .15))], top = [...chest, ...sleeve]; if (F.hood) top.push(b(T, el([0, .55, -.2], [.21, .17, .15])), b(T, { ...to([0, .67, -.02], .165, .075, [.16, 0, 0]), k: .04 })); if (F.coat) top.push(b(B.hips, rc([0, .02, 0], [0, -.42, 0], .28, .35)));
       const box = [{ col: F.coat || F.top, k: .08, h: .03, P: top, cut: [b(B.hips, rb([0, F.coat ? -.72 : -.36, 0], [.7, .25, .7], .02))] }], ink = (c, and, inf = .016, P = chest) => box.push({ col: c, k: .08, h: .022, P, and: and.map(q => b(T, q)), inf });
       box.push({ col: F.hood || F.fast ? d : dk(F.coat || F.arm), k: .05, h: .024, P: [0, 1].map(i => b(B.arm(i) + 1, to([0, -.29, 0], .088, .035))) });
@@ -139,7 +141,7 @@ export function makeGator() {
       if (F.cape) { box.push({ col: F.cape, h: .03, k: .08, P: [b(T, rb([0, .1, -.34], [.3, .52, .03], .03, [.16, 0, 0], -.3)), b(T, { ...to([0, .61, 0], .15, .05), k: .1 })] }); ink('#ffd23f', [el([0, .36, .3], [.12, .12, .15])], .02); }
       const legs = [b(B.hips, el([0, .0, 0], [.255, .17, .225])), ...[0, 1].flatMap(i => [b(B.leg(i), rc([0, 0, 0], [0, -.36, 0], .16, .135)), b(B.leg(i) + 1, rc([0, 0, 0], [0, -.25, 0], .135, .145))])], g = sculpt([{ col: F.leg, k: .09, h: .03, P: legs }, ...box], bones);
       const shoe = sculpt([{ col: F.shoe, k: .08, h: .022, P: [el([0, .02, -.03], [.12, .13, .15]), el([0, -.02, .15], [.145, .105, .2])], cut: [rb([0, -.17, 0], [1, .09, 1], .01)] }, { col: F.shoe === '#ffffff' ? '#ff6b4a' : '#fff4e0', k: .06, h: .022, P: [rb([0, -.062, .08], [.13, .05, .255], .05)] }, { col: '#fff', k: .02, h: .016, P: [0, 1, 2].map(i => rc([-.05, .1 - i * .025, .1 + i * .055], [.05, .1 - i * .025, .1 + i * .055], .014)) }]);
-      geos[id] = [g, shoe]; root.position.copy(pos); root.rotation.copy(rot); root.scale.setScalar(sc); if (par) par.add(root);
+      geos[id] = [g, shoe]; root.position.copy(pos); root.rotation.copy(rot); root.scale.copy(sc); if (par) par.add(root);
     }
     const m = new THREE.SkinnedMesh(geos[id][0], M.char); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); m.bind(R.skel, new THREE.Matrix4()); wear.push(m); R.legs.forEach(l => on(l.f, geos[id][1]));
     if (F.case) on(R.arms[1].hand, sculpt([{ col: '#8a5430', k: .03, h: .026, P: [rb([0, -.37, 0], [.055, .17, .23], .05)] }, { col: '#ffd45e', k: .03, h: .02, P: [to([0, -.2, 0], .06, .016, [0, 0, 1.57])] }]));
@@ -148,7 +150,7 @@ export function makeGator() {
     if (F.hat === 'hard') H.push({ col: '#ffd21f', k: .06, h: .026, P: [el([0, .5, -.16], [.29, .27, .3]), rb([0, .5, -.08], [.33, .03, .36], .03), rc([0, .76, -.32], [0, .78, 0], .05)], cut: [rb([0, .3, 0], [1, .17, 1], .01)] });
     if (F.hat === 'chef') H.push({ col: '#fff', k: .08, h: .028, P: [rc([0, .5, -.16], [0, .7, -.16], .19), ...[0, 1, 2, 3, 4, 5].map(i => el([Math.cos(i * 1.05) * .16, .8, -.16 + Math.sin(i * 1.05) * .16], .15)), el([0, .88, -.16], .17)] });
     if (F.hat === 'bucket') H.push({ col: '#fff6e0', k: .06, h: .026, P: [rc([0, .5, -.16], [0, .66, -.16], .24, .19), to([0, .49, -.16], .3, .06)] }, { col: '#ff6b4a', k: .04, h: .024, P: [to([0, .56, -.16], .23, .03)] });
-    if (F.cape) H.push({ col: '#ffd23f', k: .03, h: .02, P: mir(to([.145, .36, .13], .16, .03, [1.57, 0, 0])) }); if (H.length) on(head, geos['h' + id] ||= sculpt(H));
+    if (F.cape) on(head, geos.mask ||= sculpt([{ col: '#ffd23f', k: .03, h: .02, P: mir(to([ex, ey, ez + .07 * es], .16 * es, .03, [1.57, 0, X ? HX.sp * .8 : 0])) }])); if (H.length) on(hatG, geos['h' + id] ||= sculpt(H));
     if (F.flowers) on(torso, geos.cam ||= sculpt([{ col: '#2f3540', k: .03, h: .02, P: [rb([0, .2, .34], [.1, .07, .05], .03)] }, { col: '#8a96a0', k: .02, h: .018, P: [el([0, .2, .4], [.05, .05, .05])] }]));
   };
   R.wear('hoodie'); return R;
@@ -159,7 +161,10 @@ export function animGator(R, s, dt) {
   R.bt = (R.bt || 0) + dt; const id = S(R.bt * 2.2); let q = { hy: .82, bx: 0, tx: .03, hx: -.02, ty: 0 };
   if (s.drive) { legs.forEach(l => { L(l.a.rotation, 'x', -1.45); L(l.k.rotation, 'x', 1.25); L(l.f.rotation, 'x', 0); }); arms.forEach(a => { L(a.a.rotation, 'x', -1.15); L(a.a.rotation, 'z', a.s * -.05); L(a.e.rotation, 'x', -.35); }); q.hy = .55; }
   else if (s.swim) { q.bx = 1.35; q.hx = -1.1; q.hy = .5; legs.forEach(l => { L(l.a.rotation, 'x', .1 + S(t * 1.2 + (l.s > 0 ? 3.1 : 0)) * .4); L(l.k.rotation, 'x', .4); }); arms.forEach(a => { L(a.a.rotation, 'x', .3 + S(t * 1.2) * .5); L(a.a.rotation, 'z', a.s * .5); L(a.e.rotation, 'x', -.3); }); }
-  else if (s.air) { legs.forEach(l => { L(l.a.rotation, 'x', l.s > 0 ? -1 : .35); L(l.k.rotation, 'x', l.s > 0 ? 1.3 : .7); }); arms.forEach(a => { L(a.a.rotation, 'x', s.glide ? -2.9 : -1.1); L(a.a.rotation, 'z', a.s * (s.glide ? .1 : 1.2)); L(a.e.rotation, 'x', -.4); }); q.tx = .1; }
+  else if (s.air) { legs.forEach(l => { L(l.a.rotation, 'x', l.s > 0 ? -1 : .35); L(l.k.rotation, 'x', l.s > 0 ? 1.3 : .7); }); arms.forEach(a => { L(a.a.rotation, 'x', s.glide ? -2.9 : -1.1); L(a.a.rotation, 'z', a.s * (s.glide ? .1 : 1.2)); L(a.e.rotation, 'x', -.4); }); q.tx = .1; if (R.kind === 'pigeon') { const f = s.flap > 0 ? 30 : s.glide ? 9 : 20; arms.forEach(a => { a.a.rotation.x = -.05; a.a.rotation.z = a.s * (1.45 + S(R.bt * f) * (s.glide ? .22 : .75)); a.e.rotation.x = 0; }); q.bx = .55; q.hx = -.5; } }
+  else if (s.dead) { q.bx = -1.5; q.hy = .24; q.hx = -.1; legs.forEach(l => { L(l.a.rotation, 'x', -.75 + l.s * .12); L(l.k.rotation, 'x', 1.1); L(l.f.rotation, 'x', .3); }); arms.forEach(a => { L(a.a.rotation, 'x', -1.35); L(a.a.rotation, 'z', a.s * .35); L(a.e.rotation, 'x', -1.2); }); }
+  else if (s.run && R.kind === 'penguin') { q.bx = 1.5; q.hx = -1.25; q.hy = .3 + Math.abs(S(t * .5)) * .03; legs.forEach(l => { L(l.a.rotation, 'x', .25); L(l.k.rotation, 'x', .3 + S(t * 1.4 + l.s) * .25); L(l.f.rotation, 'x', .8); }); arms.forEach(a => { L(a.a.rotation, 'x', .5 + S(t) * .35); L(a.a.rotation, 'z', a.s * .75); L(a.e.rotation, 'x', -.1); }); body.rotation.z = S(t * .5) * .1; }
+  else if (s.run && R.kind === 'pigeon') { q.bx = .3; q.hx = -.15 + S(t * 2) * .14; q.hy = .8 + Math.abs(S(t)) * .07; legs.forEach(l => { const p = t + (l.s > 0 ? Math.PI : 0); L(l.a.rotation, 'x', S(p) * -.95); L(l.k.rotation, 'x', .3 + Math.max(0, C(p)) * 1.2); L(l.f.rotation, 'x', 0); }); arms.forEach(a => { L(a.a.rotation, 'x', .15); L(a.a.rotation, 'z', a.s * (1.1 + S(R.bt * 24) * .55)); L(a.e.rotation, 'x', -.1); }); }
   else if (s.run) { // all fours gallop: extremely not suspicious
     q.bx = 1.12; q.hx = -.95; q.hy = .62 + Math.abs(S(t)) * .13; legs.forEach(l => { const p = t + (l.s > 0 ? .5 : 0); L(l.a.rotation, 'x', -.95 + S(p) * .95); L(l.k.rotation, 'x', .85 + C(p) * .6); L(l.f.rotation, 'x', .2); }); arms.forEach(a => { const p = t + 2.2 + (a.s > 0 ? .5 : 0); L(a.a.rotation, 'x', -1.35 + S(p) * .95); L(a.a.rotation, 'z', a.s * .1); L(a.e.rotation, 'x', -.45 - C(p) * .4); }); body.rotation.z = S(t) * .05;
   } else if (s.sneak) { q.hy = .7 + S(t * 2) * .03 * mv; q.tx = .42; q.hx = -.38; legs.forEach(l => { const p = t + (l.s > 0 ? Math.PI : 0); L(l.a.rotation, 'x', -.55 + S(p) * .65 * mv); L(l.k.rotation, 'x', .85 + Math.max(0, C(p)) * .9 * mv); L(l.f.rotation, 'x', -.15); }); arms.forEach(a => { const p = t + (a.s > 0 ? 0 : Math.PI); L(a.a.rotation, 'x', -1.1 + S(p) * .3 * mv); L(a.a.rotation, 'z', a.s * .18); L(a.e.rotation, 'x', -1.3); }); q.ty = S(t) * .12 * mv; }
@@ -168,10 +173,10 @@ export function animGator(R, s, dt) {
   L(hips.position, 'y', q.hy); L(hips.rotation, 'x', q.bx); L(torso.rotation, 'x', q.tx); L(torso.rotation, 'y', q.ty); L(head.rotation, 'x', q.hx + id * .02); L(head.rotation, 'y', -q.ty + (s.look || 0)); hips.position.z = -q.bx * .32;
   if (s.whip > 0) { const w = 1 - s.whip; body.rotation.y = -w * Math.PI * 2; arms.forEach(a => { a.a.rotation.z = a.s * 1.5; }); } else body.rotation.y = 0;
   if (s.dance) { const q = R.bt * 9; body.rotation.y = Math.sin(q * .5) * .9; hips.position.y += Math.abs(Math.sin(q)) * .12; arms.forEach(a => { a.a.rotation.z = a.s * (1.6 + Math.sin(q + a.s) * .8); }); }
-  const tb = s.run ? -.75 : s.swim ? -.9 : s.drive ? .5 : s.sneak ? .1 : -.05; tail.forEach((b, i) => { const p = R.bt * (s.run || s.swim ? 9 : 2.2) + (s.run ? 0 : t) - i * .55; b.rotation.y = S(p) * (s.run ? .16 : s.swim ? .3 : .1 + .04 * mv) + (s.whip > 0 ? -.28 : 0); b.rotation.x += ((i === 0 ? tb - .25 : i < 3 ? -.13 : .16) - b.rotation.x) * k; });
+  const tb = s.run ? -.75 : s.swim ? -.9 : s.drive ? .5 : s.dead ? -.3 : s.sneak ? .1 : R.HX.bird ? .25 : -.05; tail.forEach((b, i) => { const p = R.bt * (s.run || s.swim ? 9 : 2.2) + (s.run ? 0 : t) - i * .55; b.rotation.y = S(p) * (s.run ? .16 : s.swim ? .3 : .1 + .04 * mv) + (s.whip > 0 ? -.28 : 0); b.rotation.x += ((i === 0 ? tb - .25 : i < 3 ? -.13 : .16) - b.rotation.x) * k; });
   // face
-  R.bl = (R.bl ?? 2) - dt; if (R.bl < -.13) R.bl = 1.5 + Math.random() * 3.5; const cl = R.bl < 0 ? 1.7 : s.sneak ? .5 : s.scared ? -.5 : .12; R.lids.forEach(l => { l.rotation.x += (cl - l.rotation.x) * Math.min(1, dt * 28); });
-  const jo = s.talk ? Math.abs(S(R.bt * 13)) * .35 : s.whip > 0 || s.scared ? .5 : s.run ? .28 + S(t) * .08 : s.air ? .3 : .035; L(R.jaw.rotation, 'x', jo); const lx = S(R.bt * .7) > .75 ? .3 : S(R.bt * .53) < -.8 ? -.3 : 0; R.pup.forEach(p => { p.rotation.y += ((s.sneak ? S(R.bt * 2.6) * .5 : lx) - p.rotation.y) * Math.min(1, dt * 10); });
+  R.bl = (R.bl ?? 2) - dt; if (R.bl < -.13) R.bl = 1.5 + Math.random() * 3.5; const cl = s.dead ? .9 : R.bl < 0 ? 1.7 : s.sneak ? .5 : s.scared ? -.5 : R.kind === 'gator' ? .12 : -.2; R.lids.forEach(l => { l.rotation.x += (cl - l.rotation.x) * Math.min(1, dt * 28); });
+  const jo = s.dead ? .55 : s.talk ? Math.abs(S(R.bt * 13)) * .35 : s.whip > 0 || s.scared ? .5 : s.run ? .28 + S(t) * .08 : s.air ? .3 : .035; L(R.jaw.rotation, 'x', jo); const lx = S(R.bt * .7) > .75 ? .3 : S(R.bt * .53) < -.8 ? -.3 : 0; R.pup.forEach(p => { p.rotation.y += ((s.sneak ? S(R.bt * 2.6) * .5 : lx) - p.rotation.y) * Math.min(1, dt * 10); });
 }
 
 const PK = a => a[Math.floor(Math.random() * a.length)];

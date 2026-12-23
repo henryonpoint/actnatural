@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import { MeshoptSimplifier as S } from 'meshoptimizer'; import * as THREE from 'three';
 fs.writeFileSync(new URL('../js/baked.js', import.meta.url), 'export const BAKED = {};\n');
 const { REG } = await import('../js/toon.js'), M = await import('../js/models.js'), C = await import('../js/city.js'), H = await import('../js/people.js'), A = await import('../js/petmodels.js'); M.initMats(); M.warmCars(); for (const t in M.CARS) M.makeCar(t);
-const g = M.makeGator(); for (const f in M.FITS) g.wear(f); M.makeMo(); M.duckGeo(); for (let i = 0; i < 5; i++) M.critterGeo(i); new H.Crowd(new THREE.Scene(), 2); C.treeGeos(); for (const k in A.PETS) A.petGeo(k); for (const k in A.HATS) if (k !== 'none') A.hatGeo(k); M.burgerGeo(); M.crateGeo(); await S.ready; S.useExperimentalFeatures = true;
+const X = await import('../js/heroes.js'); for (const k in X.HEROES) { const g = M.makeHero(k); for (const f in M.FITS) g.wear(f); } M.makeMo(); M.duckGeo(); for (let i = 0; i < 5; i++) M.critterGeo(i); new H.Crowd(new THREE.Scene(), 2); C.treeGeos(); for (const k in A.PETS) A.petGeo(k); for (const k in A.HATS) if (k !== 'none') A.hatGeo(k); M.burgerGeo(); M.crateGeo(); await S.ready; S.useExperimentalFeatures = true;
 let out = 'export const BAKED = {\n', T0 = 0, T1 = 0;
 for (const [k, G] of REG) {
   const p = G.attributes.position.array, ix = new Uint32Array(G.index.array), n = p.length / 3, w = new Float32Array(n * 6); for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) { w[i * 6 + q] = G.attributes.normal.array[i * 3 + q]; w[i * 6 + 3 + q] = G.attributes.color.array[i * 3 + q]; } }

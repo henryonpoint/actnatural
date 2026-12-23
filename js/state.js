@@ -1,0 +1,2 @@
+// The shared game state. Kept on its own so any module can read it, including the offline bake tool.
+export const G = { state: 'load', t: 0, day: .36, coins: 0, snacks: [], cap: 6, owned: ['hoodie'], fit: 'hoodie', ducks: [], done: 0, peels: 2, sus: 0, heat: 0, unseen: 0, last: { x: 0, z: 0 }, obj: null, prog: {}, offers: [], pets: [], pet: -1, hats: [], hero: null, names: {}, hi: true, shake: 0, followers: [], cages: [] };
