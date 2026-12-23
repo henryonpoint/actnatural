@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Slappy</title>
-<meta name="claude:search" content="Slappy is an open world 3D browser game about a sewer gator hiding in plain sight in a big city. You walk, sneak, wear disguises, swipe snacks from food carts, borrow and drift cars, slap things with your tail, dodge Critter Control, walk into shops, homes and offices, go fishing, play mini golf, drive a taxi, and play story missions. A family friendly GTA style sandbox with bright cartoon graphics.">
+<html lang="en"><head><meta charset="utf-8"><title>Act Natural</title>
+<meta name="claude:search" content="Act Natural is an open world 3D browser game about Willie, a sewer gator hiding in plain sight in a big city. You walk, sneak, wear disguises, swipe snacks from food carts, borrow and drift cars, slap things with your tail, dodge Critter Control, walk into shops, homes and offices, go fishing, play mini golf, drive a taxi, and play story missions. A family friendly GTA style sandbox with bright cartoon graphics.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Shrikhand&display=swap" rel="stylesheet">
 <style>
@@ -11,7 +11,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:600 17px Lexend,Verdana,sans-serif;color:var(--ink);border:0;border-radius:14px;cursor:pointer;min-height:44px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .hide{display:none!important}
-.logo{font:400 clamp(84px,13.5vw,190px)/.82 Shrikhand,Georgia,serif;color:var(--sun);transform:rotate(-6deg);text-shadow:0 .03em 0 #e2711d,0 .06em 0 #c23b2b,0 .09em 0 #7d1f3a,0 .13em .1em rgba(20,38,43,.45)}
+.logo{white-space:nowrap;font:400 clamp(70px,min(12vw,24vh),180px)/.86 Shrikhand,Georgia,serif;color:var(--sun);transform:rotate(-6deg);text-shadow:0 .03em 0 #e2711d,0 .06em 0 #c23b2b,0 .09em 0 #7d1f3a,0 .13em .1em rgba(20,38,43,.45)}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:max(24px,env(safe-area-inset-top)) max(5vw,24px)}
 #title p{font-size:clamp(17px,2vw,23px);font-weight:600;color:#fff;background:rgba(20,38,43,.8);border-radius:16px;padding:12px 18px;max-width:min(25em,42vw);margin:clamp(26px,5vh,54px) 0 22px}
 #title .row{display:flex;gap:12px;flex-wrap:wrap}
@@ -58,11 +58,11 @@ body.tc #map{bottom:auto;top:100px;width:104px;height:104px;border-width:4px}bod
 <div id="shop" class="sheet hide"><div class="card"><div class="hd"><h2 id="sht">Wardrobe</h2><button class="x">Done</button></div><div id="fits"></div></div></div>
 <div id="bigmap" class="sheet hide"><div class="card"><div class="hd"><h2 id="bmt">City map</h2><button class="x">Close</button></div><div id="bm"><canvas width="1000" height="1080"></canvas></div></div></div>
 <div id="mini" class="sheet hide"><div class="card" style="width:min(720px,100%)"><div class="hd"><h2 id="mit"></h2><button class="x">Leave</button></div><canvas width="640" height="380"></canvas><p id="mip"></p></div></div>
-<div id="pause" class="sheet hide"><div class="card"><div class="hd"><h2>Slappy</h2><button class="x">Back to it</button></div>
+<div id="pause" class="sheet hide"><div class="card"><div class="hd"><h2>Act Natural</h2><button class="x">Back to it</button></div>
 <h3>Things to do</h3><ul id="todo"></ul><h3>Controls</h3><ul id="help"><li><b>W A S D</b>Walk or drive</li><li><b>Mouse</b>Look around</li><li><b>Shift</b>Run on all fours</li><li><b>C</b>Sneak on or off</li><li><b>Space</b>Jump, handbrake</li><li><b>Q or click</b>Tail slap</li><li><b>E</b>Talk, swipe, use</li><li><b>F</b>Get in or out of a car</li><li><b>R</b>Eat a snack</li><li><b>B</b>Drop a banana peel</li><li><b>H</b>Horn</li><li><b>M</b>Map</li></ul>
 <div id="pb"><button id="snd">Sound: on</button><button id="gfx">Graphics: high</button><button id="unstick">Unstick me</button><button id="wipe">Start over</button></div></div></div>
-<div id="title" class="hide"><div class="logo">Slappy</div><p>The city says sewer gators are a myth. Put on a coat and keep it that way.</p><div class="row"><button class="big" id="go">Play</button><button class="alt" id="how">Controls</button></div></div>
-<div id="load"><div class="logo" style="font-size:clamp(70px,15vw,150px)">Slappy</div><div id="bar"><i></i></div><div id="lt">Pouring the sidewalks</div></div>
+<div id="title" class="hide"><div class="logo">Act<br>Natural</div><p>The city says sewer gators are a myth. Willie would like to keep it that way.</p><div class="row"><button class="big" id="go">Play</button><button class="alt" id="how">Controls</button></div></div>
+<div id="load"><div class="logo" style="font-size:clamp(64px,13vw,140px);text-align:center">Act<br>Natural</div><div id="bar"><i></i></div><div id="lt">Pouring the sidewalks</div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script type="module" src="./js/main.js"></script>
 </body></html>

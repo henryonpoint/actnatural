@@ -228,7 +228,7 @@ function swipe(c) {
   if (G.snacks.length >= G.cap) { toast('Backpack is full. Sell to Mo or eat one (R).', 1); return; } const seen = !c.away, v = c.v, [n, p] = FOOD[c.k]; c.cd = G.t + 50; G.snacks.push(c.k); SFX.grab(); toast(`Swiped a ${n} (worth $${p})`); burst(c.x, 1.6, c.z, 8, ['#fff', '#ffd23f']);
   if (seen && v) { v.st = 'angry'; v.tm = 5; emote(v.x, 2.5, v.z, '!'); toast('"HEY! PAY FOR THAT!"', 1); addHeat(1); } else { G.clean = (G.clean || 0) + 1; G.sus = max(0, G.sus - .2); }
 }
-/* ---------- Slappy ---------- */
+/* ---------- Willie ---------- */
 export function key(k) {
   if (k === 'KeyE') G.act && G.act.fn(); if (k === 'KeyF') carKey(); if (k === 'KeyQ') { if (G.golf) endGolf(); else whip(); } if (k === 'KeyC' || k === 'ControlLeft') { P.sneak = !P.sneak; SFX.ui(); } if (k === 'KeyR') eat(); if (k === 'KeyB') peel(); if (k === 'Space' && !P.car) P.jb = .14;
   if (k === 'KeyH' && P.car) { SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
@@ -288,7 +288,7 @@ function findAct() {
   for (const m of spots.manholes) o(m.x, m.z, 1.8, 'Dive down the manhole', () => { if (G.lockHeat) { toast('No time! The truck!', 1); return; } SFX.splash(); toLair(); }, .2);
   for (const c of carts) if (c.cd < G.t && c.v && c.v.st !== 'angry') o(c.x, c.z, 2.7, `Swipe the ${FOOD[c.k][0]}` + (c.away ? ' now' : ' (he is watching)'), () => swipe(c), .2);
   for (const d of spots.doors) if (abs(d.x - P.x) < 3) o(d.x, d.z, 1.7, d.kind === 'home' ? `Sneak into ${d.name}'s place`.replace("s's", "s'") : `Go in: ${d.name}`, () => { if (G.lockHeat) { toast('No time!', 1); return; } enterRoom(d); }, d.y); if (!G.heat) funActs(o); if (of && !of.lair) o(of.x, of.z, 3, of.label, () => startMission(of.i)); grid.near(P.x, P.z, 1.5, b => { if (b.hide) { const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; o(x, z, 2.5, 'Hide in the dumpster', () => { P.hide = b; Object.assign(P, { x, z, y: b.y1, vx: 0, vz: 0 }); SFX.clank(); }); } }); for (const a of G.acts || []) o(a.x, a.z, a.r || 2.4, a.label, a.fn);
-  if (!act && !G.heat) for (const p of crowd.list) if (!p.role && ['walk', 'phone'].includes(p.st) && !(p.chat > G.t)) o(p.x, p.z, 1.9, 'Act human', () => { p.chat = G.t + 30; p.st = 'photo'; p.tm = 1.6; toast(PK(LINES)); SFX.blip(.7); if (random() < FITS[G.fit].blend + .25) G.sus = max(0, G.sus - .5); else { G.sus = min(.95, G.sus + .25); emote(p.x, 2.3, p.z, '?'); } }); return act;
+  if (!act && !G.heat) for (const p of crowd.list) if (!p.role && ['walk', 'phone'].includes(p.st) && !(p.chat > G.t)) o(p.x, p.z, 1.9, 'Act natural', () => { p.chat = G.t + 30; p.st = 'photo'; p.tm = 1.6; toast(PK(LINES)); SFX.blip(.7); if (random() < FITS[G.fit].blend + .25) G.sus = max(0, G.sus - .5); else { G.sus = min(.95, G.sus + .25); emote(p.x, 2.3, p.z, '?'); } }); return act;
 }
 function talkMo() {
   if (G.snacks.length) { let s = 0; for (const k of G.snacks) s += FOOD[k][1]; const n = G.snacks.length; G.snacks = []; G.coins += s; G.sold = (G.sold || 0) + n; SFX.coin(); toast(`Mo pays $${s} for ${n} snack${n > 1 ? 's' : ''}`); save(); return; } if (G.offer && G.offer.lair && !G.mission) { startMission(G.offer.i); return; }

@@ -89,7 +89,7 @@ export function makeCar(type, c) {
 }
 let sirenGeo;
 
-/* =============== Slappy =============== */
+/* =============== Willie =============== */
 const SK = '#74bb3c', SK2 = '#4f9430', BELLY = '#f3ee9f';
 export const FITS = {
   hoodie: { n: 'Just a hoodie', cost: 0, blend: .12, d: 'Fools nobody. Comfy though.', top: '#ff6b4a', arm: '#ff6b4a', leg: '#2e4468', shoe: '#ffffff', hood: 1 },

@@ -9,7 +9,7 @@ const guards = (a, paths, o) => paths.map(p => {
 export const MISSIONS = [
   { n: 'Snack Run', sub: 'Every legend starts hungry', pay: 20, at: 'mo', *run(a) {
     const { G, P } = a, s0 = G.clean || 0;
-    yield talk(a, ['mo', 'Slappy! You popped up in the park again. In daylight. In a hoodie.'], ['mo', 'Okay, listen. I run a snack business. You swipe, I pay, nobody asks a rat for receipts.'], ['me', 'Mrrrgh.'], ['mo', 'Sneak up to a food cart. When the vendor turns around his cone goes green. THAT is when you swipe.']);
+    yield talk(a, ['mo', 'Willie! You popped up in the park again. In daylight. In a hoodie.'], ['mo', 'Okay, listen. I run a snack business. You swipe, I pay, nobody asks a rat for receipts.'], ['me', 'Mrrrgh.'], ['mo', 'Sneak up to a food cart. When the vendor turns around his cone goes green. THAT is when you swipe.']);
     const near = () => { let b = null, d = 1e9; for (const c of G.carts) if (c.cd < G.t) { const q = a.hypot(c.x - P.x, c.z - P.z); if (q < d) { d = q; b = c; } } return b; };
     const c = near(); G.obj = { t: 'Swipe a snack while the vendor looks away', x: c.x, z: c.z }; let tm = 0;
     yield () => { if (G.t > tm) { tm = G.t + 1; const q = near(); if (q) { G.obj.x = q.x; G.obj.z = q.z; } } return G.snacks.length > 0; };
@@ -109,6 +109,6 @@ export const MISSIONS = [
     if (bad) { G.failM('Glug glug'); yield never; }
     G.lockHeat = false; a.clearHeat('Vans hate piers.'); F.forEach(c => { c.visible = false; }); F.length = 0; let k = 0, nx = G.t; G.obj = { t: 'Enjoy the show' };
     yield () => { if (G.t > nx) { nx = G.t + .3; k++; a.burst(96 + (Math.random() - .5) * 26, 12 + Math.random() * 9, 318, 44, [['#ff5b3a', '#ffc93d'], ['#7ff0e0', '#fff'], ['#e8628a', '#ffd23f']][k % 3], .3, 11, 6, 5); a.SFX.boom(); } return k > 9; };
-    yield talk(a, ['mo', 'They are all aboard. The possum is seasick. It is the happiest day of my life.'], ['brock', 'This is not over, reptile. I have a whiteboard.'], ['mo', 'So. City is yours, Slappy. Rooftop ducks, fast cars, a thousand unattended donuts. Go be a myth.']);
+    yield talk(a, ['mo', 'They are all aboard. The possum is seasick. It is the happiest day of my life.'], ['brock', 'This is not over, reptile. I have a whiteboard.'], ['mo', 'So. City is yours, Willie. Rooftop ducks, fast cars, a thousand unattended donuts. Go be a myth.']);
   } }
 ];

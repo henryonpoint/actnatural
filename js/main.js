@@ -1,4 +1,4 @@
-// Slappy: rendering, input, world setup and UI. Gameplay lives in play.js, story in missions.js.
+// Act Natural: rendering, input, world setup and UI. Gameplay lives in play.js, story in missions.js.
 import * as THREE from 'three';
 import { X, WATER, MAP, DNAME, addBox, baseH, groundH, grid, Geo, buildCity, makeMats, mats, spots } from './city.js';
 import { makeGator, animGator, FITS, Crowd, PROPS, makeCart, foodGeo, duckGeo, critterGeo, warmCars, makeMo, initMats, M } from './models.js';
@@ -22,11 +22,11 @@ const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); 
 
 /* ---------- renderer ---------- */
 const R = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, alpha: true, powerPreference: 'high-performance' });
-R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NeutralToneMapping;
 export const ink = new Ink(R);
 export const scene = G.scene = new THREE.Scene(), cam = G.cam = new THREE.PerspectiveCamera(58, 1, .3, 1600);
 const sun = new THREE.DirectionalLight('#fff1d8', 3), hemi = new THREE.HemisphereLight('#bfe3ff', '#a08c72', 1.1); scene.add(sun, sun.target, hemi);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 420 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05;
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 420 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 1.8;
 scene.fog = new THREE.Fog('#bfe0f0', 180, 900);
 let dpr = min(devicePixelRatio || 1, 1.75);
 const resize = () => { R.setPixelRatio(dpr); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', resize);
@@ -53,7 +53,7 @@ const KF = [ // time, zenith, horizon, sun colour, sun, ambient, exposure
 const dark = new THREE.Color('#17323a'), sd = new THREE.Vector3(), white = new THREE.Color('#fff'); export let nightV = 0;
 function setSky(px, pz) {
   const t = G.day % 1; let i = 0; while (KF[i + 1][0] < t) i++; const a = KF[i], b = KF[i + 1], q = (t - a[0]) / (b[0] - a[0]), L = (x, y) => x + (y - x) * q;
-  skyU.top.value.copy(a[1]).lerp(b[1], q); skyU.hor.value.copy(a[2]).lerp(b[2], q); sun.color.copy(a[3]).lerp(b[3], q); sun.intensity = L(a[4], b[4]) * .9; hemi.intensity = L(a[5], b[5]) * 2.15; R.toneMappingExposure = L(a[6], b[6]);
+  skyU.top.value.copy(a[1]).lerp(b[1], q); skyU.hor.value.copy(a[2]).lerp(b[2], q); sun.color.copy(a[3]).lerp(b[3], q); sun.intensity = L(a[4], b[4]) * .9; hemi.intensity = L(a[5], b[5]) * (1.55 + nightV * .5); R.toneMappingExposure = L(a[6], b[6]) * .93;
   let an = (t - .25) / .54; if (!(an > 0 && an < 1)) an = .35; sd.set(cos(an * PI) * .8, max(.3, sin(an * PI) * .95), .52).normalize(); skyU.sunD.value.copy(sd); skyU.sunC.value.copy(sun.color);
   nightV = t < .27 ? 1 - clamp((t - .22) / .05, 0, 1) : clamp((t - .76) / .06, 0, 1); skyU.nt.value = nightV; skyU.t.value = G.t;
   scene.fog.color.copy(skyU.hor.value).lerp(skyU.top.value, .12); hemi.color.copy(skyU.top.value).lerp(white, .72); hemi.groundColor.set('#c4ab8c').multiplyScalar(1 - nightV * .6); 
@@ -181,7 +181,7 @@ export const toast = (t, r) => { const d = document.createElement('div'); d.text
 let bt; export const burst = (...a) => play.burst(...a);
 export const banner = (t, s = '', d = 3200) => { el.ban.textContent = t; const m = document.createElement('small'); m.textContent = s; el.ban.append(m); el.ban.classList.remove('hide'); clearTimeout(bt); bt = setTimeout(() => el.ban.classList.add('hide'), d); };
 let lines = []; export let cur = null; export const say = (...l) => { lines.push(...l); if (G.state === 'play') { G.state = 'dialog'; document.exitPointerLock?.(); nextLine(); } };
-const WHO = { mo: 'Mo', me: 'Slappy', brock: 'Captain Brock', chef: 'Chef Noodle', zip: 'Zip' }, dq = s => el.dlg.querySelector(s);
+const WHO = { mo: 'Mo', me: 'Willie', brock: 'Captain Brock', chef: 'Chef Noodle', zip: 'Zip' }, dq = s => el.dlg.querySelector(s);
 export function nextLine() { if (cur && cur.n < cur.t.length) { cur.n = cur.t.length; dq('p').textContent = cur.t; return; } const l = lines.shift(); if (!l) { cur = null; el.dlg.classList.add('hide'); G.state = 'play'; clearK(); return; } const [w, t] = l; cur = { w, t, n: 0 }; el.dlg.classList.remove('hide'); if (w === 'me') portraits.make(G.fit); dq('img').src = portraits[w === 'me' ? 'h_' + G.fit : w === 'mo' ? 'mo' : 'npc_' + w]; dq('b').textContent = WHO[w]; dq('p').textContent = ''; }
 function typeLine(dt) { if (!cur || cur.n >= cur.t.length) return; cur.n = min(cur.t.length, cur.n + dt * 55); dq('p').textContent = cur.t.slice(0, floor(cur.n)); if (floor(G.t * 14) !== floor((G.t - dt) * 14)) SFX.blip(cur.w === 'mo' ? 1.7 : cur.w === 'me' ? .6 : 1); }
 el.dlg.addEventListener('pointerdown', nextLine);
@@ -222,7 +222,7 @@ function minimap() {
 /* ---------- camera ---------- */
 const cp = new THREE.Vector3(0, 4, 0);
 function camera(dt) {
-  if (G.state === 'title' || G.back === 'title') { const a = sin(G.t * .16) * .1, nar = cam.aspect < 1; cam.fov = 46; cam.updateProjectionMatrix(); cam.position.set(P.x + (nar ? 0 : .75) + a, nar ? 1.5 : 1.02, P.z + (nar ? 6 : 4.4)); cam.lookAt(P.x + (nar ? 0 : -1.15) + a, nar ? 2.3 : 1.5, P.z); return; }
+  if (G.state === 'title' || G.back === 'title') { const a = sin(G.t * .16) * .1, nar = cam.aspect < 1; cam.fov = 46; cam.updateProjectionMatrix(); cam.position.set(P.x + (nar ? 0 : .75) + a, nar ? 1.5 : 1.02, P.z + (nar ? 6.8 : 4.4)); cam.lookAt(P.x + (nar ? 0 : -1.15) + a, nar ? 2.95 : 1.5, P.z); return; }
   const c = P.car, sp = hypot(P.vx, P.vz);
   if (c) { if (G.t > camT && abs(c.v) > 2) { const v = abs(c.v) * .5, tg = c.v < -3 ? c.h : atan2(c.vx * .5 + sin(c.h) * v, c.vz * .5 + cos(c.h) * v); camYaw += wrap(tg - camYaw) * min(1, dt * 3.4); camPitch = damp(camPitch, .2, 2, dt); } } else if (G.t > camT && P.mv && !P.in) { const d = wrap(P.h - camYaw); if (abs(d) < 2.3) camYaw += d * min(1, dt * (P.run ? 1.5 : .8)); }
   if (P.in) camPitch = clamp(camPitch, .1, .9);
@@ -238,7 +238,7 @@ function hud(dt) {
   const act = G.act, o = G.obj, of = G.offer, lim = 6 + G.heat * 1.6; put(el.coins, 'c', '$' + G.coins); put(el.bag, 'b', `Snacks ${G.snacks.length}/${G.cap}`); show(el.obj, 'o', !!(o || of));
   if (o || of) { put(el.obj.firstElementChild, 'ot', o ? (o.title || G.mission?.n || '') : 'Next up'); let t = o ? (typeof o.t === 'function' ? o.t() : o.t) : of.lair ? 'See Mo in the lair. Any manhole will do.' : MISSIONS[of.i].hint; const T = o || of; if (T.x < 900 && !P.in && (o || !of.lair)) t += `  ${Math.round(hypot(T.x - P.x, T.z - P.z))} m`; put(el.obj.lastElementChild, 'os', t); }
   if (ho.h !== G.heat) { ho.h = G.heat; [...el.heat.children].forEach((s, i) => s.classList.toggle('on', i < G.heat)); } el.heat.classList.toggle('cool', G.heat > 0 && !G.seen);
-  el.cov.style.width = (G.heat ? max(0, 100 - G.unseen / lim * 100) : G.sus * 100) + '%'; el.cov.style.background = G.heat ? (G.seen ? '#ff5b3a' : '#7fd8ff') : G.sus > .66 ? '#ff5b3a' : G.sus > .33 ? '#ff9f2e' : '#ffc93d'; put(el.covt, 'ct', G.heat ? (G.seen ? 'They see you!' : 'Stay hidden') : 'Suspicion'); put(el.covp, 'cp', G.heat || G.sus < .02 ? '' : G.sus > .66 ? 'Act normal!' : G.sus > .33 ? 'Hmm...' : 'Fine'); el.en.style.width = P.energy * 100 + '%';
+  el.cov.style.width = (G.heat ? max(0, 100 - G.unseen / lim * 100) : G.sus * 100) + '%'; el.cov.style.background = G.heat ? (G.seen ? '#ff5b3a' : '#7fd8ff') : G.sus > .66 ? '#ff5b3a' : G.sus > .33 ? '#ff9f2e' : '#ffc93d'; put(el.covt, 'ct', G.heat ? (G.seen ? 'They see you!' : 'Stay hidden') : 'Suspicion'); put(el.covp, 'cp', G.heat || G.sus < .02 ? '' : G.sus > .66 ? 'Act natural!' : G.sus > .33 ? 'Hmm...' : 'Fine'); el.en.style.width = P.energy * 100 + '%';
   show(el.prompt, 'p', !!(act || G.car) && G.state === 'play'); const pl = (act ? act.label : '') + '|' + (G.car || ''); if (ho.pl !== pl) { ho.pl = pl; el.prompt.textContent = ''; for (const [k, t, c] of [['E', act && act.label, 'KeyE'], ['F', G.car && 'Drive: ' + G.car, 'KeyF']]) if (t) { const d = document.createElement('div'), b = document.createElement('kbd'); b.textContent = k; d.append(b, t); d.onpointerdown = () => press(c); el.prompt.append(d); } } show(el.spd, 's', !!P.car); if (P.car) { const v = Math.round(hypot(P.vx, P.vz) * 2.24); if (ho.v !== v) { ho.v = v; el.spd.innerHTML = v + '<small>mph</small>'; } }
   const k = P.in ? (P.in === true ? 'The lair' : G.room.name.replace(/^the /, 'The ')) : abs(P.x) > 272 || P.z < -272 || P.z > 320 ? 'The Harbor' : P.z > 264 ? 'The Beach' : DNAME[MAP[clamp(floor((P.z + 256) / 64), 0, 7)][clamp(floor((P.x + 256) / 64), 0, 7)]]; if (k !== areaK) { areaK = k; el.area.textContent = k; el.area.style.opacity = 1; areaT = 2.6; } if (areaT > 0 && (areaT -= dt) <= 0) el.area.style.opacity = 0; if ((G.mt = (G.mt || 0) - dt) < 0) { G.mt = .05; minimap(); }
 }
@@ -254,7 +254,7 @@ G.sim = sim;
 export function draw(dt) {
   lair.visible = P.in === true; city.visible = !P.in; sky.visible = !P.in; for (const f of gfx.fars) f.visible = !P.in; scene.background = P.in ? dark : null; water.visible = !P.in; mo.userData.b.position.y = abs(sin(G.t * 2.4)) * .03; mo.userData.head.rotation.y = P.in ? clamp(wrap(atan2(P.x - mo.position.x, P.z - mo.position.z) - mo.rotation.y), -.9, .9) : 0; mo.userData.head.rotation.x = cur && cur.w === 'mo' ? sin(G.t * 14) * .06 : 0;
   play.drawGator(dt); camera(dt); crowd.draw(dt, cam.position); drawProps(dt);
-  if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const rx = P.in === true ? LX : 1300; sun.position.set(rx + 60, 170, 110); sun.target.position.set(rx, 0, 0); sun.color.set('#ffe6c0'); sun.intensity = 2.3; hemi.intensity = 2.5; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); }
+  if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const rx = P.in === true ? LX : 1300; sun.position.set(rx + 60, 170, 110); sun.target.position.set(rx, 0, 0); sun.color.set('#ffe6c0'); sun.intensity = 2.2; hemi.intensity = 2; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); }
   else { const k = G.state === 'title' ? 0 : 28; setSky(cam.position.x + sin(camYaw) * k, cam.position.z + cos(camYaw) * k); }
   sky.position.copy(cam.position); if (G.state !== 'title') hud(dt); if (!G.noRender) ink.render(scene, cam);
 }

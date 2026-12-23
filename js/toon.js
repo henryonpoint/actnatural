@@ -6,7 +6,7 @@ import { BAKED } from './baked.js';
 let ramp;
 export function rampTex() {
   if (ramp) return ramp; const n = 128, d = new Uint8Array(n * 4), S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  for (let i = 0; i < n; i++) { const x = i / (n - 1), v = .06 + .66 * S(.5, .545, x) + .28 * S(.74, .78, x); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v * 255; d[i * 4 + 3] = 255; }
+  for (let i = 0; i < n; i++) { const x = i / (n - 1), v = .03 + .6 * S(.44, .74, x) + .37 * S(.64, .98, x); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v * 255; d[i * 4 + 3] = 255; }
   ramp = new THREE.DataTexture(d, n, 1); ramp.minFilter = ramp.magFilter = THREE.LinearFilter; ramp.needsUpdate = true; return ramp;
 }
 // gloss: a crisp cartoon highlight. rim: a light edge so characters pop.
@@ -14,7 +14,7 @@ export function toon({ gloss = 0, rim = 0, mask = null, ...o } = {}, extra) {
   const m = new THREE.MeshToonMaterial({ gradientMap: rampTex(), ...o });
   m.onBeforeCompile = s => {
     if (mask) { s.uniforms.tMask = { value: mask }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask;').replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor, texture2D(tMask, vMapUv).r);'); }
-    if (gloss || rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 tv = normalize(vViewPosition); vec3 tl = normalize((viewMatrix * vec4(.45, .8, .4, 0.)).xyz); float tg = smoothstep(.955, .97, dot(normal, normalize(tv + tl))); float tr = smoothstep(.68, .74, 1. - dot(tv, normal)) * smoothstep(-.1, .5, normal.y);
+    if (gloss || rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 tv = normalize(vViewPosition); vec3 tl = normalize((viewMatrix * vec4(.45, .8, .4, 0.)).xyz); float tg = smoothstep(.93, .985, dot(normal, normalize(tv + tl))); float tr = smoothstep(.55, .9, 1. - dot(tv, normal)) * smoothstep(-.1, .5, normal.y);
       outgoingLight += (diffuseColor.rgb * .35 + .3) * tg * ${gloss.toFixed(2)} + diffuseColor.rgb * tr * ${rim.toFixed(2)};\n#include <opaque_fragment>`);
     if (extra) extra(s);
   }; m.customProgramCacheKey = () => [gloss, rim, !!mask, extra ? extra.toString().length : 0].join();
