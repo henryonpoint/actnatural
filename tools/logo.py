@@ -1,49 +1,72 @@
 # Draws logo.svg. Needs: pip install fonttools brotli, plus the Shrikhand font file as the first argument.
-import sys
+import sys, math
 from fontTools.ttLib import TTFont
-from fontTools.pens.svgPathPen import SVGPathPen
-F = TTFont(sys.argv[1]); GS = F.getGlyphSet(); CM = F.getBestCmap(); U = F['head'].unitsPerEm; INK = '#2a2140'
-defs, L = [], []
-def word(t, x, y, size, moves, gap):
-    s = size / U
-    for i, ch in enumerate(t):
-        g = GS[CM[ord(ch)]]; p = SVGPathPen(GS, lambda v: f'{v:.0f}'); g.draw(p); k = f'g{len(L)}'; dy, r, z = moves[i]; w = g.width * s
-        defs.append(f'<path id="{k}" d="{p.getCommands()}" transform="translate({x:.1f} {y + dy:.1f}) rotate({r} {w / 2:.0f} {-size * .3:.0f}) scale({s * z:.4f} {-s * z:.4f})"/>'); L.append(k); x += w + gap
-word('Act', 60, 285, 330, [(6, -7, 1.08), (-4, 4, 1), (8, -3, 1.04)], -6)
-word('Natural', 40, 560, 290, [(4, -5, 1.1), (-6, 4, 1), (6, -3, 1.02), (-4, 5, 1), (6, -4, 1), (-5, 4, 1), (2, -3, 1.05)], -9)
-allg = ''.join(f'<use href="#{k}"/>' for k in L); D = 24
-ext = ''.join(f'<use href="#all" x="{i * .42:.1f}" y="{i}"/>' for i in range(D, 0, -3))
-O = f'stroke="{INK}" stroke-linejoin="round" stroke-linecap="round"'
-def eyes(dx, y, r, iris, lid):
-    e = ''.join(f'<g transform="translate({x} {y})"><circle r="{r}" fill="#fffef8" {O} stroke-width="11"/><g class="e"><circle r="{r * .6:.0f}" cy="5" fill="{iris}" {O} stroke-width="7"/><circle r="{r * .32:.0f}" cy="5" fill="{INK}"/><circle r="{r * .16:.0f}" cx="6" cy="-3" fill="#fff"/></g></g>' for x in (-dx, dx))
-    l = ''.join(f'<path d="M{x - r - 3} {y + 2}C{x - r - 4} {y - r * 1.32:.0f} {x + r + 4} {y - r * 1.32:.0f} {x + r + 3} {y + 2}Z" fill="{lid}" {O} stroke-width="10"/>' for x in (-dx, dx))
-    return f'{e}<g class="l" style="transform-origin:0 {y}px">{l}</g>'
-def coat(c, d): return f'<path d="M-150 260C-160 170 -120 110 -80 100H80C120 110 160 170 150 260Z" fill="{c}" {O} stroke-width="13"/><path d="M-70 110L0 190L70 110" fill="none" stroke="{d}" stroke-width="14" stroke-linejoin="round"/>'
-fedora = f'<g transform="translate(0 -14) rotate(-6 0 -110)"><path d="M-190 -104C-150 -138 150 -138 190 -104C200 -84 120 -84 0 -84C-120 -84 -200 -84 -190 -104Z" fill="#9a6a3c" {O} stroke-width="13"/><path d="M-108 -116C-106 -190 -84 -224 -46 -222C-20 -220 -14 -206 0 -206C14 -206 20 -220 46 -222C84 -224 106 -190 108 -116C60 -104 -60 -104 -108 -116Z" fill="#b98550" {O} stroke-width="13"/><path d="M-109 -118C-109 -134 -108 -146 -105 -156C-50 -144 50 -144 105 -156C108 -146 109 -134 109 -118C60 -104 -60 -104 -109 -118Z" fill="#e2453a" {O} stroke-width="10"/></g>'
-hard = f'<g transform="rotate(7 0 -100)"><path d="M-118 -92C-122 -190 -60 -222 0 -222C60 -222 122 -190 118 -92Z" fill="#ffc93d" {O} stroke-width="13"/><path d="M-22 -218C-26 -180 -24 -130 -22 -96M22 -218C26 -180 24 -130 22 -96" fill="none" {O} stroke-width="8"/><path d="M-154 -92C-150 -112 150 -112 154 -92C158 -72 -158 -72 -154 -92Z" fill="#ffd96b" {O} stroke-width="13"/></g>'
-fang = lambda x, y, h: f'<path d="M{x - 12} {y}L{x} {y + h}L{x + 12} {y}Z" fill="#fffdf2" {O} stroke-width="7"/>'
-whisk = f'<path d="M-64 62L-150 46M-64 76L-152 80M64 62L150 46M64 76L152 80" {O} stroke-width="6" fill="none"/>'
-gator = coat('#c9a36b', '#8f6a3c') + f'<path d="M-150 10C-168 -40 -140 -70 -128 -84C-124 -140 -30 -150 0 -104C30 -150 124 -140 128 -84C140 -70 168 -40 150 10C190 40 176 104 110 116C50 128 -50 128 -110 116C-176 104 -190 40 -150 10Z" fill="#74bb3c" {O} stroke-width="13"/><path d="M-140 66C-80 104 80 104 140 66C146 104 110 128 0 130C-110 128 -146 104 -140 66Z" fill="#f3ee9f" {O} stroke-width="10"/>{fang(-100, 82, 26)}{fang(100, 82, 26)}<path d="M-56 14C-50 2 -34 2 -28 14M28 14C34 2 50 2 56 14" fill="none" {O} stroke-width="10"/>' + eyes(66, -62, 50, '#ffb01f', '#5fa332') + fedora
-pigeon = coat('#ff8a2a', '#fff4d0') + f'<path d="M-128 30C-142 -70 -100 -140 0 -140C100 -140 142 -70 128 30C130 90 90 140 0 140C-90 140 -130 90 -128 30Z" fill="#8a9cc0" {O} stroke-width="13"/><path d="M-112 78C-60 112 60 112 112 78C100 124 60 134 0 134C-60 134 -100 124 -112 78Z" fill="#3fb094"/><ellipse cx="-20" cy="12" rx="24" ry="17" fill="#fffdf6" {O} stroke-width="8"/><ellipse cx="20" cy="12" rx="24" ry="17" fill="#fffdf6" {O} stroke-width="8"/><path d="M-34 26C-16 14 16 14 34 26C28 54 10 78 0 84C-10 78 -28 54 -34 26Z" fill="#4a4658" {O} stroke-width="10"/>' + eyes(72, -40, 44, '#ff8a2a', '#7084ac') + hard
-rat = f'<g><circle cx="-112" cy="-98" r="70" fill="#a8744c" {O} stroke-width="13"/><circle cx="-110" cy="-94" r="42" fill="#ff9aa8"/><circle cx="112" cy="-98" r="70" fill="#a8744c" {O} stroke-width="13"/><circle cx="110" cy="-94" r="42" fill="#ff9aa8"/></g>' + coat('#5b86e8', '#ffd04a') + f'<path d="M-130 6C-134 -84 -80 -128 0 -128C80 -128 134 -84 130 6C132 70 80 134 0 134C-80 134 -132 70 -130 6Z" fill="#a8744c" {O} stroke-width="13"/><path d="M0 40C-24 28 -74 44 -70 82C-64 118 -20 124 0 122C20 124 64 118 70 82C74 44 24 28 0 40Z" fill="#f6e2c8"/>{whisk}<path d="M-20 100H20V130C20 136 -20 136 -20 130Z" fill="#fffdf2" {O} stroke-width="8"/><path d="M0 100V130" {O} stroke-width="6"/><path d="M-44 88C-26 104 -10 102 0 92C10 102 26 104 44 88" fill="none" {O} stroke-width="8"/><ellipse cy="46" rx="25" ry="19" fill="#ff7f90" {O} stroke-width="9"/>' + eyes(56, -34, 42, '#7a3a22', '#94633e')
-possum = f'<path d="M-140 -72C-160 -150 -110 -172 -58 -112ZM140 -72C160 -150 110 -172 58 -112Z" fill="#3c3846" {O} stroke-width="13"/><path d="M-138 -122C-134 -146 -118 -148 -102 -136M138 -122C134 -146 118 -148 102 -136" stroke="#ff9aa8" stroke-width="15" fill="none" stroke-linecap="round"/>' + coat('#2ba7a0', '#d8f6e8') + f'<path d="M-132 -10C-132 -90 -76 -130 0 -130C76 -130 132 -90 132 -10C126 60 70 134 0 136C-70 134 -126 60 -132 -10Z" fill="#8f8c9e" {O} stroke-width="13"/><path d="M0 -122C-16 -90 -14 -70 -40 -76C-104 -86 -122 -20 -108 26C-88 88 -44 128 0 128C44 128 88 88 108 26C122 -20 104 -86 40 -76C14 -70 16 -90 0 -122Z" fill="#fffaf2"/><ellipse cx="-58" cy="-34" rx="58" ry="60" fill="#565264" transform="rotate(20 -58 -34)"/><ellipse cx="58" cy="-34" rx="58" ry="60" fill="#565264" transform="rotate(-20 58 -34)"/>{whisk}{fang(-30, 96, 24)}{fang(30, 96, 24)}<path d="M-50 86C-30 104 -12 100 0 90C12 100 30 104 50 86" fill="none" {O} stroke-width="8"/><ellipse cy="52" rx="24" ry="18" fill="#ff7f90" {O} stroke-width="9"/><ellipse cx="-80" cy="58" rx="17" ry="10" fill="#ffb0b8"/><ellipse cx="80" cy="58" rx="17" ry="10" fill="#ffb0b8"/>' + eyes(56, -32, 41, '#6a3a4c', '#454152')
-penguin = coat('#e2453a', '#ffd98a') + f'<path d="M-142 40C-156 -60 -110 -140 0 -140C110 -140 156 -60 142 40C134 104 70 134 0 134C-70 134 -134 104 -142 40Z" fill="#2f3a63" {O} stroke-width="13"/><path d="M0 -34C-22 -94 -120 -84 -116 -8C-124 60 -84 118 0 120C84 118 124 60 116 -8C120 -84 22 -94 0 -34Z" fill="#fffdf6"/><ellipse cx="-82" cy="40" rx="20" ry="12" fill="#ffb0b8"/><ellipse cx="82" cy="40" rx="20" ry="12" fill="#ffb0b8"/><path d="M-24 46C-14 70 14 70 24 46Z" fill="#e06a14" {O} stroke-width="9"/><path d="M-46 34C-30 6 30 6 46 34C30 54 -30 54 -46 34Z" fill="#ff962e" {O} stroke-width="10"/>' + eyes(58, -42, 42, '#4a9be0', '#26305a')
-# all five, back row first, so nobody is the star
-GANG = [(gator, 742, 128, .6, -7, 0), (pigeon, 934, 134, .56, 7, -1.2), (possum, 1010, 268, .55, 8, -2.1), (rat, 684, 278, .55, -8, -.6), (penguin, 846, 276, .57, 0, -2.8)]
-gang = ''.join(f'<g transform="translate({x} {y}) rotate({r}) scale({k})"><g class="w" style="animation-delay:{d}s">{h}</g></g>' for h, x, y, k, r, d in GANG)
-paw = lambda x, y, r, c, h: f'<g transform="translate({x} {y}) rotate({r}) scale(.62)"><path d="M-40 -26C-36 -50 36 -50 40 -26C48 12 44 44 30 44C20 44 20 32 16 24C14 42 10 50 0 50C-10 50 -14 42 -16 24C-20 32 -20 44 -30 44C-44 44 -48 12 -40 -26Z" fill="{c}" {O} stroke-width="13"/><path d="M-22 -28C-8 -36 8 -36 20 -30" stroke="{h}" stroke-width="9" stroke-linecap="round" fill="none"/></g>'
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -30 1244 804" role="img" aria-label="Act Natural">
-<style>.e{{animation:e 7s infinite}}.l{{animation:l 7s infinite}}.w{{animation:w 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}}@keyframes e{{0%,38%{{transform:translate(-12px,0)}}43%,78%{{transform:translate(12px,0)}}83%,100%{{transform:translate(-12px,0)}}}}@keyframes l{{0%,39%,43%,79%,83%,100%{{transform:scaleY(1)}}41%,81%{{transform:scaleY(2.05)}}}}@keyframes w{{50%{{transform:translateY(-9px) rotate(1.2deg)}}}}@media(prefers-reduced-motion:reduce){{.e,.l,.w{{animation:none}}}}</style>
-<defs>{''.join(defs)}<g id="all">{allg}</g><clipPath id="c">{allg}</clipPath></defs>
-<g stroke="{INK}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
-<path d="M196 640L104 612L118 654L62 672L112 704L84 748L206 722Z" fill="#b93226"/>
-<path d="M1010 470C1120 520 1130 640 990 690C800 758 480 770 176 724L188 640C240 654 270 660 300 664C520 694 760 684 900 634C960 612 960 580 930 560Z" fill="#e2453a"/>
-<path d="M262 716L272 676M330 724L338 684M1010 668L984 618" fill="none" stroke="#ffd98a" stroke-width="17"/><path d="M410 706C600 722 800 712 930 668" fill="none" stroke="#ff8a70" stroke-width="12"/></g>
-{gang}
-<g fill="{INK}" stroke="{INK}" stroke-linejoin="round"><use href="#all" stroke-width="118" x="{D * .42:.0f}" y="{D}"/><use href="#all" stroke-width="118"/></g>
-<g fill="#d9432f" stroke="#d9432f" stroke-width="30" stroke-linejoin="round">{ext}</g>
-<g fill="#ffc93d" stroke="{INK}" stroke-width="44" stroke-linejoin="round" paint-order="stroke"><use href="#all"/></g>
-<g clip-path="url(#c)"><path d="M0 168C200 128 420 190 620 150V0H0Z" fill="#ffe588"/><path d="M0 448C300 400 700 480 1280 420V330H0Z" fill="#ffe588"/></g>
-{paw(640, 372, -10, '#f2a9a0', '#ffd0c8')}{paw(730, 376, 6, '#f2a9a0', '#ffd0c8')}{paw(800, 380, -6, '#2f3a63', '#5a6aa3')}{paw(892, 380, 6, '#2f3a63', '#5a6aa3')}{paw(964, 374, -6, '#ffb4b4', '#ffdcd8')}{paw(1040, 366, 10, '#ffb4b4', '#ffdcd8')}
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+F = TTFont(sys.argv[1]); GS = F.getGlyphSet(); CM = F.getBestCmap(); U = F['head'].unitsPerEm
+INK, CREAM, RED, GOLD, SUIT = '#17132b', '#fff2d8', '#ff4a36', '#ffb71c', '#2b2550'
+
+# ---- lettering: one line, bent so the ends stand taller than the middle
+def bend(x, y):  # x 0..1180, y up from the baseline
+    u = (x - 590) / 590; return x + 34, 668 + 26 * (1 - u * u) - y * (1.34 + .42 * u * u + .1 * u) - 10 * u
+def outline(ch, x0, k):
+    pen = DecomposingRecordingPen(GS); GS[CM[ord(ch)]].draw(pen); out, cur = [], None; P = lambda p: bend(x0 + p[0] * k, p[1] * k); f = lambda p: '%.1f %.1f' % P(p)
+    for op, a in pen.value:
+        if op == 'moveTo': cur = a[0]; out.append('M' + f(cur))
+        elif op == 'lineTo':
+            for i in range(1, 7): out.append('L' + f((cur[0] + (a[0][0] - cur[0]) * i / 6, cur[1] + (a[0][1] - cur[1]) * i / 6)))
+            cur = a[0]
+        elif op == 'qCurveTo':
+            pts = list(a)
+            for i in range(len(pts) - 1):
+                c = pts[i]; e = pts[-1] if i == len(pts) - 2 else ((c[0] + pts[i + 1][0]) / 2, (c[1] + pts[i + 1][1]) / 2)
+                for t in range(1, 7): t /= 6; out.append('L' + f(tuple((1 - t) ** 2 * cur[q] + 2 * t * (1 - t) * c[q] + t * t * e[q] for q in (0, 1))))
+                cur = e
+        elif op == 'curveTo':
+            b, c, e = a
+            for t in range(1, 10): t /= 9; out.append('L' + f(tuple((1 - t) ** 3 * cur[q] + 3 * t * (1 - t) ** 2 * b[q] + 3 * t * t * (1 - t) * c[q] + t ** 3 * e[q] for q in (0, 1))))
+            cur = e
+        else: out.append('Z')
+    return ''.join(out)
+def text():
+    adv = lambda c: GS[CM[ord(c)]].width; t = 'Act Natural'; gap = -.018 * U; sp = .14 * U; W = sum(sp if c == ' ' else adv(c) + gap for c in t); k = 1180 / W; x = 0; L = []
+    for c in t:
+        if c != ' ': L.append(outline(c, x, k))
+        x += (sp if c == ' ' else adv(c) + gap) * k
+    return ''.join(L)
+
+# ---- the crew. Flat shapes, one hard shadow, one thick outer line
+n = [0]
+def bust(shape, fill, shade, inner, back='', collar=RED, top='', x=0, y=0, k=1, r=0, d=0):
+    n[0] += 1; c = f'k{n[0]}'; suit = 'M-150 330L-138 168L-62 112H62L138 168L150 330Z'
+    return f'''<g transform="translate({x} {y}) rotate({r}) scale({k})"><g class="w" style="animation-delay:{d}s"><path d="{suit}" fill="{SUIT}" stroke="{INK}" stroke-width="20" stroke-linejoin="round"/><path d="M-62 112L0 236L62 112Z" fill="{CREAM}"/><path d="M-14 150H14L22 236L0 262L-22 236Z" fill="{collar}"/><path d="M-62 112L-96 142L-70 176L0 250ZM62 112L96 142L70 176L0 250Z" fill="#3d3570"/>
+{back}<path d="{shape}" fill="{fill}" stroke="{INK}" stroke-width="20" stroke-linejoin="round"/><clipPath id="{c}"><path d="{shape}"/></clipPath><g clip-path="url(#{c})">{inner[0]}<path d="M34 -190L18 -40L44 20L10 170H190V-190Z" fill="{shade}" opacity=".42"/></g>{inner[1]}{top}</g></g>'''
+def eye(x, y, r, tilt, iris, lid=0):  # a flat heavy lid over a half circle, looking sideways
+    n[0] += 1; c = f'k{n[0]}'; p = f'M{-r} {lid}H{r}C{r} {r * 1.15:.0f} {-r} {r * 1.15:.0f} {-r} {lid}Z'
+    return f'<g transform="translate({x} {y}) rotate({tilt})"><clipPath id="{c}"><path d="{p}"/></clipPath><path d="{p}" fill="{CREAM}"/><g clip-path="url(#{c})"><g class="e"><circle cy="{r * .2:.0f}" r="{r * .52:.0f}" fill="{iris}"/><circle cy="{r * .2:.0f}" r="{r * .26:.0f}" fill="{INK}"/></g></g><path d="{p}" fill="none" stroke="{INK}" stroke-width="7"/><path d="M{-r - 9} {lid}H{r + 9}" stroke="{INK}" stroke-width="15" stroke-linecap="round"/></g>'
+def eyes(dx, y, r, t, iris, lid=0): return eye(-dx, y, r, t, iris, lid) + eye(dx, y, r, -t, iris, lid)
+line = lambda d, w=8, c=INK: f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
+
+rat = dict(shape='M-92 -66L-58 -116H58L92 -66L84 14L36 104Q0 132 -36 104L-84 14Z', fill='#d8743c', shade='#7a2c2c', collar=GOLD, back=''.join(f'<path d="M{s * 58} -84C{s * 50} -190 {s * 176} -200 {s * 164} -108C{s * 158} -58 {s * 100} -40 {s * 74} -52Z" fill="#d8743c" stroke="{INK}" stroke-width="20" stroke-linejoin="round"/><path d="M{s * 82} -90C{s * 82} -150 {s * 146} -160 {s * 140} -110C{s * 136} -82 {s * 104} -72 {s * 88} -76Z" fill="#ff9d8a"/>' for s in (-1, 1)),
+  inner=('<path d="M0 18L-58 62L-40 140H40L58 62Z" fill="#ffd9ab"/>', eyes(44, -34, 32, 4, '#ffb71c') + line('M-52 70L-128 52M-50 84L-130 88M52 70L128 52M50 84L130 88', 6) + f'<path d="M-15 92H15L12 122H-12Z" fill="{CREAM}" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>' + line('M0 94V120', 5) + line('M-34 82L0 92L42 76') + f'<path d="M-24 34H24L10 62H-10Z" fill="{RED}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>'))
+gator = dict(shape='M-126 44L-92 -14L-90 -84L-58 -112L-20 -86H20L58 -112L90 -84L92 -14L126 44L112 106L52 130H-52L-112 106Z', fill='#22a86e', shade='#0b4a52', collar=RED,
+  inner=('<path d="M-140 72L-88 62L88 62L140 72V140H-140Z" fill="#ffe7a3"/>', eyes(54, -52, 34, 3, '#ff7a1c') + line('M-24 22L-12 12M24 22L12 12', 10) + f'<path d="M-112 64L-94 92L-76 63L-58 88L-40 62L-20 84L0 62L20 84L40 62L58 88L76 63L94 92L112 64Z" fill="#fff" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>'),
+  top=f'<g transform="rotate(-7 0 -100)"><path d="M-176 -96L-120 -124H120L176 -96L110 -84H-110Z" fill="{SUIT}" stroke="{INK}" stroke-width="18" stroke-linejoin="round"/><path d="M-98 -118L-82 -206L-30 -222L0 -204L34 -222L84 -204L98 -118Z" fill="{SUIT}" stroke="{INK}" stroke-width="18" stroke-linejoin="round"/><path d="M-97 -116L-91 -150H91L97 -116Z" fill="{RED}"/><path d="M-66 -166L-58 -192L-36 -200" fill="none" stroke="#6a5fae" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>')
+penguin = dict(shape='M-104 58L-114 -34L-76 -112L0 -138L76 -112L114 -34L104 58L58 122H-58Z', fill='#33427e', shade='#0d1030', collar='#22a86e',
+  inner=(f'<path d="M0 -40L-44 -84L-92 -40L-88 54L-46 116H46L88 54L92 -40L44 -84Z" fill="{CREAM}"/>', eyes(46, -26, 30, 2, '#2f8fe0') + ''.join(f'<circle cx="{x}" cy="-18" r="43" fill="none" stroke="{INK}" stroke-width="12"/>' for x in (-47, 47)) + line('M-6 -24H6', 12) + line('M-90 -24L-108 -32M90 -24L108 -32', 11) + f'<path d="M-50 44L0 20L50 44L0 82Z" fill="{GOLD}" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/>' + line('M-46 45L0 50L46 45', 7)))
+pigeon = dict(shape='M-92 40L-96 -50L-54 -118L0 -132L54 -118L96 -50L92 40L104 140H-104Z', fill='#7d8ee0', shade='#33276e', collar=GOLD,
+  inner=('<path d="M-120 74L0 104L120 74V112L0 138L-120 112Z" fill="#19b3a0"/><path d="M-120 110L0 138L120 110V170H-120Z" fill="#b05ce0"/>', f'<path d="M-32 18L0 6L32 18L14 60L0 92L-14 60Z" fill="{GOLD}" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/><path d="M-30 18L-12 -2L0 8L12 -2L30 18L0 26Z" fill="{CREAM}" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/><path d="M-104 -58H104L96 -20L62 6L22 -8L8 -40H-8L-22 -8L-62 6L-96 -20Z" fill="{INK}" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/><path d="M-84 -46L-66 -46L-46 -10L-60 -5ZM28 -46H46L70 -12L60 -5Z" fill="{RED}"/>'))
+possum = dict(shape='M-100 -44L-60 -114L0 -126L60 -114L100 -44L74 34L22 122H-22L-74 34Z', fill='#a39cc4', shade='#3b2c63', collar='#ff8fb0', back=''.join(f'<path d="M{s * 48} -96L{s * 84} -178L{s * 138} -158L{s * 132} -96L{s * 92} -56Z" fill="{SUIT}" stroke="{INK}" stroke-width="20" stroke-linejoin="round"/><path d="M{s * 84} -166L{s * 128} -150L{s * 124} -124L{s * 90} -138Z" fill="#ff8fa0"/>' for s in (-1, 1)),
+  inner=(f'<path d="M0 -140L-18 -70L-92 -62L-80 30L-26 134H26L80 30L92 -62L18 -70Z" fill="{CREAM}"/><path d="M-94 -72L-12 -44L-26 6L-78 14ZM94 -72L12 -44L26 6L78 14Z" fill="#4a4270"/>', eyes(46, -32, 29, 5, '#ff4a36') + line('M-40 74L-116 60M-38 88L-116 96M40 74L116 60M38 88L116 96', 6) + f'<path d="M-30 88L-20 116L-10 90ZM30 88L20 116L10 90Z" fill="#fff" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>' + line('M-40 82L-4 92L40 78') + f'<path d="M-22 48H22L9 74H-9Z" fill="#ff8fa0" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>'))
+crew = bust(**rat, x=190, y=262, k=.92, r=-5, d=0) + bust(**possum, x=1062, y=262, k=.92, r=5, d=-2) + bust(**gator, x=402, y=236, k=.96, r=-2, d=-1.2) + bust(**pigeon, x=852, y=232, k=.96, r=2, d=-.6) + bust(**penguin, x=628, y=250, k=.98, d=-2.8)
+T = text(); dots = ''.join(f'<circle cx="{620 + (i + (j % 2) * .5) * 25:.0f}" cy="{44 + j * 21}" r="{max(0, 9.5 - j * .62):.1f}"/>' for j in range(15) for i in range(-16, 17) if math.hypot((i + (j % 2) * .5) * 25, 44 + j * 21 - 340) < 318)
+ext = ''.join(f'<use href="#t" x="{-i * .55:.1f}" y="{i}"/>' for i in range(30, 0, -3))
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -8 1280 772" role="img" aria-label="Act Natural">
+<style>.e{{animation:e 7s infinite}}.w{{animation:w 4s ease-in-out infinite}}@keyframes e{{0%,40%{{transform:translate(-9px,0)}}44%,80%{{transform:translate(10px,0)}}84%,100%{{transform:translate(-9px,0)}}}}@keyframes w{{50%{{transform:translateY(-7px)}}}}@media(prefers-reduced-motion:reduce){{.e,.w{{animation:none}}}}</style>
+<defs><path id="t" d="{T}"/><clipPath id="tc"><use href="#t"/></clipPath></defs>
+<circle cx="620" cy="340" r="330" fill="{RED}" stroke="{INK}" stroke-width="20"/><g fill="{GOLD}">{dots}</g>
+{crew}
+<g fill="{INK}" stroke="{INK}" stroke-linejoin="round" stroke-width="40"><use href="#t" x="-16" y="30"/><use href="#t" x="-8" y="15"/><use href="#t"/></g>
+<g fill="{RED}">{ext}</g><use href="#t" fill="{CREAM}" stroke="{INK}" stroke-width="13" stroke-linejoin="round" paint-order="stroke"/>
+<g clip-path="url(#tc)"><path d="M0 {642}Q624 676 1248 {620}V752H0Z" fill="{GOLD}"/></g>
 </svg>'''
 open('logo.svg', 'w').write(svg); print(len(svg))
