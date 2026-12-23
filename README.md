@@ -36,7 +36,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - `js/floors.js` the upper floors and basements, `js/things.js` interactive furniture and the room decorator, `js/fronts.js` shop windows
 - `js/work.js` indoor jobs, `js/games.js` video games, `js/lair.js` the kitchen and den
 - `js/biz.js` every business, office and house floor plan
-- `js/net.js` how players connect (the live room inside Claude, PeerJS on any other website), `js/crew.js` everything about playing together
+- `js/net.js` how players connect (the live room inside Claude; on any other website PeerJS, with an encrypted public web relay as backup). `check.html` tests a connection, `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it
 - `js/world.js` country traffic, crimes, police routing, jail; `js/jobs.js` the jobs; `js/safe.js` the home safe
 | File | What it does |

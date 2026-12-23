@@ -89,6 +89,7 @@ function paint() {
   const b = $('#crewb'), foc = document.activeElement?.id === 'ccode', val = $('#ccode')?.value || ''; b.textContent = ''; const btn = (t, f, c) => { const q = el('button', t, c); q.onclick = f; return q; };
   if (crew.busy) { b.append(el('p', crew.busy, 'cbig')); return; }
   if (!crew.net) {
+    if (inClaude()) { const W = el('div', '', 'cweb'), a = el('a', 'Open the web version', 'big'); a.href = WEB; a.target = '_blank'; a.rel = 'noopener'; W.append(el('h3', 'Playing with friends?'), el('p', 'Everyone opens the game at the same web address, then uses a code there. No account needed. Your saved game here does not move over.'), a, el('p', WEB.replace('https://', ''), 'curl')); b.append(W, el('p', 'The codes below only work between people playing inside Claude.', 'cnote')); }
     const A = el('div'), B = el('div'); A.append(el('h3', 'Start a crew'), el('p', 'You get a code. Friends type it in and land in your city.')); let my = ''; try { my = localStorage.getItem(KEY) || ''; } catch { } A.append(btn('Start', () => go(/^[A-Z]{5}$/.test(my) ? my : newCode(), true), 'big'));
     const i = el('input'); i.id = 'ccode'; i.maxLength = 5; i.placeholder = 'CODE'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Crew code'); i.value = val || (new URLSearchParams(location.search).get('crew') || '').toUpperCase().slice(0, 5); i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z]/g, ''); }; const join = () => i.value.length === 5 ? go(i.value, false) : (crew.err = 'The code is five letters.', paint()); i.onkeydown = e => { if (e.key === 'Enter') join(); }; B.append(el('h3', 'Join a crew'), el('p', 'Ask your friend for their code.'), i, btn('Join', join, 'big')); const w = el('div', '', 'c2'); w.append(A, B); b.append(w); if (foc) i.focus(); if (crew.err) b.append(el('p', crew.err, 'cerr'));
     b.append(el('p', 'Together you see each other, ride in the same car or helicopter, share the leader\'s safe and spring each other from jail. Missions, townspeople and police stay your own.', 'cnote')); return;
@@ -97,6 +98,7 @@ function paint() {
   const u = el('ul', '', 'cls'), row = (n, k, x) => { const l = el('li'); l.append(el('b', n), el('span', `${HEROES[k].n}${x ? ', ' + x : ''}`)); u.append(l); }; row(heroName() + ' (you)', G.hero || G.look, crew.lead ? 'leader' : ''); for (const p of crew.peers.values()) row(p.s.n, p.s.k, p.s.lead ? 'leader' : p.s.j ? 'in jail' : ''); b.append(u);
   if (crew.lead) b.append(el('p', 'Keep this page open. If you leave, the crew ends.', 'cnote')); b.append(btn('Leave crew', () => stop('You left the crew'), 'alt'));
 }
+const WEB = 'https://henryonpoint.github.io/actnatural/';
 export function openCrew(title) { paint(); if (title) G.back = 'title'; openSheet('crew'); }
 export const crewInit = () => SAY.forEach((t, i) => { const q = el('button', t); q.setAttribute('aria-label', `Say ${t} (key ${i + 1})`); q.onclick = () => { q.blur(); speak(i); }; $('#say').append(q); });
 if (new URLSearchParams(location.search).get('crew')) crew.invited = 1;
