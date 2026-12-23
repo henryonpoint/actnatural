@@ -23,10 +23,12 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - 5 playable characters to pick and name: gator, rat, possum, pigeon and penguin
 - 10 kinds of pets to adopt, name, dress up and play fetch with
 - Side activities: fishing (8 catches), 3 holes of mini golf, treasure maps, taxi shifts, an office job, an arcade game, and an apartment to buy and furnish
+- Play together with a five-letter crew code: see each other, ride along, share the leader's safe, talk with quick phrases, spring each other from jail
 - Day and night, touch controls, gamepad support, autosave in the browser
 
 ## Where things live
 
+- `js/net.js` how players connect (the live room inside Claude, PeerJS on any other website), `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it
 - `js/world.js` country traffic, crimes, police routing, jail; `js/jobs.js` the jobs; `js/safe.js` the home safe
 | File | What it does |

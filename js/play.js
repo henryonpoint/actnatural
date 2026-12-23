@@ -9,6 +9,7 @@ import { enter as enterRoom, roomActs, roomTick, dropRoom as leaveRoom } from '.
 import { west, countryCar, countryDrive, countryPed, nextNode, chaseTo, copSpot, tilt, crime, arrest, worldActs, worldTick } from './world.js';
 import { jobActs, endJob } from './jobs.js';
 import { openSafe } from './safe.js';
+import { crew, crewActs, crewTick, crewSlap, rideStep, rideDraw, hopOut, speak } from './crew.js';
 import { landH } from './terrain.js';
 export { leaveRoom };
 import { FOOD, funActs, funTick, taxiAct, golfStep, endGolf, endTaxi, newMap } from './fun.js';
@@ -167,7 +168,7 @@ function dodge(p, c) { // nobody ever gets hit: they leap out of the way
 function nearCar(r = 3.6) {
   let b = null, bd = r; for (const c of cars) { const f = sin(c.h), k = cos(c.h), dx = P.x - c.x, dz = P.z - c.z, d = hypot(max(0, abs(dx * f + dz * k) - c.S.L / 2), max(0, abs(dx * k - dz * f) - c.S.W / 2)); if (d < bd && c.mode !== 'ai' && abs(c.y - P.y) < 2.4) { bd = d; b = c; } } return b;
 }
-function carKey() { if (P.car) { if (P.car.S.fly && !P.car.on && !(gator.kind === 'pigeon' || G.owned.includes('umb'))) { toast('Land first. Hold C to go down.', 1); return; } exitCar(); return; } if (P.in || P.net || G.golf) return; const b = nearCar(); if (b) enter(b); }
+function carKey() { if (P.ride) return hopOut(); if (P.car) { if (P.car.S.fly && !P.car.on && !(gator.kind === 'pigeon' || G.owned.includes('umb'))) { toast('Land first. Hold C to go down.', 1); return; } exitCar(); return; } if (P.in || P.net || G.golf) return; const b = nearCar(); if (b) enter(b); }
 export function enter(c) {
   if (c.mode === 'cop') { toast(c.S.police ? 'There is an officer in there.' : 'Nice try. That van has a crew in it.', 1); return; } if (c.mode === 'parked' && !G.mission) crime(1, '"Hey! That is my CAR!"'); if (c.S.police && c.mode === 'copstop') { toast('You stole a POLICE CAR.'); addHeat(1, 1); }
   if (c.mode === 'traffic') { const p = crowd.add({ x: c.x + cos(c.h) * 1.9, z: c.z - sin(c.h) * 1.9 }); if (p) { p.st = 'flee'; p.tm = 5; p.fa = c.h + PI / 2; } SFX.scream(); toast(PK(['"Take it! It\'s a GATOR!"', '"Keep the change?!"', '"I was walking anyway!"', '"My podcast was almost over!"'])); addHeat(1, G.mission ? 0 : 1); }
@@ -248,11 +249,13 @@ function swipe(c) {
 }
 /* ---------- Willie ---------- */
 export function key(k) {
+  if (crew.net && /^Digit[1-6]$/.test(k)) return speak(+k[5] - 1);
   if (k === 'KeyE') G.act && G.act.fn(); if (k === 'KeyF') carKey(); if (k === 'KeyQ') { if (G.golf) endGolf(); else whip(); } if ((k === 'KeyC' || k === 'ControlLeft') && !P.car) { P.sneak = !P.sneak; SFX.ui(); } if (k === 'KeyR') eat(); if (k === 'KeyB') peel(); if (k === 'KeyG') throwBall(); if (k === 'Space' && !P.car) P.jb = .14;
   if (k === 'KeyH' && P.car) { SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
 }
-export function whip() { if (P.whip > 0 || P.car || P.net || P.swim || G.state !== 'play') return; P.whip = 1; P.hide = null; SFX.whip(); P.hitT = .13; }
+export function whip() { if (P.whip > 0 || P.car || P.ride || P.net || P.swim || G.state !== 'play') return; P.whip = 1; P.hide = null; SFX.whip(); P.hitT = .13; }
 function slapHit() {
+  crewSlap();
   let h = false; propsNear(P.x, P.z, p => { const dx = p.x - P.x, dz = p.z - P.z, d = hypot(dx, dz) || 1; if (d < (gator.kind === 'gator' ? 3.2 : 2.5) && abs(p.y - P.y) < 1.5) { kick(p, dx / d, dz / d, gator.kind === 'gator' ? 11 : 8); h = true; } });
   for (const p of crowd.list) { const d = hypot(p.x - P.x, p.z - P.z) || 1; if (d < 2.4 && abs(p.y - P.y) < 1.5 && p.role !== 'vendor') { bonk(p); h = true; if (!p.role) { Object.assign(p, { st: 'dive', tm: 0, dvx: (p.x - P.x) / d * 7, dvz: (p.z - P.z) / d * 7, hv: 4 }); SFX.scream(); G.sus = min(.99, G.sus + .35); if (!G.mission && !G.heat) crime(1, '"Somebody call the POLICE!"', p); } } }
   for (const c of cars) { const d = hypot(c.x - P.x, c.z - P.z) || 1; if (d < c.S.L / 2 + 1.2 && c.mode !== 'ai') { c.vx += (c.x - P.x) / d * 3.5; c.vz += (c.z - P.z) / d * 3.5; c.w += rr(-1, 1); if (c.mode === 'parked' || c.mode === 'traffic') { c.mode = 'loose'; unslot(c); } SFX.crash(.3); h = true; } } if (h) { SFX.slap(); G.shake = .12; }
@@ -261,7 +264,7 @@ function eat() { if (P.car || !G.snacks.length) return; G.snacks.shift(); P.ener
 function peel() { if (P.in) return; if (G.peels <= 0) { toast('No peels. Slap some trash cans.', 1); return; } G.peels--; const b = P.car ? 3 : .5; pickups.push({ k: 'peel', x: P.x - sin(P.h) * b, y: P.y + .9, z: P.z - cos(P.h) * b, vx: -sin(P.h) * 2, vz: -cos(P.h) * 2, vy: 3, t: 0 }); SFX.jump(); }
 export function wear(id) { if (G.fit === id) return; G.fit = id; gator.wear(id); burst(P.x, P.y + 1, P.z, 18, ['#fff', '#ffd23f']); if (G.heat && !G.seen) clearHeat('New look. They lost you.'); G.sus = 0; }
 export function warp(x, z, y) { Object.assign(P, { x, z, y: y ?? groundH(x, z, 2), vx: 0, vz: 0, vy: 0, on: true, swim: false, air: 0 }); G.cd = 3; }
-export function toLair() { if (P.car) exitCar(true); endTaxi(); G.room = null; P.in = true; P.hide = null; P.sneak = false; G.sus = 0; warp(LX - 9, -5.6, 0); P.h = 0; G.setCam(PI - .35, .3); if (G.heat) { G.heat = 0; G.law = 0; SFX.clear(); toast('Down the drain. They lost you.'); G.lost = (G.lost || 0) + 1; } shelfDucks(); save(); }
+export function toLair() { if (P.ride) hopOut(); if (P.car) exitCar(true); endTaxi(); G.room = null; P.in = true; P.hide = null; P.sneak = false; G.sus = 0; warp(LX - 9, -5.6, 0); P.h = 0; G.setCam(PI - .35, .3); if (G.heat) { G.heat = 0; G.law = 0; SFX.clear(); toast('Down the drain. They lost you.'); G.lost = (G.lost || 0) + 1; } shelfDucks(); save(); }
 export function popOut(d) { warp(d.x + d.nx * .7, d.z + d.nz * .7, d.y); P.h = atan2(d.nx, d.nz); G.setCam(P.h, .2); for (let i = 0; i < 26; i++) spawnPed(true); }
 export function popUp(m) { P.in = false; warp(m.x, m.z + 1.4); SFX.boing(); P.vy = 7; P.on = false; }
 function walk(dt) {
@@ -290,14 +293,14 @@ function walk(dt) {
   const sp = hypot(P.vx, P.vz), pt = P.t; P.t += dt * (P.run ? 13.5 : P.sneak ? sp * 2.9 : sp * 2.35); if (P.on && sp > .5 && floor(P.t / PI) !== floor(pt / PI)) { if (!P.sneak) SFX.step(P.run); if (P.run) puff(P.x, P.y + .08, P.z, '#d9d4c8', .16); } if (P.whip > 0) { P.whip = max(0, P.whip - dt / .42); if (P.hitT > 0 && (P.hitT -= dt) <= 0) slapHit(); }
 }
 export function drawGator(dt) {
-  const c = P.car, r = gator.root; if (c) { const S = c.S, b = c.g.userData.body; if (r.parent !== b) b.add(r); r.position.set(0, S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - 1.0, S.bike || S.ski ? -.35 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc); r.rotation.set(0, 0, 0); r.scale.set(...gator.HX.size).multiplyScalar(.82); animGator(gator, { drive: 1, v: 0, t: 0, look: -axis()[0] * .4, scared: G.heat > 0 }, dt); r.visible = !!(S.bike || S.boat || S.fly); }
+  const c = P.car, r = gator.root; if (P.ride && rideDraw(gator, dt)) { gfx.umb.visible = gfx.blob.visible = false; return; } if (c) { const S = c.S, b = c.g.userData.body; if (r.parent !== b) b.add(r); r.position.set(0, S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - 1.0, S.bike || S.ski ? -.35 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc); r.rotation.set(0, 0, 0); r.scale.set(...gator.HX.size).multiplyScalar(.82); animGator(gator, { drive: 1, v: 0, t: 0, look: -axis()[0] * .4, scared: G.heat > 0 }, dt); r.visible = !!(S.bike || S.boat || S.fly); }
   else { if (r.parent !== scene) { scene.add(r); r.scale.set(...gator.HX.size); r.rotation.set(0, 0, 0); } r.visible = !P.hide; r.position.set(P.x, P.y, P.z); r.rotation.y = P.h; r.rotation.z = P.net ? sin(G.t * 20) * .05 : 0; const sp = hypot(P.vx, P.vz); animGator(gator, { v: sp, run: P.run && P.on, sneak: P.sneak && P.on, air: !P.on && !P.swim, swim: P.swim, whip: P.whip, glide: P.glide, flap: P.flap, dead: P.dead, dance: P.dance > 0, t: P.t, scared: G.heat > 0 || P.net > 0, talk: cur && cur.w === 'me' && cur.n < cur.t.length }, dt); }
   gfx.umb.visible = P.glide && !c && gator.kind !== 'pigeon'; if (P.glide) gfx.umb.position.set(P.x, P.y + 2.75, P.z); const g = c || P.in || P.on || P.swim ? -99 : groundH(P.x, P.z, P.y); gfx.blob.visible = g > -5; if (g > -5) { gfx.blob.position.set(P.x, g + .03, P.z); gfx.blob.scale.setScalar(clamp(.9 - (P.y - g) * .05, .3, .9)); }
 }
 /* ---------- things you can do ---------- */
 const LINES = ['"Yes, I too enjoy taxes."', '"Greetings, fellow mammal."', '"This is my normal human nose."', '"Boy, these knees, am I right?"', '"I also pay rent."', '"How about that local sports team?"', '"I am 100 percent not wet."'];
 function findAct() {
-  let act = null, bd = 99; const o = (x, z, r, label, fn, y) => { const d = hypot(P.x - x, P.z - z); if (d < r && d < bd && (y === undefined || abs(P.y - y) < 2)) { bd = d; act = { label, fn }; } }, of = G.offer; if (P.net > 0) return null;
+  let act = null, bd = 99; const o = (x, z, r, label, fn, y) => { const d = hypot(P.x - x, P.z - z); if (d < r && d < bd && (y === undefined || abs(P.y - y) < 2)) { bd = d; act = { label, fn }; } }, of = G.offer; if (P.net > 0) return null; if (P.ride) return { label: 'Hop out', fn: hopOut }; crewActs(o);
   if (P.in === 'room') { roomActs(o); for (const a of G.acts || []) o(a.x, a.z, a.r || 2, a.label, a.fn); if (!act) petActs(o); return act; }
   if (P.in) { o(mo.position.x, mo.position.z, 2.8, G.snacks.length ? 'Sell snacks to Mo' : of && of.lair ? 'Talk to Mo' : 'Chat with Mo', talkMo); o(LX - 10.3, 3.6, 2.2, 'Open the safe', openSafe); o(LX + 10, 2.5, 3, 'Change outfit', () => openShop(false)); o(LX - 9, -7.6, 1.9, 'Climb out', () => openMap(true)); o(LX + 9.8, -4, 3, 'Nap', () => { const n = nightV > .4 || G.day > .76; G.day = n ? .34 : .86; SFX.clear(); toast(n ? 'Good morning, city' : 'Night shift'); }); if (!act) petActs(o); return act; }
   if (P.car) {
@@ -350,7 +353,7 @@ function updStuff(dt) {
 }
 /* ---------- per frame ---------- */
 export function update(dt) {
-  if (P.car) drive(dt); else if (G.golf) golfStep(dt); else walk(dt); if (!P.in) { updCars(dt); vendors(dt); } updPeds(dt); heatTick(dt); G.act = G.golf ? { label: 'Hold E to swing, let go to hit. Q to quit', fn() { } } : findAct(); { const c = !P.car && !P.in && !P.net && !P.hide && !G.golf && nearCar(3); G.car = c && c.mode !== 'cop' ? c.S.n : ''; } funTick(dt); worldTick(dt); if (!G.peak && !P.in && hypot(P.x + 796, P.z + 62) < 16 && P.y < 60) { G.peak = 1; G.coins += 40; banner('Mount Nope', 'You made it to the top anyway.  +$40', 3400); SFX.win(); save(); } if (P.in === 'room') roomTick(dt); if (P.dance > 0) P.dance -= dt; giverTick(); petTick(dt); if (!G.mission && !G.offers.length && (G.oc = (G.oc || 0) + dt) > 4) setOffer(); stepM(); updStuff(dt); let s = 0; if (!P.in) for (const c of cars) if (c.mode === 'cop' && G.heat) s = max(s, 1 - hypot(c.x - P.x, c.z - P.z) / 70); siren(s);
+  if (P.ride) rideStep(dt); else if (P.car) { drive(dt); crewTick(dt); } else if (G.golf) golfStep(dt); else walk(dt); if (!P.in) { updCars(dt); vendors(dt); } updPeds(dt); heatTick(dt); G.act = G.golf ? { label: 'Hold E to swing, let go to hit. Q to quit', fn() { } } : findAct(); { const c = !P.car && !P.in && !P.net && !P.hide && !G.golf && nearCar(3); G.car = c && c.mode !== 'cop' ? c.S.n : ''; } funTick(dt); worldTick(dt); if (!G.peak && !P.in && hypot(P.x + 796, P.z + 62) < 16 && P.y < 60) { G.peak = 1; G.coins += 40; banner('Mount Nope', 'You made it to the top anyway.  +$40', 3400); SFX.win(); save(); } if (P.in === 'room') roomTick(dt); if (P.dance > 0) P.dance -= dt; giverTick(); petTick(dt); if (!G.mission && !G.offers.length && (G.oc = (G.oc || 0) + dt) > 4) setOffer(); stepM(); updStuff(dt); let s = 0; if (!P.in) for (const c of cars) if (c.mode === 'cop' && G.heat) s = max(s, 1 - hypot(c.x - P.x, c.z - P.z) / 70); siren(s);
 }
 export function boats() { for (const [t, x, z, h] of [['speedboat', -473.5, 186, 0], ['jetski', -502.5, 184, 0], ['jetski', -499, 184, 0], ['sailboat', -484, 200, 1], ['boat', -510.5, 183, 0], ['speedboat', 283, 60, PI], ['jetski', 112, 330, 0], ['jetski', 114, 324, 0], ['sailboat', 60, 338, 1.5], ['jetski', -298, 30, 0], ['sailboat', -690, -240, 0]]) { const c = mkCar(t, x, z, h, 'loose'); c.keep = 1; c.y = WATER; } for (const [x, y, z] of [spots.pads[0], spots.pads[2], spots.pads[3]]) { const c = mkCar('heli', x, z, x < 0 ? 0 : -PI / 2, 'loose'); c.keep = 1; c.y = y; } { const d = spots.jail; for (const s of [-4.4, 4.4]) { const c = mkCar('police', d.x + d.nx * 7.6 + d.nz * s, d.z + d.nz * 7.6 - d.nx * s, atan2(d.nz, -d.nx), 'loose'); c.keep = 1; } } for (const [x, z, h] of [[106.5, 306, 0], [85.5, 322, PI], [276, -96, 0], [276, 40, PI], [-277, 110, 0]]) { const c = mkCar('boat', x, z, h, 'loose'); c.keep = 1; c.y = WATER; } }
 export function ambient(dt) { updCars(dt); updPeds(dt); updStuff(dt); }

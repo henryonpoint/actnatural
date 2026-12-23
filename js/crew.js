@@ -1,0 +1,102 @@
+// Playing with friends: who is in the crew, drawing them, riding together, the shared safe, quick phrases and jail rescues.
+import * as THREE from 'three';
+import { connect, inClaude } from './net.js';
+import { spots } from './city.js';
+import { CARS, FITS, makeCar, makeHero, animGator } from './models.js';
+import { HEROES, heroName } from './heroes.js';
+import { S as SFX } from './audio.js';
+import { G, $, P, scene, cars, toast, banner, save, openSheet, clamp, wrap, damp } from './main.js';
+import { mkCar, delCar, warp } from './play.js';
+import { FOOD } from './fun.js';
+import { onSafe, applySafe } from './safe.js';
+import { release } from './world.js';
+const { sin, cos, abs, min, max, hypot, PI, round, floor, random } = Math, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ', r2 = v => round(v * 100) / 100;
+export const crew = { net: null, lead: false, code: '', peers: new Map(), busy: '' }; G.crew = crew;
+export const SAY = ['Hi!', 'Follow me!', 'Run!', 'Wait up!', 'Ha ha!', 'Help!'];
+let ev = [], en = 0, timer = 0, since = 0; const wait = new Map(), done = new Map();
+const loc = () => P.in === true ? 'L' : P.in ? 'r' + (G.room?.door.i ?? 0) : '';
+export const leader = () => crew.lead || !crew.net ? null : [...crew.peers.values()].find(p => p.s.lead) || null;
+/* ---------- what I tell everyone, about 12 times a second ---------- */
+function mine() {
+  const c = P.car, on = G.state !== 'title'; const s = { v: 1, n: heroName().slice(0, 14), k: G.hero || G.look, f: G.fit, p: [P.x, P.y, P.z, P.h].map(r2), m: [P.vx, P.vz].map(r2), a: [P.on ? 1 : 0, P.swim ? 1 : 0, P.sneak ? 1 : 0, P.run ? 1 : 0, P.glide ? 1 : 0, P.dead ? 1 : 0, P.whip > 0 ? 1 : 0, P.dance > 0 ? 1 : 0, P.hide || !on ? 1 : 0], l: loc(), c: c ? [c.type, c.g.userData.col, r2(c.rp), r2(c.tz || 0), r2(c.st), c.on ? 1 : 0] : null, j: G.cell ? 1 : 0, w: G.heat, rd: P.ride || null, e: ev, en, lead: crew.lead ? since : 0 };
+  if (crew.lead) { s.safe = G.safe || { coins: 0, items: [] }; s.day = r2(G.day * 10) / 10; } return s;
+}
+const tell = (k, to, o = {}) => { ev.push({ i: ++en, k, to: to || '', ...o }); if (ev.length > 8) ev.shift(); send(); }, send = () => crew.net && crew.net.set(mine());
+/* ---------- what they tell me. Never trusted: everything is checked ---------- */
+const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0, col = v => /^#[0-9a-f]{3,6}$/i.test(v) ? v : '#ff5b4a', arr = v => Array.isArray(v) ? v : [];
+function clean(q) {
+  const p = arr(q.p), m = arr(q.m), c = arr(q.c); return { n: String(q.n || 'Friend').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14).replace(/^(.)/u, '$1\u2060') || 'Friend', k: Object.hasOwn(HEROES, q.k) ? q.k : 'gator', f: Object.hasOwn(FITS, q.f) ? q.f : 'hoodie', x: num(p[0], -950, 1400), y: num(p[1], -20, 200), z: num(p[2], -500, 500), h: num(p[3], -9, 9), vx: num(m[0], -60, 60), vz: num(m[1], -60, 60), a: arr(q.a), l: String(q.l || '').slice(0, 6), c: Object.hasOwn(CARS, c[0] || '') ? { t: c[0], col: col(c[1]), rp: num(c[2], -2, 2), tz: num(c[3], -2, 2), st: num(c[4], -1, 1), on: !!c[5] } : null, j: !!q.j, w: num(q.w, 0, 5), rd: q.rd ? String(q.rd) : null, lead: num(q.lead, 0, 1e15), safe: q.safe && { coins: floor(num(q.safe.coins, 0, 1e9)), items: arr(q.safe.items).filter(k => Object.hasOwn(FOOD, k)).slice(0, 40) }, day: num(q.day, 0, 1), e: arr(q.e).slice(-8), en: num(q.en, 0, 1e9) };
+}
+function hear(M) {
+  for (const [id, p] of crew.peers) if (!M.has(id)) { toast(`${p.s.n} left the crew`); drop(p); crew.peers.delete(id); if (P.ride === id) hopOut(); }
+  for (const [id, raw] of M) { let p = crew.peers.get(id); const s = clean(raw); if (!p) { if (crew.peers.size > 10) continue; p = { id, s, x: s.x, y: s.y, z: s.z, h: s.h, t: 0, last: s.en, jl: '' }; crew.peers.set(id, p); toast(`${s.n} the ${HEROES[s.k].n.toLowerCase().replace(/^./, c => c + '\u2060')} joined the crew!`); SFX.win(); } const js = s.safe && JSON.stringify(s.safe); p.s = s; p.at = performance.now(); if (js && js !== p.jl) { p.jl = js; onSafe(); } for (const e of s.e) if (e && e.i > p.last) { p.last = e.i; if (!e.to || e.to === crew.net?.id) act(p, e); } }
+  if (crew.net && !crew.lead) { const L = leader(); if (L) crew.lost = 0; else if (!crew.lost) crew.lost = performance.now(); if (L && !G.mission && L.s.day && abs(L.s.day - G.day) > .03) G.day = L.s.day; } if (!$('#crew').classList.contains('hide')) paint();
+}
+function act(p, e) {
+  if (e.k === 'say' && SAY[e.w]) { bubble(p, SAY[e.w]); SFX.blip(1.3); if (!p.vis) toast(`${p.s.n}: ${SAY[e.w]}`); }
+  else if (e.k === 'slap' && !P.car && !P.ride && !G.cell && p.vis && hypot(p.x - P.x, p.z - P.z) < 6) { Object.assign(P, { stun: .6, vx: num(e.x, -1, 1) * 9, vz: num(e.z, -1, 1) * 9, vy: 5, on: false }); SFX.slap(); G.shake = .2; toast(`${p.s.n} slapped you!`); }
+  else if (e.k === 'free' && G.cell) { release(0); banner('Sprung!', `${p.s.n} slipped you a file.`, 3400); }
+  else if (e.k === 'safe' && crew.lead) { const key = p.id + e.r; if (!done.has(key)) { if (done.size > 200) done.clear(); done.set(key, applySafe(e.o)); } tell('ok', p.id, { r: e.r, v: done.get(key) }); }
+  else if (e.k === 'ok' && wait.has(e.r)) { const w = wait.get(e.r); wait.delete(e.r); clearTimeout(w.t); w.f(e.v ?? null); }
+}
+// ask the leader's safe to do something; answers null if it did not happen
+export const askSafe = o => new Promise(f => { const L = leader(); if (!L) return f(null); const r = Math.floor(random() * 1e9); wait.set(r, { f, t: setTimeout(() => { wait.delete(r); f(null); }, 8000) }); tell('safe', L.id, { r, o }); });
+/* ---------- drawing friends ---------- */
+function label(t, big) { const c = document.createElement('canvas'), g = c.getContext('2d'), f = big ? '600 60px Lexend, sans-serif' : '600 44px Lexend, sans-serif'; g.font = f; const w = Math.ceil(g.measureText(t).width) + 48, h = big ? 100 : 72; c.width = w; c.height = h; g.font = f; g.fillStyle = big ? '#fff' : 'rgba(20,38,43,.82)'; g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, 30); g.fill(); g.fillStyle = big ? '#14262b' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 3); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: x, fog: false, depthTest: false, transparent: true })); s.renderOrder = 9; s.userData.k = [w / h * (big ? .6 : .36), big ? .6 : .36]; scene.add(s); return s; }
+const kill = s => { if (!s) return; s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); };
+function bubble(p, t) { kill(p.b); p.b = label(t, 1); p.bt = 3; }
+function drop(p) { p.R?.root.removeFromParent(); p.car?.g.removeFromParent(); kill(p.nm); kill(p.b); }
+const SEAT = S => [0, S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - 1, S.bike || S.ski ? -.35 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc], openTop = S => !!(S.bike || S.boat || S.fly);
+const near = (p, t) => cars.filter(c => c !== P.car && c.type === t && c.mode !== 'cop' && c.mode !== 'ai' && hypot(c.x - p.x, c.z - p.z) < 15).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
+export function crewDraw(dt) {
+  if (me.b) { me.bt -= dt; const s = me.b; if (me.bt <= 0) { kill(s); me.b = null; } else { s.position.set(P.x, P.y + 3, P.z); s.scale.set(...s.userData.k, 1); } } if (!crew.net) return; const L = loc(), cam = G.cam.position;
+  for (const p of crew.peers.values()) {
+    const s = p.s, age = min(.4, (performance.now() - p.at) / 1000), tx = s.x + s.vx * age, tz = s.z + s.vz * age; if (hypot(tx - p.x, tz - p.z) > 22 || p.l !== s.l) { p.x = tx; p.z = tz; p.y = s.y; p.h = s.h; } p.l = s.l; p.x = damp(p.x, tx, 13, dt); p.z = damp(p.z, tz, 13, dt); p.y = damp(p.y, s.y, 13, dt); p.h += wrap(s.h - p.h) * (1 - Math.exp(-13 * dt));
+    if (!p.R || p.k !== s.k) { p.R?.root.removeFromParent(); p.R = makeHero(p.k = s.k); p.R.root.scale.set(...p.R.HX.size); } if (p.R.fit !== s.f) p.R.wear(s.f); if (!p.nm || p.nt !== s.n) { kill(p.nm); p.nm = label(p.nt = s.n); }
+    const want = s.c ? s.c.t + s.c.col : ''; if (p.ct !== want) { const was = p.car; if (was) { was.g.removeFromParent(); if (!s.l) { const c = mkCar(was.type, p.x, p.z, was.h, 'loose'); c.g.userData.setPaint(was.col); c.y = p.y; if (was.S.fly || was.S.boat) c.keep = 1; } } p.car = null; if (s.c) { const q = near(p, s.c.t); if (q) delCar(q); const g = makeCar(s.c.t, s.c.col); scene.add(g); p.car = { g, S: CARS[s.c.t], type: s.c.t, col: s.c.col, spin: 0, rs: 26, rot: 0, h: p.h, rp: 0, tz: 0, x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, v: 0 }; } p.ct = want; }
+    const vis = p.vis = s.l === L && G.state !== 'title', host = s.rd && (s.rd === crew.net.id ? { car: P.car, me: 1 } : crew.peers.get(s.rd)), r = p.R.root, sp = hypot(s.vx, s.vz); p.t += dt * (s.a[3] ? 13.5 : sp * 2.4); p.wh = max(0, s.a[6] && !p.w0 ? 1 : (p.wh || 0) - dt / .42); p.w0 = s.a[6];
+    if (p.car) { const c = p.car, u = c.g.userData, v = s.vx * sin(p.h) + s.vz * cos(p.h); Object.assign(c, { x: p.x, y: p.y, z: p.z, h: p.h, vx: s.vx, vz: s.vz, v, on: s.c?.on, st: s.c?.st || 0 }); c.rp = damp(c.rp, s.c?.rp || 0, 10, dt); c.tz = damp(c.tz, s.c?.tz || 0, 10, dt); c.g.visible = vis; c.g.position.set(p.x, p.y, p.z); c.g.rotation.set(c.rp, p.h, c.tz, 'YXZ'); c.spin += v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; }); if (u.rotor) { c.rot += c.rs * dt; u.rotor.rotation.y = c.rot; u.tail.rotation.x = c.rot * 1.7; } sit(p.R, c, 0, dt, vis); }
+    else if (host?.car) sit(p.R, host.car, 1, dt, vis);
+    else { if (r.parent !== scene) { scene.add(r); r.scale.set(...p.R.HX.size); r.rotation.set(0, 0, 0); } r.visible = vis && !s.a[8] && !s.rd; r.position.set(p.x, p.y, p.z); r.rotation.y = p.h; if (r.visible) animGator(p.R, { v: sp, run: s.a[3] && s.a[0], sneak: s.a[2] && s.a[0], air: !s.a[0] && !s.a[1], swim: s.a[1], whip: p.wh, glide: s.a[4], flap: 0, dead: s.a[5], dance: s.a[7], t: p.t, scared: s.w > 0 }, dt); }
+    const top = p.y + (p.car ? p.car.S.hr + 1.1 : 2.55), d = hypot(p.x - cam.x, p.z - cam.z), z = clamp(d / 9, 1, 9), A = p.nm, on = vis && !s.rd && !(s.a[8] && !p.car); A.visible = on && d < 260; A.position.set(p.x, top + z * .1, p.z); A.scale.set(A.userData.k[0] * z, A.userData.k[1] * z, 1); if (p.b) { p.bt -= dt; if (p.bt <= 0) { kill(p.b); p.b = null; } else { p.b.visible = vis; p.b.position.set(p.x, top + z * .62, p.z); p.b.scale.set(p.b.userData.k[0] * z, p.b.userData.k[1] * z, 1); } }
+  }
+}
+function sit(R, c, side, dt, vis) { const r = R.root, S = c.S, b = c.g.userData.body, [x, y, z] = SEAT(S); if (r.parent !== b) b.add(r); r.position.set(side && !S.bike && !S.ski ? .62 : x, y, z - (side ? (S.bike || S.ski ? .5 : S.fly ? .1 : .25) : 0)); r.rotation.set(0, 0, 0); r.scale.set(...R.HX.size).multiplyScalar(.82); r.visible = vis && openTop(S); if (r.visible) animGator(R, { drive: 1, v: 0, t: 0, look: 0, scared: 0 }, dt); }
+/* ---------- playing together ---------- */
+export const rideCar = () => P.ride ? crew.peers.get(P.ride)?.car || null : null;
+export function hopOut() { const c = rideCar(); P.ride = null; P.hide = null; if (c) warp(c.x + cos(c.h) * (c.S.W / 2 + .8), c.z - sin(c.h) * (c.S.W / 2 + .8), c.y + .3); else { P.vx = P.vz = 0; P.on = false; } }
+export function rideStep(dt) { const c = rideCar(), p = crew.peers.get(P.ride); if (!c || p.s.l) return hopOut(); Object.assign(P, { x: c.x, y: c.y, z: c.z, h: c.h, vx: c.vx, vz: c.vz, vy: 0, on: true, mv: false, run: false, swim: false }); }
+export function rideDraw(R, dt) { const c = rideCar(); if (c) sit(R, c, 1, dt, true); return !!c; }
+export function crewActs(o) {
+  if (!crew.net) return; const L = loc(); for (const p of crew.peers.values()) { if (p.s.l !== L) continue; if (p.car && !P.car && !p.s.l && abs(p.y - P.y) < 2.5) o(p.x, p.z, p.car.S.L / 2 + 2, `Ride with ${p.s.n}`, () => { P.ride = p.id; P.hide = { ride: 1 }; P.sneak = false; SFX.door(); toast(`Riding with ${p.s.n}. E to hop out`); }); }
+  if (P.in === 'room' && G.room.kind === 'jail' && !G.cell) for (const p of crew.peers.values()) if (p.s.j && p.s.l === L) o(1300 - 1.6 + .9, 0, 2.6, `Slip ${p.s.n} a file`, () => { tell('free', p.id); SFX.grab(); toast(`You sprang ${p.s.n}!`); });
+}
+export function crewTick(dt) { // bump into friends' cars instead of ghosting through
+  const c = P.car; if (!c || !crew.net) return; for (const p of crew.peers.values()) { const q = p.car; if (!q || p.s.l || abs(q.y - c.y) > 1.8) continue; let best = 0, nx = 0, nz = 0; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const oa = a * (c.S.L - c.S.W) / 2, ob = b * (q.S.L - q.S.W) / 2, x = c.x + sin(c.h) * oa - q.x - sin(q.h) * ob, z = c.z + cos(c.h) * oa - q.z - cos(q.h) * ob, d = hypot(x, z) || .01, k = (c.S.W + q.S.W) / 2 - d; if (k > best) { best = k; nx = x / d; nz = z / d; } } if (!best) continue; c.x += nx * best * .6; c.z += nz * best * .6; const v = (c.vx - q.vx) * nx + (c.vz - q.vz) * nz; if (v < 0) { c.vx -= nx * v * .75; c.vz -= nz * v * .75; if (v < -4) { SFX.crash(min(.5, -v / 30)); G.shake = .2; } } }
+}
+export function crewSlap() { for (const p of crew.peers.values()) { const dx = p.x - P.x, dz = p.z - P.z, d = hypot(dx, dz) || 1; if (p.vis && !p.car && d < 2.5 && abs(p.y - P.y) < 1.6) { tell('slap', p.id, { x: r2(dx / d), z: r2(dz / d) }); SFX.slap(); G.shake = .12; } } }
+const me = {}; let sayT = 0; export function speak(i) { if (!crew.net || !SAY[i] || sayT > performance.now()) return; sayT = performance.now() + 700; bubble(me, SAY[i]); tell('say', '', { w: i }); SFX.blip(1.1); }
+/* ---------- the crew screen ---------- */
+const newCode = () => { let c = ''; for (let i = 0; i < 5; i++) c += ABC[crypto.getRandomValues(new Uint32Array(1))[0] % ABC.length]; return c; }, KEY = 'act-natural-crew';
+function stop(t) { if (crew.net) crew.net.leave(); crew.net = null; clearInterval(timer); if (P.ride) hopOut(); for (const p of crew.peers.values()) drop(p); crew.peers.clear(); for (const w of wait.values()) { clearTimeout(w.t); w.f(null); } wait.clear(); $('#say').classList.add('hide'); if (t) toast(t, 1); onSafe(); paint(); }
+async function go(code, lead) {
+  if (crew.busy) return; crew.err = ''; crew.busy = lead ? 'Starting your crew...' : 'Finding the crew...'; paint();
+  try { let n; for (let i = 0; ; i++) try { crew.lead = lead; since = Date.now(); n = await connect(code, lead, M => { if (crew.net) hear(M); else first = M; }, w => { stop(w); }); break; } catch (e) { if (!e.taken || i > 2) throw e; code = newCode(); } crew.net = n; crew.code = code; ev = []; if (lead) try { localStorage.setItem(KEY, code); } catch { } clearInterval(timer); crew.lost = 0; timer = setInterval(() => { if (!crew.lead && crew.lost && performance.now() - crew.lost > 5000) return stop('The leader closed the crew.'); send(); }, 80); send(); if (first) hear(first); first = null; $('#say').classList.remove('hide'); onSafe(); toast(lead ? `Your crew code is ${code}` : 'You are in! The safe is shared now.'); }
+  catch (e) { crew.err = e.message && e.message.length < 140 ? e.message : 'Could not connect. Try again.'; } crew.busy = ''; paint();
+}
+let first = null; const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; };
+function paint() {
+  const b = $('#crewb'), foc = document.activeElement?.id === 'ccode', val = $('#ccode')?.value || ''; b.textContent = ''; const btn = (t, f, c) => { const q = el('button', t, c); q.onclick = f; return q; };
+  if (crew.busy) { b.append(el('p', crew.busy, 'cbig')); return; }
+  if (!crew.net) {
+    const A = el('div'), B = el('div'); A.append(el('h3', 'Start a crew'), el('p', 'You get a code. Friends type it in and land in your city.')); let my = ''; try { my = localStorage.getItem(KEY) || ''; } catch { } A.append(btn('Start', () => go(/^[A-Z]{5}$/.test(my) ? my : newCode(), true), 'big'));
+    const i = el('input'); i.id = 'ccode'; i.maxLength = 5; i.placeholder = 'CODE'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Crew code'); i.value = val || (new URLSearchParams(location.search).get('crew') || '').toUpperCase().slice(0, 5); i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z]/g, ''); }; const join = () => i.value.length === 5 ? go(i.value, false) : (crew.err = 'The code is five letters.', paint()); i.onkeydown = e => { if (e.key === 'Enter') join(); }; B.append(el('h3', 'Join a crew'), el('p', 'Ask your friend for their code.'), i, btn('Join', join, 'big')); const w = el('div', '', 'c2'); w.append(A, B); b.append(w); if (foc) i.focus(); if (crew.err) b.append(el('p', crew.err, 'cerr'));
+    b.append(el('p', 'Together you see each other, ride in the same car or helicopter, share the leader\'s safe and spring each other from jail. Missions, townspeople and police stay your own.', 'cnote')); return;
+  }
+  b.append(el('p', crew.lead ? 'Your crew code' : 'Crew code', 'cl'), el('div', crew.code, 'ccode')); if (!inClaude()) b.append(btn('Copy invite link', async e => { const u = location.origin + location.pathname + '?crew=' + crew.code; try { await navigator.clipboard.writeText(u); e.target.textContent = 'Copied'; } catch { e.target.textContent = u; } }));
+  const u = el('ul', '', 'cls'), row = (n, k, x) => { const l = el('li'); l.append(el('b', n), el('span', `${HEROES[k].n}${x ? ', ' + x : ''}`)); u.append(l); }; row(heroName() + ' (you)', G.hero || G.look, crew.lead ? 'leader' : ''); for (const p of crew.peers.values()) row(p.s.n, p.s.k, p.s.lead ? 'leader' : p.s.j ? 'in jail' : ''); b.append(u);
+  if (crew.lead) b.append(el('p', 'Keep this page open. If you leave, the crew ends.', 'cnote')); b.append(btn('Leave crew', () => stop('You left the crew'), 'alt'));
+}
+export function openCrew(title) { paint(); if (title) G.back = 'title'; openSheet('crew'); }
+export const crewInit = () => SAY.forEach((t, i) => { const q = el('button', t); q.setAttribute('aria-label', `Say ${t} (key ${i + 1})`); q.onclick = () => { q.blur(); speak(i); }; $('#say').append(q); });
+if (new URLSearchParams(location.search).get('crew')) crew.invited = 1;

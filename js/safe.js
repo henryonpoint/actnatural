@@ -1,13 +1,23 @@
-// The safe at home. Money and stolen goods in here survive an arrest. All reads and writes go through `box`, so a shared online safe could replace it later.
-import { G, $, P, toast, save, openSheet } from './main.js';
+// The safe at home. Money and stolen goods in here survive an arrest. In a crew, everyone uses the leader's safe: friends ask, the leader's game decides.
+import { G, $, toast, save, openSheet } from './main.js';
 import { S as SFX } from './audio.js';
 import { FOOD } from './fun.js';
+import { leader, crew, askSafe } from './crew.js';
 export const ROOM = 40;
-export const box = { get: () => G.safe ||= { coins: 0, items: [] }, set(s) { G.safe = s; save(); } };
-const cash = n => { const s = box.get(), v = n > 0 ? Math.min(n, G.coins) : -Math.min(-n, s.coins); if (!v) { toast(n > 0 ? 'No cash on you' : 'No cash in the safe', 1); return; } G.coins -= v; box.set({ ...s, coins: s.coins + v }); SFX.coin(); openSafe(); };
-const put = i => { const s = box.get(); if (s.items.length >= ROOM) { toast('The safe is full', 1); return; } const [k] = G.snacks.splice(i, 1); box.set({ ...s, items: [...s.items, k] }); SFX.land(); openSafe(); };
-const take = i => { const s = box.get(); if (G.snacks.length >= G.cap) { toast('Backpack is full', 1); return; } const items = [...s.items], [k] = items.splice(i, 1); G.snacks.push(k); box.set({ ...s, items }); SFX.grab(); openSafe(); };
+const own = () => G.safe ||= { coins: 0, items: [] }, view = () => leader()?.s.safe || own();
+let busy = false;
+// the only place a safe changes. Returns what came of it, or null if it could not be done
+export function applySafe(o) {
+  const s = own(); if (!o || typeof o !== 'object') return null; let r = null;
+  if (Number.isFinite(o.c) && o.c) { const v = o.c > 0 ? Math.min(1e6, Math.floor(o.c)) : -Math.min(Math.floor(-o.c), s.coins); if (v) { s.coins += v; r = v; } }
+  else if (Object.hasOwn(FOOD, o.put || '') && s.items.length < ROOM) { s.items.push(o.put); r = o.put; } else if (o.take) { const i = s.items.indexOf(o.take); if (i >= 0) { s.items.splice(i, 1); r = o.take; } } if (r !== null) save(); onSafe(); return r;
+}
+const run = async (o, give, back) => { if (busy) return; busy = true; const far = !!leader(); give && give(); const r = far ? await askSafe(o) : applySafe(o); busy = false; if (r === null) { back && back(); toast(far ? 'The crew safe did not answer' : 'That did not work', 1); } save(); onSafe(); return r; };
+async function cash(n) { const c = n > 0 ? Math.min(n, G.coins) : -Math.min(-n, view().coins); if (!c) return; if (c > 0) await run({ c }, () => G.coins -= c, () => G.coins += c); else { const r = await run({ c }); if (r) G.coins -= r; } SFX.coin(); save(); onSafe(); }
+async function put(i) { const k = G.snacks[i]; if (view().items.length >= ROOM) { toast('The safe is full', 1); return; } if (busy) return; await run({ put: k }, () => G.snacks.splice(i, 1), () => G.snacks.push(k)); SFX.land(); }
+async function take(i) { const k = view().items[i]; if (G.snacks.length >= G.cap) { toast('Backpack is full', 1); return; } const r = await run({ take: k }); if (r) { G.snacks.push(r); SFX.grab(); save(); onSafe(); } }
+export const onSafe = () => { if (!$('#safe').classList.contains('hide')) openSafe(); };
 export function openSafe() {
-  const s = box.get(), side = (el, c, list, fn, sg) => { el.querySelector('.am').textContent = '$' + c; const b = el.querySelector('.cb'); b.textContent = ''; for (const [t, v] of [['$10', 10], ['$50', 50], ['All', 1e9]]) { const q = document.createElement('button'); q.textContent = t; q.disabled = !c; q.setAttribute('aria-label', `${sg > 0 ? 'Put in' : 'Take out'} ${t}`); q.onclick = () => cash(sg * v); b.append(q); } const u = el.querySelector('.it'); u.textContent = ''; if (!list.length) u.textContent = 'Nothing'; list.forEach((k, i) => { const q = document.createElement('button'); q.textContent = `${FOOD[k][0]}  $${FOOD[k][1]}`; q.onclick = () => fn(i); u.append(q); }); };
-  side($('#sa'), G.coins, G.snacks, put, 1); side($('#sb'), s.coins, s.items, take, -1); if (G.state !== 'menu') openSheet('safe');
+  const s = view(), L = leader(), side = (e, c, list, fn, sg) => { e.querySelector('.am').textContent = '$' + c; const b = e.querySelector('.cb'); b.textContent = ''; for (const [t, v] of [['$10', 10], ['$50', 50], ['All', 1e6]]) { const q = document.createElement('button'); q.textContent = t; q.disabled = !c || busy; q.setAttribute('aria-label', `${sg > 0 ? 'Put in' : 'Take out'} ${t}`); q.onclick = () => cash(sg * v); b.append(q); } const u = e.querySelector('.it'); u.textContent = ''; if (!list.length) u.textContent = 'Nothing'; list.forEach((k, i) => { const q = document.createElement('button'); q.textContent = `${FOOD[k][0]}  $${FOOD[k][1]}`; q.disabled = busy; q.onclick = () => fn(i); u.append(q); }); };
+  $('#saft').textContent = L ? `${L.s.n}'s crew safe` : crew.net ? 'Crew safe' : 'Your safe'; $('#safn').textContent = L ? 'Everyone in the crew shares this one. Your own safe is waiting for when you leave.' : 'If the police catch you, they take everything on you. They never find the safe.'; side($('#sa'), G.coins, G.snacks, put, 1); side($('#sb'), s.coins, s.items, take, -1); if (G.state !== 'menu') openSheet('safe');
 }

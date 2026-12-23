@@ -104,7 +104,7 @@ export function makeCar(type, c) {
   if (!S.boat && !S.fly) for (const [x, z] of S.bike ? [[0, 1.05], [0, -.98]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = grp(g, x * (S.W / 2 - .17), S.wr, z * wz), w = mesh(wheel(S.wr, S.bike ? .16 : .3), M.trim); h.add(w); wh.push([h, w, z > 0]); }
   if (S.fly) { const r = grp(body, 0, 2.78, .1), a = new Geo(); for (let i = 0; i < 4; i++) a.add(new THREE.BoxGeometry(.26, .05, 3.7).translate(0, 0, 1.85), 0, 0, 0, i % 2 ? '#fff' : '#3a3f4a', 1, 1, 1, i * PI2); a.add(new THREE.CylinderGeometry(.18, .2, .2, 14), 0, 0, 0, '#2b2d35'); r.add(mesh(a.build(), M.trim)); const t = grp(body, .16, 1.95, -3.72), b = new Geo(); for (let i = 0; i < 3; i++) b.add(new THREE.BoxGeometry(.04, .13, .62).translate(0, 0, .3), 0, 0, 0, i ? '#fff' : '#ff5b3a', 1, 1, 1, 0, i * 2.094); t.add(mesh(b.build(), M.trim)); g.userData.rotor = r; g.userData.tail = t; }
   if (S.cc || S.police) { const q = [-.33, .33].map(x => { const m = new THREE.Mesh(sirenGeo ||= sculpt([{ h: .035, P: [rb([0, 0, 0], [.27, .12, .16], .1)] }]), new THREE.MeshBasicMaterial({ color: '#ff8a1f' })); m.position.set(x, S.hr + .06, S.police ? S.zc : .2); body.add(m); return m; }); g.userData.siren = q; }
-  g.userData.body = body; g.userData.wheels = wh; g.userData.setPaint = q => { pm.material = paint(q); }; return g;
+  g.userData.body = body; g.userData.wheels = wh; g.userData.col = c; g.userData.setPaint = q => { pm.material = paint(q); g.userData.col = q; }; return g;
 }
 let sirenGeo; const PI2 = Math.PI / 2;
 
