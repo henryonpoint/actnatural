@@ -15,9 +15,12 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Cartoon look: one-piece sculpted characters and cars, flat shading, ink outlines
 - 8 x 8 block city where nearly every building has a door: cafes, shops, homes, offices, arcades, warehouses, the museum, the costume shop
 - Countryside across two bridges: Maple Hollow (houses you can enter), Bea's Farm, Lake Soggybottom, a campsite, an airfield and Mount Nope with a road to the top
-- Over 40 different interiors with several rooms each, including a post office, bank, gym, dentist, library, radio station, movie theater, hotel, laundromat, fire station, grocery and toy store
+- Nearly every building has several floors joined by elevators or stairs, with patterned walls, furniture, art and dozens of things to play with. Over 40 different ground floors, including a post office, bank, gym, dentist, library, radio station, movie theater, hotel, laundromat, fire station, grocery and toy store
 - 15 vehicles: cars, moped, police cruiser, motorboat, speedboat, jet ski, sailboat and a flyable helicopter
-- 6 jobs with real tasks and pay: pizza, paper route, farm hand, lake taxi, mountain rescue, burger cook
+- A one-strap backpack for everything you buy, find or swipe. Food fills your energy bar, and running uses it up
+- Snacks everywhere: carts, vending machines, picnic tables, desks, fridges, trash cans
+- 19 kinds of work. In the city: pizza delivery, package courier, grocery runner, paper route, farm hand, lake taxi, mountain rescue. Indoors, from the Help Wanted boards: pizza chef, waiter, line cook, pancakes, cashier, stock clerk, bank teller, office worker, mail sorter, housekeeper, library helper, laundry. Three shifts at a job earns a promotion
+- A home lair with a full kitchen, a stocked fridge, bunk beds and a games den with three video games
 - Stealing (parcels, gnomes, pockets, registers, cars), witnesses, police chases, jail, and a home safe that survives an arrest
 - Suspicion meter, 7 outfits, up to 5 stars of heat, vans and agents that chase you
 - 19 story missions in three story lines: The Myth, Lost and Found, and Noodle War
@@ -29,6 +32,9 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 
 ## Where things live
 
+- `js/food.js` every item: name, price and how filling it is. `js/items.js` item models, the backpack screen, eating and using things
+- `js/floors.js` the upper floors and basements, `js/things.js` interactive furniture and the room decorator, `js/fronts.js` shop windows
+- `js/work.js` indoor jobs, `js/games.js` video games, `js/lair.js` the kitchen and den
 - `js/biz.js` every business, office and house floor plan
 - `js/net.js` how players connect (the live room inside Claude, PeerJS on any other website), `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it

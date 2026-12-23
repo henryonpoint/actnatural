@@ -120,6 +120,7 @@ export const FITS = {
   hero: { n: 'Captain Slap', cost: 400, blend: .3, d: 'Terrible disguise. Runs way faster.', top: '#7b3fe4', arm: '#7b3fe4', leg: '#7b3fe4', shoe: '#ffd23f', cape: '#ffd23f', fast: 1.25 }
 };
 const rigid = {}; // parts shared by every outfit
+export const kit = {}; // items.js hands over the models for what is in the bag
 export function makeHero(kind = 'gator') {
   const HX = HEROES[kind], own = (k, f) => rigid[kind + k] ||= sculpt(f());
   const root = new THREE.Group(), body = grp(root), hips = grp(body, 0, .82, 0), torso = grp(hips, 0, .05, 0), R = { root, body, hips, torso, fit: null, kind, HX }, add = (p, g, m = M.char) => { const q = mesh(g, m); p.add(q); return q; };
@@ -143,6 +144,12 @@ export function makeHero(kind = 'gator') {
   }
   R.arms.forEach(a => { add(a.hand, own('hand', handParts[kind])); a.hand.scale.setScalar(Y.hand); });
   rigid[kind + 'tail'] ||= sculpt(tailParts[kind](b, B.neck, B.tail), bones); skin(rigid[kind + 'tail']); const hatG = grp(head, ...HX.hat.slice(0, 3)); hatG.scale.setScalar(HX.hat[3]);
+  /* the backpack: one strap, hanging low, fuller when it is full */
+  { const [c1, c2] = HX.bag, sx = -Y.sh * .78, cz = Y.chest[1], pt = [[sx * .75, .4, -.3 * cz], [sx * .92, .6, -.17], [sx * .95, .655, .0], [sx * .95, .57, .15 * cz], [sx * .98, .38, .27 * cz], [sx * 1.02, .18, .31 * cz], [sx * 1.32, .04, .16 * cz], [sx * 1.3, .02, -.14 * cz], [sx * .85, .04, -.33 * cz]];
+    add(torso, rigid['strap' + kind] ||= sculpt([{ col: c2, k: .02, h: .022, P: pt.slice(1).map((q, i) => rc(pt[i], q, .03)) }, { col: '#ffd45e', k: .01, h: .018, P: [rb([sx * .99, .3, .305 * cz], [.045, .03, .025], .012)] }]));
+    const g = grp(torso, sx * .8, .4, -.31 * cz), top = grp(g, 0, .03, -.13), body2 = add(g, rigid['bag' + kind] ||= sculpt([{ col: c1, k: .09, h: .026, P: [rb([0, -.27, -.13], [.215, .25, .13], .1), el([0, -.06, -.13], [.2, .1, .125])] }, { col: c2, k: .05, h: .024, P: [rb([0, -.37, -.265], [.165, .13, .05], .05)] }, { col: '#fff4e0', k: .01, h: .015, P: [rc([-.12, -.265, -.318], [.12, -.265, -.318], .011)] }, { col: c2, k: .02, h: .02, P: [to([0, .03, -.08], .055, .017, [1.57, 0, 0]), rc([.13, -.05, -.02], [.24, -.17, -.02], .024), rc([.24, -.17, -.02], [.25, -.36, -.04], .024), rc([.25, -.36, -.04], [.17, -.5, -.08], .024)] }, { col: '#ffd45e', k: .01, h: .015, P: [rc([.07, -.12, -.27], [.07, -.2, -.29], .009), el([.07, -.235, -.3], [.035, .035, .02])] }, { col: '#fff', k: .01, h: .014, P: [el([-.06, -.38, -.315], [.045, .045, .012])] }, { col: HX.sk, k: .01, h: .012, P: [el([-.06, -.38, -.326], [.03, .03, .01])] }])); R.bag = g; R.bagV = [0, 0, 0, 0]; let key = '';
+    R.setBag = (f, L) => { body2.scale.set(.88 + f * .24, .92 + f * .1, .72 + f * .5); const k = L.join(); if (k === key || !kit.item) return; key = k; top.clear(); L.forEach((q, i) => { const m = kit.item(q, .62); m.position.set((i - (L.length - 1) / 2) * .19, .02, (i ? .03 : -.02)); m.rotation.set(.1, .4 - i, (i ? -.25 : .25)); top.add(m); }); };
+    const bite = grp(R.arms[1].hand, 0, -.1, .08); let bk = null; R.setBite = q => { if (q === bk) return; bk = q; bite.clear(); if (q && kit.item) { const m = kit.item(q, .8 / Y.hand); m.rotation.set(-1.4, 0, 0); bite.add(m); } }; }
   const wear = []; const geos = {};
   R.wear = id => {
     if (R.fit === id) return; R.fit = id; const F = id === 'hoodie' ? { ...FITS[id], top: HX.hood[0], arm: HX.hood[0], leg: HX.hood[1], shoe: HX.hood[2] } : FITS[id], cut = F.coat ? .0 : 0; wear.splice(0).forEach(q => q.parent.remove(q)); const on = (p, g, m) => { const q = add(p, g, m); wear.push(q); return q; };
@@ -193,10 +200,12 @@ export function animGator(R, s, dt) {
   if (s.whip > 0) { const w = 1 - s.whip; body.rotation.y = -w * Math.PI * 2; arms.forEach(a => { a.a.rotation.z = a.s * 1.5; }); } else body.rotation.y = 0;
   if (s.dance) { const q = R.bt * 9; body.rotation.y = Math.sin(q * .5) * .9; hips.position.y += Math.abs(Math.sin(q)) * .12; arms.forEach(a => { a.a.rotation.z = a.s * (1.6 + Math.sin(q + a.s) * .8); }); }
   const tb = s.run ? -.75 : s.swim ? -.9 : s.drive ? .5 : s.dead ? -.3 : s.sneak ? .1 : R.HX.bird ? .25 : -.05; tail.forEach((b, i) => { const p = R.bt * (s.run || s.swim ? 9 : 2.2) + (s.run ? 0 : t) - i * .55; b.rotation.y = S(p) * (s.run ? .16 : s.swim ? .3 : .1 + .04 * mv) + (s.whip > 0 ? -.28 : 0); b.rotation.x += ((i === 0 ? tb - .25 : i < 3 ? -.13 : .16) - b.rotation.x) * k; });
+  if (s.eat > 0) { const a = arms[1], q = 1 - Math.exp(-22 * dt), c = S(R.bt * 22) * .1; a.a.rotation.x += (-1.12 + c - a.a.rotation.x) * q; a.a.rotation.z += (-.42 - a.a.rotation.z) * q; a.e.rotation.x += (-1.25 - a.e.rotation.x) * q; }
+  if (R.bag) { const v = R.bagV, tx = q.bx * -.55 + (s.run ? .1 : 0) + mv * .05, tz = S(t) * .07 * mv + (s.whip > 0 ? .7 : 0); v[2] += ((tx - v[0]) * 90 - v[2] * 7) * dt; v[3] += ((tz - v[1]) * 70 - v[3] * 5) * dt; v[0] += v[2] * dt; v[1] += v[3] * dt; R.bag.rotation.set(Math.max(-.9, Math.min(.5, v[0])), 0, -.2 + Math.max(-.7, Math.min(.7, v[1]))); const p = s.bag > 0 ? S(s.bag / .55 * Math.PI) : 0; R.bag.scale.set(1 + p * .16, 1 + p * .2 + (mv && !s.sneak ? Math.abs(S(t)) * .03 : 0), 1 + p * .16); if (s.bag > 0) { const a = arms[0]; a.a.rotation.x += (.75 - a.a.rotation.x) * k; a.e.rotation.x += (-1.5 - a.e.rotation.x) * k; } }
   // face
   R.bl = (R.bl ?? 2) - dt; if (R.bl < -.13) R.bl = 1.5 + Math.random() * 3.5; const op = R.HX.open, cl = s.dead ? .9 : R.bl < 0 ? 1.7 : s.sneak ? .28 : s.scared ? op - .5 : op; R.lids.forEach(l => { l.rotation.x += (cl - l.rotation.x) * Math.min(1, dt * 28); });
   const up = s.scared || s.air ? .07 : s.sneak ? -.045 : s.run ? -.025 : s.talk ? .035 + S(R.bt * 9) * .02 : S(R.bt * .6) > .8 ? .05 : 0, an = s.scared || s.dead ? .35 : s.sneak || s.run || s.whip > 0 ? -.38 : .2; R.brows.forEach((w, i) => { L(w.position, 'y', w.userData.y + up + (!s.scared && !s.run && i && S(R.bt * .43) > .7 ? .05 : 0)); L(w.rotation, 'z', -w.userData.s * an); });
-  const jo = s.dead ? .55 : s.talk ? Math.abs(S(R.bt * 13)) * .35 : s.whip > 0 || s.scared ? .5 : s.run ? .28 + S(t) * .08 : s.air ? .3 : .035; L(R.jaw.rotation, 'x', jo); const lx = S(R.bt * .7) > .75 ? .3 : S(R.bt * .53) < -.8 ? -.3 : 0; R.pup.forEach(p => { p.rotation.y += ((s.sneak ? S(R.bt * 2.6) * .5 : lx) - p.rotation.y) * Math.min(1, dt * 10); });
+  const jo = s.dead ? .55 : s.eat > 0 ? .1 + Math.abs(S(R.bt * 11)) * .4 : s.talk ? Math.abs(S(R.bt * 13)) * .35 : s.whip > 0 || s.scared ? .5 : s.run ? .28 + S(t) * .08 : s.air ? .3 : .035; L(R.jaw.rotation, 'x', jo); const lx = S(R.bt * .7) > .75 ? .3 : S(R.bt * .53) < -.8 ? -.3 : 0; R.pup.forEach(p => { p.rotation.y += ((s.sneak ? S(R.bt * 2.6) * .5 : lx) - p.rotation.y) * Math.min(1, dt * 10); });
 }
 
 const PK = a => a[Math.floor(Math.random() * a.length)];

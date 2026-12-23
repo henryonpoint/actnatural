@@ -7,6 +7,7 @@ import { G, P, scene, crowd, cars, toast, banner, save, clamp, wrap, damp, PK, r
 import { mkCar, addHeat, popOut, toLair, warp, exitCar } from './play.js';
 import { enter as enterRoom } from './rooms.js';
 import { FOOD } from './fun.js';
+import { full } from './items.js';
 import { endJob, jobTick } from './jobs.js';
 const { sin, cos, abs, min, max, hypot, PI, random, floor, atan2, exp } = Math;
 export const west = x => x < -262;
@@ -48,7 +49,7 @@ export function setupWorld() {
   const o = spots.doors.filter(d => ['office', 'shop'].includes(d.kind) && abs(d.x) < 200 && d.z > -130 && d.z < 130).sort((a, b) => (a.kind === 'office' ? 0 : 300) + hypot(a.x - 60, a.z) - (b.kind === 'office' ? 0 : 300) - hypot(b.x - 60, b.z))[0]; o.kind = 'jail'; o.name = 'the police station'; spots.jail = o; const c = document.createElement('canvas'); c.width = 1024; c.height = 220; const g = c.getContext('2d'); g.fillStyle = '#22346a'; g.fillRect(0, 0, 1024, 220); g.strokeStyle = '#ffd04a'; g.lineWidth = 12; g.strokeRect(16, 16, 992, 188); g.fillStyle = '#fff'; g.font = '112px Shrikhand, Georgia'; g.textAlign = 'center'; g.fillText('Police', 512, 150); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.2), new THREE.MeshBasicMaterial({ map: t })); s.position.set(o.x - o.nx * .5, o.y + 3.9, o.z - o.nz * .5); s.rotation.y = atan2(o.nx, o.nz); spots.jailSign = s; const L = new Geo(); for (const q of [-1.6, 1.6]) L.add(new THREE.SphereGeometry(.26, 14, 10), o.x - o.nx * .45 + o.nz * q, o.y + 2.6, o.z - o.nz * .45 - o.nx * q, '#5fa8ff'); s.userData.l = new THREE.Mesh(L.build(), mats.neon); return [s, s.userData.l];
 }
 export function worldActs(o) {
-  for (const l of loot) if (l.cd < G.t && abs(l.x - P.x) < 3) o(l.x, l.z, 1.8, l.k === 'gnome' ? 'Gnome-nap the garden gnome' : 'Take the parcel', () => { if (G.snacks.length >= G.cap) { toast('Backpack is full. Sell to Mo, or stash things in your safe.', 1); return; } l.cd = G.t + 260; G.snacks.push(l.k); G.stolen = (G.stolen || 0) + 1; SFX.grab(); toast(l.k === 'gnome' ? `One gnome. Worth $${FOOD.gnome[1]}. It is smiling.` : `Somebody's parcel. Worth $${FOOD.parcel[1]}`); crime(1); }, l.y);
+  for (const l of loot) if (l.cd < G.t && abs(l.x - P.x) < 3) o(l.x, l.z, 1.8, l.k === 'gnome' ? 'Gnome-nap the garden gnome' : 'Take the parcel', () => { if (full()) return; l.cd = G.t + 260; G.snacks.push(l.k); G.stolen = (G.stolen || 0) + 1; SFX.grab(); toast(l.k === 'gnome' ? `One gnome. Worth $${FOOD.gnome[1]}. It is smiling.` : `Somebody's parcel. Worth $${FOOD.parcel[1]}`); crime(1); }, l.y);
   if (!G.heat && spots.herd) for (const c of spots.herd) o(c.x, c.z, 2.1, 'Moo at the cow', () => { SFX.moo ? SFX.moo() : SFX.blip(.4); c.t = 3; toast(PK(['The cow moos back. You have an understanding.', 'Moo.', 'The cow has seen things. The cow will say nothing.'])); G.moo = 1; }); pickpocket(o);
 }
 /* ---------- arrest and jail ---------- */

@@ -208,7 +208,7 @@ export function makeMats() {
 /* ---------- build ---------- */
 const chunks = new Map();
 export const G = (m, x, z) => { const k = m + '|' + Math.floor((x + 300) / 150) + '|' + Math.floor((z + 300) / 150); return chunks.get(k) || chunks.set(k, new Geo()).get(k); };
-export const spots = { manholes: [], carts: [], parks: [], ducks: [], lamps: [], trees: [], props: [], lights: [], guards: [], cages: [], benches: [], palms: [], doors: [] };
+export const spots = { manholes: [], carts: [], parks: [], ducks: [], lamps: [], trees: [], props: [], lights: [], guards: [], cages: [], benches: [], palms: [], doors: [], fronts: [] };
 const cyl = (r, h, s = 12, r2 = r) => new THREE.CylinderGeometry(r2, r, h, s).translate(0, h / 2, 0);
 const BRICK = ['#e2694c', '#d1523f', '#f0935c', '#b8596a', '#f2b56b', '#c96a58', '#9a6fb0'], CANDY = ['#ff9f8a', '#74d6cb', '#ffd75e', '#8fbdf5', '#ff98c0', '#b9e27a', '#fff4e4', '#ffb46b'],
   TOWER = ['#ffffff', '#cfe3ee', '#b7d5d8', '#e8dccb', '#c7c9d8', '#9fb7c9'], OFFICE = ['#ffe3b0', '#f0b98a', '#cfe0f2', '#e08f6c', '#a9c3e0', '#ffd0a8'];
@@ -235,7 +235,7 @@ function bld({ x, z, w, d, h, st = 'brick', col = '#fff', y0 = 0, shop = [], aw,
   S.forEach(([ax, az, bx, bz, L], i) => {
     const n = Math.max(1, Math.round(L / 3.2)), u = Math.floor(rnd() * 4) / 4;
     if (base) {
-      if (shop.includes(i)) { const m = Math.max(1, Math.round(L / 4.2)), r = Math.floor(rnd() * 4) / 4; G('shop', x, z).wall(ax, az, bx, bz, y, y + base, [u, r, u + m / 4, r + .25], col); }
+      if (shop.includes(i)) { const m = Math.max(1, Math.round(L / 4.2)), r = Math.floor(rnd() * 4) / 4; spots.fronts.push({ ax, az, bx, bz, L, y, col }); }
       else G('plain', x, z).wall(ax, az, bx, bz, y, y + base, [0, 0, 1, 1], C.set(col).multiplyScalar(.8).getHex());
     }
     const N2 = 5, am = Math.min(1.6, Math.max(.8, L / 14)), of = t => (-.2 * Math.sin(t * Math.PI) + .3 * t * t * t) * am, dx = (bx - ax) / L, dz = (bz - az) / L; // gentle belly and flare
