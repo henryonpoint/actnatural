@@ -1,6 +1,6 @@
 // Interiors. Every door in the city leads to one of these. A room is built when you walk in and thrown away when you leave.
 import * as THREE from 'three';
-import { Geo, grid, addBox, mats, spots } from './city.js';
+import { losClear, Geo, grid, addBox, mats, spots } from './city.js';
 import { S as SFX } from './audio.js';
 import { G, P, scene, crowd, toast, say, openShop, save, PK, rr, burst } from './main.js';
 import { addHeat, warp, popOut, inCone, freeCone } from './play.js';
@@ -8,6 +8,7 @@ import * as fun from './fun.js';
 import { tr } from './heroes.js';
 import { openSafe } from './safe.js';
 import { crime, release } from './world.js';
+import { themeOf } from './biz.js';
 import { Pet, PETS, addPet, openPets, active } from './pets.js';
 
 export const RX = 1300;
@@ -24,34 +25,34 @@ let cur = null;
 function textSign(t, w, h, bg, fg, font = 'Lexend') { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 1024, c.height); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = c.height * .62; do { g.font = `600 ${s}px ${font}, sans-serif`; s -= 4; } while (g.measureText(t).width > 940); g.fillText(t, 512, c.height * .53); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: x })); }
 
 function build(door) {
-  const g = new THREE.Group(), a = new Geo(), n = new Geo(), R = { door, kind: door.kind, name: door.name, g, acts: [], npcs: [], tick: [], W: 15, D: 11 }; const S = { a, n, g, R };
-  S.b = (x, y, z, w, h, d, c, r = .07) => a.add(rbox(w, h, d, r), RX + x, y + h / 2, z, c);
-  S.s = (x, z, w, d, h, y = 0) => addBox(RX + x, z, w, d, y, h, { room: 1 });
+  const g = new THREE.Group(), a = new Geo(), n = new Geo(), R = { door, kind: door.kind, name: door.name, g, acts: [], npcs: [], tick: [], W: 15, D: 11 }; const T = themeOf(door), fx = T && door.i % 4 > 1 && !T.at ? -1 : 1, S = { a, n, g, R, fx };
+  S.b = (x, y, z, w, h, d, c, r = .07) => a.add(rbox(w, h, d, r), RX + x * fx, y + h / 2, z, c);
+  S.s = (x, z, w, d, h, y = 0) => addBox(RX + x * fx, z, w, d, y, h, { room: 1 });
   S.bs = (x, y, z, w, h, d, c, r) => { S.b(x, y, z, w, h, d, c, r); S.s(x, z, w, d, y + h, y); };
-  S.c = (x, y, z, r, h, c, r2) => a.add(cyl(r, h, r2), RX + x, y, z, c); S.o = (x, y, z, r, c, sx = 1, sy = 1, sz = 1) => a.add(sph(r), RX + x, y, z, c, sx, sy, sz); S.glow = (x, y, z, w, h, d, c) => n.box(RX + x, y, z, w, h, d, c);
-  S.act = (x, z, r, label, fn) => { const o = { x: RX + x, z, r, label, fn }; R.acts.push(o); return o; };
-  S.npc = (x, z, o = {}) => { const p = crowd.add({ role: 'npc', x: RX + x, z, y: 0, h: 0, st: 'post', ...o }); if (p) { if (o.path) { p.path = o.path.map(([x, z]) => [RX + x, z]); p.wi = 0; } R.npcs.push(p); } return p; };
+  S.c = (x, y, z, r, h, c, r2) => a.add(cyl(r, h, r2), RX + x * fx, y, z, c); S.o = (x, y, z, r, c, sx = 1, sy = 1, sz = 1) => a.add(sph(r), RX + x * fx, y, z, c, sx, sy, sz); S.glow = (x, y, z, w, h, d, c) => n.box(RX + x * fx, y, z, w, h, d, c);
+  S.act = (x, z, r, label, fn) => { const o = { x: RX + x * fx, z, r, label, fn }; R.acts.push(o); return o; };
+  S.npc = (x, z, o = {}) => { const p = crowd.add({ role: 'npc', x: RX + x * fx, z, y: 0, st: 'post', ...o, h: (o.h || 0) * fx }); if (p) { if (o.path) { p.path = o.path.map(([x, z]) => [RX + x * fx, z]); p.wi = 0; } R.npcs.push(p); } return p; };
   S.talk = (x, z, label, lines) => S.act(x, z, 1.9, label, () => { toast(PK(lines)); SFX.blip(1); });
-  S.sign = (t, x, y, z, w, h, bg, fg, f) => { const m = textSign(t, w, h, bg, fg, f); m.position.set(RX + x, y, z); g.add(m); };
+  S.sign = (t, x, y, z, w, h, bg, fg, f) => { if (T && y > 2.9 && z > -R.D / 2 + 1) { y = 3.62; z += .06; } const m = textSign(t, w, h, bg, fg, f); m.position.set(RX + x * fx, y, z); g.add(m); };
   // something you can swipe: fine if nobody is looking
-  S.loot = (id, x, z, label, item, k = 1, r = 1.9) => { const key = door.i + id, o = S.act(x, z, r, label, () => { if (G.snacks.length + k > G.cap) { toast('Backpack is full. Sell to Mo or eat one (R).', 1); return; } const seen = R.npcs.some(p => p.cone && inCone(p, 7, P.x, P.z)); cool[key] = G.t + 150; for (let i = 0; i < k; i++) G.snacks.push(item); SFX.grab(); const F = fun.FOOD[item]; toast(`Swiped ${k > 1 ? k + ' x ' : 'a '}${F[0]} (worth $${F[1] * k})`); burst(P.x, 1.6, P.z, 8, ['#fff', '#ffd23f']); if (seen) { toast(R.kind === 'home' ? '"GATOR IN THE KITCHEN!"' : '"STOP! LIZARD THIEF!"', 1); addHeat(1, 1); } else G.clean = (G.clean || 0) + 1; }); o.ok = () => !(cool[key] > G.t); };
-  const kinds = { pets, cafe, shop, costume, home, office, arcade, museum, ware, mine, jail }; R.W = { museum: 22, ware: 20, office: 19, arcade: 17, home: 16, pets: 18 }[R.kind] || 15; R.D = { museum: 14, ware: 13, home: 12, pets: 12 }[R.kind] || 11; shell(S); kinds[R.kind](S);
+  S.loot = (id, x, z, label, item, k = 1, r = 1.9) => { const key = door.i + id, o = S.act(x, z, r, label, () => { if (G.snacks.length + k > G.cap) { toast('Backpack is full. Sell to Mo or eat one (R).', 1); return; } const seen = R.npcs.some(p => p.cone && inCone(p, 7, P.x, P.z) && losClear(p.x, 1.4, p.z, P.x, 1.3, P.z)); cool[key] = G.t + 150; for (let i = 0; i < k; i++) G.snacks.push(item); SFX.grab(); const F = fun.FOOD[item]; toast(`Swiped ${k > 1 ? k + ' x ' : 'a '}${F[0]} (worth $${F[1] * k})`); burst(P.x, 1.6, P.z, 8, ['#fff', '#ffd23f']); if (seen) { toast(R.kind === 'home' ? '"GATOR IN THE KITCHEN!"' : '"STOP! LIZARD THIEF!"', 1); addHeat(1, 1); } else G.clean = (G.clean || 0) + 1; }); o.ok = () => !(cool[key] > G.t); };
+  const kinds = { pets, cafe, shop, costume, home, office, arcade, museum, ware, mine, jail }; R.W = { museum: 22, ware: 20, office: 19, arcade: 17, home: 16, pets: 18 }[R.kind] || 15; R.D = { museum: 14, ware: 13, home: 12, pets: 12 }[R.kind] || 11; if (T) [R.W, R.D] = T.size; shell(S, T); T ? T.build(S) : kinds[R.kind](S);
   const m = new THREE.Mesh(a.build(), mats.plain); m.castShadow = m.receiveShadow = true; g.add(m); if (n.p.length) g.add(new THREE.Mesh(n.build(), mats.neon)); return R;
 }
 const PAL = { cafe: [['#ffd98a', '#d9543f', '#fff4e0'], ['#a7dfd6', '#2f8f86', '#fff4e0'], ['#ffc2ab', '#c2487f', '#ffe9b8']], shop: [['#cfe3ff', '#4a78c8', '#f3e4d3'], ['#ffd9ec', '#c2487f', '#f3e4d3'], ['#d9efb5', '#5b9f3f', '#fff4e0']], home: [['#ffd7a8', '#a86c48', '#e8b98a'], ['#cde6c4', '#7a5bd0', '#d9a878'], ['#ffd0d8', '#2f8f86', '#e8c39a'], ['#c9dcf5', '#c96a58', '#d9b48a']], office: [['#dfe6ee', '#5b7fa8', '#b9c4d2']], arcade: [['#4b2f86', '#ff4f9a', '#2f2358']], museum: [['#f3e4c8', '#a8553f', '#e8d2b0']], ware: [['#b9b4cc', '#6a6488', '#a9a4bc']], pets: [['#ffe1ee', '#ff7ab0', '#fff4e0']], costume: [['#ffc6dd', '#c2307a', '#fff0d8']], jail: [['#c3cbd8', '#4a5f8a', '#a9b0bd']], mine: [['#ffe0a8', '#ff6b4a', '#e8b98a']] };
-function shell({ a, R, b, s, sign }) {
-  const { W, D, kind } = R, H = 4.2, [wal, tr, fl] = PAL[kind][R.door.i % PAL[kind].length], hw = W / 2, hd = D / 2; R.pal = [wal, tr, fl]; const dk = new THREE.Color(fl).multiplyScalar(.86).getStyle(), ck = ['pets', 'cafe', 'arcade', 'museum', 'costume'].includes(kind);
+function shell({ a, R, b, s, sign }, T) {
+  const { W, D, kind } = R, H = 4.2, [wal, tr, fl] = T?.pal || PAL[kind][R.door.i % PAL[kind].length], hw = W / 2, hd = D / 2; R.pal = [wal, tr, fl]; const dk = new THREE.Color(fl).multiplyScalar(.86).getStyle(), ck = ['pets', 'cafe', 'arcade', 'museum', 'costume', 'post', 'bank', 'clinic', 'laundry', 'market', 'toys', 'fire'].includes(kind);
   a.box(RX, -.3, 0, W + .8, .3, D + .8, tr); const t = ck ? 1.25 : 1; if (ck) for (let i = 0; i < W / t; i++) for (let j = 0; j < D / t; j++) a.top(RX - hw + i * t, -hd + j * t, RX - hw + Math.min(W, (i + 1) * t), -hd + Math.min(D, (j + 1) * t), .012, (i + j) % 2 ? fl : dk); else for (let j = 0; j < D / .7; j++) a.top(RX - hw, -hd + j * .7, RX + hw, -hd + Math.min(D, (j + 1) * .7) - .03, .012, j % 3 ? fl : dk);
   const wall = (x, z, w, d) => { a.box(RX + x, 0, z, w, H, d, wal); b(x, 0, z, w + .1, 1.05, d + .1, tr, .04); b(x, 1.05, z, w + .18, .12, d + .18, '#fff4e0', .04); b(x, H - .25, z, w + .2, .3, d + .2, '#fff4e0', .06); s(x, z, w, d, 5); }; wall(0, -hd - .15, W + .6, .3); wall(-hw - .15, 0, .3, D); wall(hw + .15, 0, .3, D);
   addBox(RX, hd + .5, W + 2, .3, 0, 5, { room: 1, thin: 1 }); b(0, .012, hd - .5, 2.2, .04, .9, '#8a6a52', .02);
-  if (kind !== 'arcade' && kind !== 'ware') for (const x of [-hw * .82, hw * .82]) { b(x, 1.75, -hd + .03, 1.9, 1.6, .16, '#fff8ea'); b(x, 1.88, -hd + .06, 1.62, 1.34, .16, '#8fd8ee', .1); }
+  if (!['arcade', 'ware', 'cinema', 'radio', 'gym'].includes(kind)) for (const x of [-hw * .82, hw * .82]) { b(x, 1.75, -hd + .03, 1.9, 1.6, .16, '#fff8ea'); b(x, 1.88, -hd + .06, 1.62, 1.34, .16, '#8fd8ee', .1); }
   for (const x of [-hw * .5, hw * .5]) { b(x, H - .1, 0, .06, .1, .06, '#444'); }
 }
-const chair = ({ b }, x, z, c, r = 0) => { b(x, .45, z, .52, .12, .52, c, .05); for (const i of [-1, 1]) for (const j of [-1, 1]) b(x + i * .19, 0, z + j * .19, .07, .46, .07, '#5a4438', .02); const dx = Math.sin(r), dz = Math.cos(r); b(x + dx * .23, .5, z + dz * .23, Math.abs(dz) * .5 + .08, .7, Math.abs(dx) * .5 + .08, c, .05); };
-const table = ({ c, s }, x, z, col = '#fff4e0') => { c(x, 0, z, .3, .06, '#5a4438'); c(x, 0, z, .07, .8, '#5a4438'); c(x, .78, z, .72, .09, col); s(x, z, 1, 1, .87); };
-const plant = ({ c, o }, x, z) => { c(x, 0, z, .22, .5, '#e2694c', .3); o(x, .95, z, .42, '#4fae4a', 1, 1.2, 1); o(x + .2, 1.3, z, .25, '#6fc454'); };
-const shelf = (S, x, z, w, cols, side = 0) => { S.bs(x, 0, z, w, 2.1, .6, '#c98d5a'); for (let y = 0; y < 3; y++) { S.b(x, .18 + y * .64, z + (side ? 0 : .06), w - .16, .54, side ? .7 : .6, '#8a5a3c', .03); for (let i = 0; i < w / .32 - 1; i++) { const px = x - w / 2 + .3 + i * .32, h = rr(.2, .42); S.b(px, .2 + y * .64, z + .31, .22, h, .2, PK(cols), .05); if (side) S.b(px, .2 + y * .64, z - .31, .22, h, .2, PK(cols), .05); } } };
-const POP = ['#ff7a5c', '#5fc4b8', '#ffc53d', '#ff8fb4', '#7aa8f0', '#8fcf62', '#fff4e0'];
+export const chair = ({ b }, x, z, c, r = 0) => { b(x, .45, z, .52, .12, .52, c, .05); for (const i of [-1, 1]) for (const j of [-1, 1]) b(x + i * .19, 0, z + j * .19, .07, .46, .07, '#5a4438', .02); const dx = Math.sin(r), dz = Math.cos(r); b(x + dx * .23, .5, z + dz * .23, Math.abs(dz) * .5 + .08, .7, Math.abs(dx) * .5 + .08, c, .05); };
+export const table = ({ c, s }, x, z, col = '#fff4e0') => { c(x, 0, z, .3, .06, '#5a4438'); c(x, 0, z, .07, .8, '#5a4438'); c(x, .78, z, .72, .09, col); s(x, z, 1, 1, .87); };
+export const plant = ({ c, o }, x, z) => { c(x, 0, z, .22, .5, '#e2694c', .3); o(x, .95, z, .42, '#4fae4a', 1, 1.2, 1); o(x + .2, 1.3, z, .25, '#6fc454'); };
+export const shelf = (S, x, z, w, cols, side = 0) => { S.bs(x, 0, z, w, 2.1, .6, '#c98d5a'); for (let y = 0; y < 3; y++) { S.b(x, .18 + y * .64, z + (side ? 0 : .06), w - .16, .54, side ? .7 : .6, '#8a5a3c', .03); for (let i = 0; i < w / .32 - 1; i++) { const px = x - w / 2 + .3 + i * .32, h = rr(.2, .42); S.b(px, .2 + y * .64, z + .31, .22, h, .2, PK(cols), .05); if (side) S.b(px, .2 + y * .64, z - .31, .22, h, .2, PK(cols), .05); } } };
+export const POP = ['#ff7a5c', '#5fc4b8', '#ffc53d', '#ff8fb4', '#7aa8f0', '#8fcf62', '#fff4e0'];
 
 function cafe(S) {
   const { b, bs, c, o, act, npc, loot, sign, R, talk } = S, [, tr] = R.pal; bs(1.5, 0, -2.2, 8, 1.1, 1, tr); b(1.5, 1.1, -2.2, 8.3, .12, 1.25, '#fff4e0'); b(-1.2, 1.2, -2.2, 2, .75, .9, '#bfe8f2', .1); for (let i = 0; i < 4; i++) o(-1.85 + i * .45, 1.42, -2.2, .17, PK(['#e0a35a', '#ff8fb4', '#8a5a34']), 1, .7, 1); b(3.4, 1.2, -2.2, .6, .5, .5, '#4a4458'); b(3.4, 1.6, -2.35, .5, .3, .1, '#8fe05a');

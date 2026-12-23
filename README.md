@@ -15,6 +15,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Cartoon look: one-piece sculpted characters and cars, flat shading, ink outlines
 - 8 x 8 block city where nearly every building has a door: cafes, shops, homes, offices, arcades, warehouses, the museum, the costume shop
 - Countryside across two bridges: Maple Hollow (houses you can enter), Bea's Farm, Lake Soggybottom, a campsite, an airfield and Mount Nope with a road to the top
+- Over 40 different interiors with several rooms each, including a post office, bank, gym, dentist, library, radio station, movie theater, hotel, laundromat, fire station, grocery and toy store
 - 15 vehicles: cars, moped, police cruiser, motorboat, speedboat, jet ski, sailboat and a flyable helicopter
 - 6 jobs with real tasks and pay: pizza, paper route, farm hand, lake taxi, mountain rescue, burger cook
 - Stealing (parcels, gnomes, pockets, registers, cars), witnesses, police chases, jail, and a home safe that survives an arrest
@@ -28,6 +29,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 
 ## Where things live
 
+- `js/biz.js` every business, office and house floor plan
 - `js/net.js` how players connect (the live room inside Claude, PeerJS on any other website), `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it
 - `js/world.js` country traffic, crimes, police routing, jail; `js/jobs.js` the jobs; `js/safe.js` the home safe

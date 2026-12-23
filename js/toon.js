@@ -34,7 +34,7 @@ void main(){vec4 c=texture2D(t,v);vec2 o=px*th;float z=Z(v),l=Z(v-vec2(o.x,0.)),
 // second difference of 1/z is zero on any flat surface, so only real edges light up
 float iz=1./z,lx=1./l+1./r-2.*iz,ly=1./u+1./b-2.*iz;float e=max(max(lx,ly),0.)*z;float edge=smoothstep(.035,.075,e);
 vec3 p0=P(v,z);vec3 dx1=P(v+vec2(o.x,0.),r)-p0,dx0=p0-P(v-vec2(o.x,0.),l),dy1=P(v+vec2(0.,o.y),u)-p0,dy0=p0-P(v-vec2(0.,o.y),b);
-float cr=max(1.-dot(normalize(dx1),normalize(dx0)),1.-dot(normalize(dy1),normalize(dy0)));float near=1.-smoothstep(14.,46.,z);edge=max(edge*.95,smoothstep(.09,.3,cr)*.62*near);
+float cr=max(1.-dot(normalize(dx1),normalize(dx0)),1.-dot(normalize(dy1),normalize(dy0)));float near=1.-smoothstep(14.,46.,z);edge=max(edge*.95,smoothstep(.24,.55,cr)*.6*near);
 edge*=1.-smoothstep(90.*far,330.*far,z)*.8;if(z>nf.y*.8)edge=0.;
 vec3 ink=c.rgb*vec3(.13,.1,.2);c.rgb=mix(c.rgb,ink,edge);
 float g=dot(c.rgb,vec3(.3,.59,.11));c.rgb=max(vec3(0.),mix(vec3(g),c.rgb,1.13));
