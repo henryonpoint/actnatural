@@ -4,17 +4,18 @@ import { P as PITCH, N, X, WATER, edgeOK, grid, baseH, groundH, pushOut, losClea
 import { CARS, makeCar, animGator, FITS } from './models.js';
 import { S as SFX, engine, siren } from './audio.js';
 import { MISSIONS } from './missions.js';
-import { G, P, K, scene, cam, gator, crowd, water, marker, wheelG, mo, gfx, LX, cars, carts, ducks, pgrid, setProp, shelfDucks, axis, yaw, cur, toast, banner, say, openMap, openShop, save, nightV, clamp, wrap, damp, PK, rr } from './main.js';
+import { enter as enterRoom, roomActs, roomTick } from './rooms.js';
+import { FOOD, funActs, funTick, taxiAct, golfStep, endGolf, endTaxi, newMap } from './fun.js';
+import { G, P, K, scene, cam, gator, crowd, marker, wheelG, mo, gfx, LX, cars, carts, ducks, pgrid, setProp, shelfDucks, axis, yaw, cur, toast, banner, say, openMap, openShop, save, nightV, clamp, wrap, damp, PK, rr } from './main.js';
 
 const { sin, cos, abs, min, max, hypot, exp, PI, random, floor, atan2, sqrt } = Math;
 const _o = new THREE.Object3D(), _m = new THREE.Matrix4(), nv = { x: 0, z: 0, b: null }, info = {};
-const FOOD = { hotdog: ['hot dog', 9], icecream: ['ice cream', 10], pretzel: ['pretzel', 8], donut: ['donut', 11], noodles: ['noodle box', 14] };
 const near = (x, z, r) => hypot(P.x - x, P.z - z) < r;
 const pickups = [], parts = [], cones = [], loose = [], jets = [], emo = [];
 
 /* ---------- particles, emotes, cones ---------- */
 export function burst(x, y, z, n, cols, s = .12, sp = 4, up = 3, g = 9) { for (let i = 0; i < n && parts.length < 490; i++) { const a = random() * 6.28, v = random() * sp; parts.push({ x, y, z, vx: cos(a) * v, vz: sin(a) * v, vy: random() * up + up * .4, s: s * rr(.5, 1.2), t: rr(.5, 1.1), g, c: new THREE.Color(PK(cols)) }); } }
-const puff = (x, y, z, c = '#dfe3e4', s = .3) => { if (parts.length < 480) parts.push({ x: x + rr(-.1, .1), y, z: z + rr(-.1, .1), vx: rr(-.5, .5), vz: rr(-.5, .5), vy: rr(.3, .9), s, t: .55, g: -.5, c: new THREE.Color(c), grow: 1 }); };
+const puff = (x, y, z, c = '#dfe3e4', s = .3) => { if (parts.length < 480) parts.push({ x: x + rr(-.25, .25), y: y + rr(0, .15), z: z + rr(-.25, .25), vx: rr(-.5, .5), vz: rr(-.5, .5), vy: rr(.3, .9), s: s * rr(.6, 1.7), t: rr(.4, .7), g: -.5, c: new THREE.Color(c), grow: 1 }); };
 export function updParts(dt) {
   let n = 0; for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; if (p.t <= 0) { parts.splice(i, 1); continue; } p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.g > 0 && p.y < .1 && p.y > -.5 && !P.in) { p.y = .1; p.vy *= -.3; } const s = p.s * (p.grow ? min(1, p.t * 3) * (1.6 - p.t) : min(1, p.t * 3)); _m.makeScale(s, s, s).setPosition(p.x, p.y, p.z); gfx.pt.setMatrixAt(n, _m); gfx.pt.setColorAt(n++, p.c); }
   gfx.pt.count = n; gfx.pt.instanceMatrix.needsUpdate = true; gfx.pt.instanceColor.needsUpdate = true;
@@ -29,8 +30,8 @@ function cone() {
   if (!c) { const n = 18, p = [0, 0, 0], ix = []; for (let i = 0; i <= n; i++) { const a = (i / n - .5) * 1.75; p.push(sin(a), 0, cos(a)); if (i) ix.push(0, i, i + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); c = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); scene.add(c); cones.push(c); }
   c.u = true; c.visible = true; return c;
 }
-const freeCone = c => { if (c) { c.u = false; c.visible = false; } };
-const inCone = (p, r, x, z) => { const dx = x - p.x, dz = z - p.z; return hypot(dx, dz) < r && abs(wrap(atan2(dx, dz) - p.h - (p.look || 0))) < .87; };
+export const freeCone = c => { if (c) { c.u = false; c.visible = false; } };
+export const inCone = (p, r, x, z) => { const dx = x - p.x, dz = z - p.z; return hypot(dx, dz) < r && abs(wrap(atan2(dx, dz) - p.h - (p.look || 0))) < .87; };
 
 /* ---------- breakable street stuff ---------- */
 function propsNear(x, z, fn) { const a = floor(x / 24), b = floor(z / 24); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of pgrid[i * 1000 + j] || []) if (!p.st) fn(p); }
@@ -38,7 +39,7 @@ function coins(x, y, z, n) { for (let i = 0; i < n; i++) pickups.push({ k: 'coin
 function kick(p, dx, dz, pw) {
   if (p.t === 'vend' && pw < 9) { p.rz = random() < .5 ? .12 : -.12; setProp(p); setTimeout(() => { if (!p.st) { p.rz = 0; setProp(p); } }, 130); SFX.clank(); if (!(p.cd > G.t)) { p.cd = G.t + 40; coins(p.x - dx, p.y + .8, p.z - dz, 4); } return; }
   Object.assign(p, { st: 1, tm: 0, sl: 0, vx: dx * pw + rr(-1, 1), vz: dz * pw + rr(-1, 1), vy: 3 + pw * .35, wx: rr(-9, 9), wz: rr(-9, 9) }); loose.push(p); SFX.clank();
-  if (p.t === 'hydrant') { jets.push({ x: p.ox, z: p.oz, t: 14 }); SFX.splash(); } if (p.t === 'meter') coins(p.ox, 1.2, p.oz, 2); if (p.t === 'crate' && random() < .5) coins(p.x, .8, p.z, 2); if (p.t === 'bin') { burst(p.x, .8, p.z, 8, ['#fff', '#8a5a34', '#7fbf5a']); if (random() < .35) { G.peels++; toast('Banana peel! Drop it with B'); } } if (p.t === 'mail' || p.t === 'news') burst(p.x, 1, p.z, 16, ['#fff', '#f4efe0'], .22, 5);
+  if (p.t === 'hydrant') { jets.push({ x: p.ox, z: p.oz, t: 14 }); SFX.splash(); } if (p.t === 'meter') coins(p.ox, 1.2, p.oz, 2); if (p.t === 'crate' && random() < .5) coins(p.x, .8, p.z, 2); if (p.t === 'bin') { burst(p.x, .8, p.z, 8, ['#fff', '#8a5a34', '#7fbf5a']); const q = random(); if (q < .35) { G.peels++; toast('Banana peel! Drop it with B'); } else if (q < .47) newMap(); } if (p.t === 'mail' || p.t === 'news') burst(p.x, 1, p.z, 16, ['#fff', '#f4efe0'], .22, 5);
 }
 function updLoose(dt) {
   for (let i = loose.length - 1; i >= 0; i--) {
@@ -53,20 +54,26 @@ const TYPES = ['compact', 'sedan', 'taxi', 'sedan', 'compact', 'pickup', 'sport'
 export function mkCar(type, x, z, h, mode) { const g = makeCar(type), S = CARS[type], c = { g, S, type, x, y: baseH(x, z), z, h, vx: 0, vz: 0, vy: 0, w: 0, st: 0, mode, on: true, roll: 0, pitch: 0, rp: 0, spin: 0, v: 0, slip: 0, airT: 0, slot: null, r: S.W / 2 + .05, tm: 0 }; scene.add(g); cars.push(c); place(c, 0); return c; }
 export function delCar(c) { scene.remove(c.g); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); if (c.slot) c.slot.car = null; }
 function place(c, dt) {
-  const g = c.g, u = g.userData; g.position.set(c.x, c.y, c.z); g.rotation.set(c.rp, c.h, 0, 'YXZ'); u.body.rotation.set(c.pitch, 0, c.roll); c.spin += c.v * dt / c.S.wr; u.wheels.forEach(([h, w], i) => { if (i < 2) h.rotation.y = c.st * .5; w.rotation.x = c.spin; });
+  const g = c.g, u = g.userData; g.position.set(c.x, c.y, c.z); g.rotation.set(c.rp, c.h, 0, 'YXZ'); u.body.rotation.set(c.pitch, 0, c.roll); c.spin += c.v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; });
   if (u.siren) { const on = c.mode === 'cop' || c.mode === 'copstop', o = G.t * 5 % 2 < 1; u.siren[0].material.color.set(!on ? '#c9661f' : o ? '#ffcf5a' : '#8a3a0a'); u.siren[1].material.color.set(!on || o ? '#b8c4c9' : '#ffffff'); }
 }
 function crashFx(c, v, x, z) { if (v < 3) return; const near1 = hypot(x - P.x, z - P.z); if (near1 < 60) SFX.crash(v / 22 * (c === P.car ? 1 : .4)); burst(x, c.y + .6, z, min(14, v | 0), ['#fff', '#ffd23f', '#9aa4aa'], .07, 6); if (c === P.car) G.shake = min(.5, v * .025); }
+function stepBoat(c, dt, th, st) {
+  let f = sin(c.h), k = cos(c.h), vf = c.vx * f + c.vz * k; c.st += (st - c.st) * min(1, dt * 6); c.w += (c.st * clamp(vf / 9, -1, 1) * 1.5 - c.w) * min(1, dt * 3); c.h += c.w * dt; f = sin(c.h); k = cos(c.h); vf = c.vx * f + c.vz * k; let vl = c.vx * k - c.vz * f; vf += (th > 0 ? c.S.acc * th * max(0, 1 - vf / c.S.top) : th < 0 ? -9 * max(0, 1 + vf / 7) : -vf * .5) * dt; vl *= exp(-c.S.grip * dt); c.vx = f * vf + k * vl; c.vz = k * vf - f * vl; c.v = vf; c.slip = 0; c.on = true;
+  const x0 = c.x, z0 = c.z; c.x += c.vx * dt; c.z += c.vz * dt; for (const o of [1.9, 0, -1.9]) if (groundH(c.x + f * o, c.z + k * o, 1) > WATER - .35) { c.x = x0; c.z = z0; const v = hypot(c.vx, c.vz); if (v > 4) { SFX.crash(.4); G.shake = .2; } const a = atan2(-c.x, -(c.z - (c.z > 270 ? 9e3 : 0))); c.vx *= -.35; c.vz *= -.35; break; } c.x = clamp(c.x, -420, 420); c.z = clamp(c.z, -420, 450);
+  const s = hypot(c.vx, c.vz); c.y = WATER + .02 + sin(G.t * 1.8 + c.x) * .06; c.rp = damp(c.rp, -clamp(vf * .009, -.1, .22) + sin(G.t * 2.1) * .02, 4, dt); c.roll = damp(c.roll, c.w * .14, 4, dt); if (s > 5 && c === P.car) for (const q of [-1, 1]) puff(c.x - f * 2.3 + k * q * .8, WATER + .1, c.z - k * 2.3 - f * q * .8, '#f4fdff', .2);
+}
 function stepCar(c, dt, th, st, hb) {
+  if (c.S.boat) return stepBoat(c, dt, th, st);
   const S = c.S; let f = sin(c.h), k = cos(c.h), vf = c.vx * f + c.vz * k; const sv = abs(vf); c.st += (st - c.st) * min(1, dt * (abs(st) > abs(c.st) ? 6 : 10));
   if (c.on) {
     const ang = c.st * (.6 - min(.46, sv / S.top * .5)), tw = vf / (S.L * .58) * Math.tan(ang) * (hb && sv > 5 ? 1.75 : 1); c.w += (tw - c.w) * min(1, dt * (hb ? 6 : 11)); c.h += c.w * dt; f = sin(c.h); k = cos(c.h); vf = c.vx * f + c.vz * k; let vl = c.vx * k - c.vz * f; const v0 = vf;
     if (th > 0) vf += vf < -.5 ? 26 * dt : S.acc * th * max(0, 1 - vf / (S.top * (c.boost || 1))) * dt * 1.25; else if (th < 0) vf += (vf > .5 ? -28 : -9 * max(0, 1 + vf / 10)) * dt; else vf *= exp(-.5 * dt);
     if (hb) vf *= exp(-.75 * dt); const sl = abs(vl); vl *= exp(-(hb ? 1.3 : sl > 5 ? S.grip * .38 : S.grip) * dt); c.slip = sl; c.vx = f * vf + k * vl; c.vz = k * vf - f * vl;
-    c.pitch = damp(c.pitch, clamp(-(vf - v0) / max(dt, .001) * .0035, -.05, .06), 8, dt); c.roll = damp(c.roll, clamp(c.w * vf * .0045 + vl * .008, -.11, .11), 7, dt);
+    c.pitch = damp(c.pitch, clamp(-(vf - v0) / max(dt, .001) * .0035, -.05, .06), 8, dt); c.roll = damp(c.roll, S.bike ? clamp(-c.w * vf * .022, -.55, .55) : clamp(c.w * vf * .0045 + vl * .008, -.13, .13), 7, dt);
   } else { c.h += c.w * dt; c.slip = 0; }
   c.v = vf; const sp = hypot(c.vx, c.vz); c.x += c.vx * dt; c.z += c.vz * dt;
-  const off = S.L / 2 - S.W / 2; for (const o of [off, 0, -off]) { // walls: three circles along the body
+  const off = max(.05, S.L / 2 - S.W / 2); for (const o of [off, 0, -off]) { // walls: three circles along the body
     const p = { x: c.x + f * o, z: c.z + k * o }, x0 = p.x, z0 = p.z; if (!pushOut(p, c.r, c.y + .62, c.y + 1.3, nv)) continue; c.x += p.x - x0; c.z += p.z - z0; const vn = c.vx * nv.x + c.vz * nv.z; if (vn >= 0) continue;
     c.vx = (c.vx - nv.x * vn * 1.28) * .985; c.vz = (c.vz - nv.z * vn * 1.28) * .985; if (o) c.h += clamp(o * (nv.x * k - nv.z * f) * -vn * .0035, -.05, .05); if (vn < -3.5) crashFx(c, -vn, p.x - nv.x * c.r, p.z - nv.z * c.r);
   }
@@ -128,9 +135,9 @@ function cop(c, dt) {
 function spawnCop() { for (let t = 0; t < 40; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(14, 48)), D = hypot(x - P.x, z - P.z); if (D < 55 || D > 125 || (D < 90 && ahead(x, z)) || cars.some(c => hypot(c.x - x, c.z - z) < 8)) continue; return mkCar('van', x, z, atan2(...d), 'cop'); } }
 function updCars(dt) {
   if ((G.ck = (G.ck || 0) - dt) < 0) {
-    G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'sedan', 'taxi', 'sport']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }
+    G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'moped', 'taxi', 'sport', 'moped']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }
     if (cars.filter(c => c.mode === 'traffic').length < 24) spawnTraffic(); if (G.heat && cars.filter(c => c.mode === 'cop' || c.mode === 'copstop').length < min(4, G.heat)) spawnCop();
-    for (const c of [...cars]) { const D = hypot(c.x - P.x, c.z - P.z); if (c === P.car || c.keep && !c.sunk) continue; if (c.sunk || (['traffic', 'loose'].includes(c.mode) && D > 200) || (!G.heat && c.mode === 'copstop' && D > 60) || (!G.heat && c.mode === 'cop' && D > 50)) delCar(c); }
+    for (const c of [...cars]) { const D = hypot(c.x - P.x, c.z - P.z); if (c === P.car || c.keep && !c.sunk || c.S.boat) continue; if (c.sunk || (['traffic', 'loose'].includes(c.mode) && D > 200) || (!G.heat && c.mode === 'copstop' && D > 60) || (!G.heat && c.mode === 'cop' && D > 50)) delCar(c); }
   }
   for (const c of [...cars]) { if (c === P.car) continue; const m = c.mode; if (m === 'traffic') traffic(c, dt); else if (m === 'cop' && G.heat) cop(c, dt); else if (m === 'ai') c.brain(c, dt); else if (m !== 'parked') { const q = exp(-1.6 * dt); c.vx *= q; c.vz *= q; c.w *= exp(-2 * dt); if (hypot(c.vx, c.vz) > .05 || !c.on || abs(c.w) > .05) stepCar(c, dt, 0, 0, 0); } place(c, dt); if (hypot(c.vx, c.vz) > 4) for (const p of crowd.list) dodge(p, c); } carPairs();
 }
@@ -139,17 +146,18 @@ function dodge(p, c) { // nobody ever gets hit: they leap out of the way
   const s = b >= 0 ? 1 : -1, q = max(6, sp * .5); Object.assign(p, { st: 'dive', tm: 0, dvx: k * s * q, dvz: -f * s * q, hv: 3.6 }); p.h = atan2(p.dvx, p.dvz); if (hypot(p.x - P.x, p.z - P.z) < 40) SFX.scream(rr(.8, 1.3)); emote(p.x, 2.4, p.z, '!');
 }
 /* ---------- getting in, getting out, driving ---------- */
-function carKey() {
-  if (P.car) { exitCar(); return; } if (P.in || P.net) return; let b = null, bd = 3.6; for (const c of cars) { const f = sin(c.h), k = cos(c.h), dx = P.x - c.x, dz = P.z - c.z, d = hypot(max(0, abs(dx * f + dz * k) - c.S.L / 2), max(0, abs(dx * k - dz * f) - c.S.W / 2)); if (d < bd && c.mode !== 'ai' && abs(c.y - P.y) < 2.2) { bd = d; b = c; } } if (b) enter(b);
+function nearCar(r = 3.6) {
+  let b = null, bd = r; for (const c of cars) { const f = sin(c.h), k = cos(c.h), dx = P.x - c.x, dz = P.z - c.z, d = hypot(max(0, abs(dx * f + dz * k) - c.S.L / 2), max(0, abs(dx * k - dz * f) - c.S.W / 2)); if (d < bd && c.mode !== 'ai' && abs(c.y - P.y) < 2.4) { bd = d; b = c; } } return b;
 }
+function carKey() { if (P.car) { exitCar(); return; } if (P.in || P.net || G.golf) return; const b = nearCar(); if (b) enter(b); }
 export function enter(c) {
   if (c.mode === 'cop') { toast('Nice try. That van has a crew in it.', 1); return; }
   if (c.mode === 'traffic') { const p = crowd.add({ x: c.x + cos(c.h) * 1.9, z: c.z - sin(c.h) * 1.9 }); if (p) { p.st = 'flee'; p.tm = 5; p.fa = c.h + PI / 2; } SFX.scream(); toast(PK(['"Take it! It\'s a GATOR!"', '"Keep the change?!"', '"I was walking anyway!"', '"My podcast was almost over!"'])); addHeat(1); }
-  unslot(c); c.mode = 'player'; P.car = c; P.sneak = false; P.hide = null; P.swim = false; SFX.grab(); banner('', c.S.n, 1500);
+  unslot(c); c.mode = 'player'; if (!G.drove) { G.drove = 1; toast('W to go, S to brake, Space to drift, F to get out'); } P.car = c; P.sneak = false; P.hide = null; P.swim = false; SFX.grab(); banner('', c.S.n, 1500);
 }
 export function exitCar(force) {
   const c = P.car; if (!c) return; if (!force && hypot(c.vx, c.vz) > 9) { toast('Slow down first', 1); return; } P.car = null; c.mode = 'loose'; let q = null; const f = sin(c.h), k = cos(c.h), w = c.S.W / 2 + .7, l = c.S.L / 2 + .7;
-  for (const [a, b] of [[0, w], [0, -w], [-l, 0], [l, 0]]) { const p = { x: c.x + f * a + k * b, z: c.z + k * a - f * b }; if (!pushOut({ ...p }, .4, c.y + .5, c.y + 1.6)) { q = p; break; } } q ||= { x: c.x, z: c.z }; Object.assign(P, { x: q.x, z: q.z, y: max(c.y, groundH(q.x, q.z, c.y + .5)), vx: 0, vz: 0, vy: 0, h: c.h, on: true, drift: 0 }); engine(false, 0, 0, 0);
+  if (c.S.boat) for (let r = 2; r < 8 && !q; r += 1.5) for (let a = 0; a < 6.3 && !q; a += .5) { const p = { x: c.x + cos(a) * r, z: c.z + sin(a) * r }; if (groundH(p.x, p.z, 1.2) > -.6 && !pushOut({ ...p }, .4, .8, 1.8)) q = p; } if (!q) for (const [a, b] of [[0, w], [0, -w], [-l, 0], [l, 0]]) { const p = { x: c.x + f * a + k * b, z: c.z + k * a - f * b }; if (!pushOut({ ...p }, .4, c.y + .5, c.y + 1.6)) { q = p; break; } } q ||= { x: c.x, z: c.z }; Object.assign(P, { x: q.x, z: q.z, y: max(c.y, groundH(q.x, q.z, c.y + .5)), vx: 0, vz: 0, vy: 0, h: c.h, on: true, drift: 0 }); engine(false, 0, 0, 0);
 }
 function drive(dt) {
   const c = P.car, [x, y] = axis(), pd = G.pad; const th = pd ? clamp(y + pd.rt - pd.lt, -1, 1) : y; c.boost = P.zoom > G.t ? 1.35 : 1; stepCar(c, dt, th, -x, K.Space ? 1 : 0); place(c, dt); Object.assign(P, { x: c.x, y: c.y, z: c.z, h: c.h, vx: c.vx, vz: c.vz }); const sp = hypot(c.vx, c.vz), sk = c.on ? clamp((c.slip - 2.5) / 7, 0, 1) : 0, q = sp / c.S.top; engine(true, .25 + q * 4 % 1 * .7 + min(.5, q * .4), abs(th), sk);
@@ -205,9 +213,9 @@ function agent(p, dt, D, dx, dz) {
 }
 function bonk(p) { if (p.role === 'vendor') return; p.st = p.role ? 'dizzy' : 'flee'; p.tm = 4.2; p.carry = false; p.wind = 0; p.fa = atan2(p.x - P.x, p.z - P.z); burst(p.x, p.y + 1.6, p.z, 12, ['#ffd23f', '#fff'], .12, 4); SFX.slap(); }
 function guard(p, dt, D) {
-  p.st = 'post'; const w = p.path; if (!w) return; if (D > 90) { freeCone(p.cone); p.cone = null; return; } p.cone ||= cone(); if (p.wait > 0) { p.wait -= dt; p.look = sin(G.t * 1.8) * .7; } else if (walkTo(p, ...w[p.wi], 1.7, dt)) { p.wi = (p.wi + 1) % w.length; p.wait = rr(.8, 2); }
-  const s = inCone(p, 8, P.x, P.z) && !P.hide && !P.in && !P.net && P.y < 2.5 && losClear(p.x, 1.4, p.z, P.x, P.y + (P.sneak ? .9 : 1.3), P.z); p.al = clamp((p.al || 0) + (s ? dt * (P.sneak ? 1.1 : 1.9) : -dt * .7), 0, 1); const c = p.cone; c.position.set(p.x, p.y + .06, p.z); c.rotation.y = p.h + p.look; c.scale.setScalar(8); c.material.color.set(p.al > .02 ? '#ff4a2a' : '#ffd23f'); c.material.opacity = .3 + p.al * .4; if (s) p.h += wrap(atan2(P.x - p.x, P.z - p.z) - p.h) * dt * 2;
-  if (p.al >= 1) { p.al = 0; emote(p.x, 2.5, p.z, '!'); if (G.onSpot) G.onSpot(p); else if (!G.heat) addHeat(2); }
+  p.st = 'post'; const w = p.path; if (!w || !w.length) return; if (D > 90) { freeCone(p.cone); p.cone = null; return; } p.cone ||= cone(); if (p.wait > 0) { if (p.calm && w.length === 2) p.h += wrap((p.x > 1303 && p.path[0][0] === p.path[1][0] ? -PI / 2 : 0) - p.h) * min(1, dt * 5); p.wait -= dt; p.look = sin(G.t * 1.8) * .7; } else if (walkTo(p, ...w[p.wi], 1.7, dt)) { p.wi = (p.wi + 1) % w.length; p.wait = p.calm ? rr(1.6, 3.4) : rr(.8, 2); }
+  const s = inCone(p, 8, P.x, P.z) && !P.hide && !P.in && !P.net && P.y < 2.5 && losClear(p.x, 1.4, p.z, P.x, P.y + (P.sneak ? .9 : 1.3), P.z); p.al = p.calm ? 0 : clamp((p.al || 0) + (s ? dt * (P.sneak ? .8 : 1.5) * (p.home ? 1.15 - FITS[G.fit].blend * .6 : 1) : -dt * .7), 0, 1); const c = p.cone; c.position.set(p.x, p.y + .06, p.z); c.rotation.y = p.h + p.look; c.scale.setScalar(8); c.material.color.set(p.al > .02 || (p.calm && s) ? '#ff4a2a' : '#ffd23f'); c.material.opacity = .3 + p.al * .4; if (s && !p.calm) p.h += wrap(atan2(P.x - p.x, P.z - p.z) - p.h) * dt * 2;
+  if (p.al >= 1) { p.al = 0; emote(p.x, 2.5, p.z, '!'); if (p.home) { toast('"There is a GATOR in my HOUSE!"', 1); SFX.scream(); if (!G.heat) addHeat(1); } else if (G.onSpot) G.onSpot(p); else if (!G.heat) addHeat(2); }
 }
 function vendors(dt) {
   for (const c of carts) {
@@ -222,7 +230,7 @@ function swipe(c) {
 }
 /* ---------- Slappy ---------- */
 export function key(k) {
-  if (k === 'KeyE') G.act && G.act.fn(); if (k === 'KeyF') carKey(); if (k === 'KeyQ') whip(); if (k === 'KeyC' || k === 'ControlLeft') { P.sneak = !P.sneak; SFX.ui(); } if (k === 'KeyR') eat(); if (k === 'KeyB') peel(); if (k === 'Space' && !P.car) P.jb = .14;
+  if (k === 'KeyE') G.act && G.act.fn(); if (k === 'KeyF') carKey(); if (k === 'KeyQ') { if (G.golf) endGolf(); else whip(); } if (k === 'KeyC' || k === 'ControlLeft') { P.sneak = !P.sneak; SFX.ui(); } if (k === 'KeyR') eat(); if (k === 'KeyB') peel(); if (k === 'Space' && !P.car) P.jb = .14;
   if (k === 'KeyH' && P.car) { SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
 }
 export function whip() { if (P.whip > 0 || P.car || P.net || P.swim || G.state !== 'play') return; P.whip = 1; P.hide = null; SFX.whip(); P.hitT = .13; }
@@ -235,17 +243,18 @@ function eat() { if (P.car || !G.snacks.length) return; G.snacks.shift(); P.ener
 function peel() { if (P.in) return; if (G.peels <= 0) { toast('No peels. Slap some trash cans.', 1); return; } G.peels--; const b = P.car ? 3 : .5; pickups.push({ k: 'peel', x: P.x - sin(P.h) * b, y: P.y + .9, z: P.z - cos(P.h) * b, vx: -sin(P.h) * 2, vz: -cos(P.h) * 2, vy: 3, t: 0 }); SFX.jump(); }
 export function wear(id) { if (G.fit === id) return; G.fit = id; gator.wear(id); burst(P.x, P.y + 1, P.z, 18, ['#fff', '#ffd23f']); if (G.heat && !G.seen) clearHeat('New look. They lost you.'); G.sus = 0; }
 export function warp(x, z, y) { Object.assign(P, { x, z, y: y ?? groundH(x, z, 2), vx: 0, vz: 0, vy: 0, on: true, swim: false, air: 0 }); G.cd = 3; }
-export function toLair() { if (P.car) exitCar(true); P.in = true; P.hide = null; P.sneak = false; G.sus = 0; warp(LX - 9, -5.6, 0); P.h = 0; G.setCam(PI - .35, .3); if (G.heat) { G.heat = 0; SFX.clear(); toast('Down the drain. They lost you.'); G.lost = (G.lost || 0) + 1; } shelfDucks(); save(); }
+export function toLair() { if (P.car) exitCar(true); endTaxi(); G.room = null; P.in = true; P.hide = null; P.sneak = false; G.sus = 0; warp(LX - 9, -5.6, 0); P.h = 0; G.setCam(PI - .35, .3); if (G.heat) { G.heat = 0; SFX.clear(); toast('Down the drain. They lost you.'); G.lost = (G.lost || 0) + 1; } shelfDucks(); save(); }
+export function popOut(d) { warp(d.x + d.nx * .7, d.z + d.nz * .7, d.y); P.h = atan2(d.nx, d.nz); G.setCam(P.h, .2); for (let i = 0; i < 26; i++) spawnPed(true); }
 export function popUp(m) { P.in = false; warp(m.x, m.z + 1.4); SFX.boing(); P.vy = 7; P.on = false; }
 function walk(dt) {
   if (P.net > 0) { P.net -= dt; P.vx = P.vz = 0; P.mv = P.run = false; if (P.net <= 0) { P.net = 0; bustedEnd(); } return; } let [mx, my] = axis(); const l = min(1, hypot(mx, my)); if (P.hide) { P.mv = P.run = false; if (l > .3 || P.jb > 0) P.hide = null; else return; }
   const fx = sin(yaw()), fz = cos(yaw()); let wx = fx * my - fz * mx, wz = fz * my + fx * mx; const wl = hypot(wx, wz) || 1; wx /= wl; wz /= wl; P.mv = l > .1; P.run = !!(K.ShiftLeft || K.ShiftRight) && P.mv && !P.swim && P.stun <= 0; if (P.run) P.sneak = false; const zoom = P.zoom > G.t;
   const v = l * (P.swim ? (K.ShiftLeft ? 6.5 : 4.6) : P.run ? (P.energy > .02 || zoom ? 9.2 : 6) : P.sneak ? 2 : 3.7) * (zoom ? 1.3 : 1) * (FITS[G.fit].fast || 1); P.energy = P.run && !zoom ? max(0, P.energy - dt * .1) : min(1, P.energy + dt * .09);
-  const k = P.on || P.swim ? 11 : 3.2; P.vx = damp(P.vx, P.mv ? wx * v : 0, k, dt); P.vz = damp(P.vz, P.mv ? wz * v : 0, k, dt); if (P.mv) P.h += wrap(atan2(wx, wz) - P.h) * min(1, dt * (P.run ? 9 : 12)); P.x += P.vx * dt; P.z += P.vz * dt; if (!P.in) { P.x = clamp(P.x, -345, 345); P.z = clamp(P.z, -345, 372); }
+  const k = P.on || P.swim ? 11 : 3.2; P.vx = damp(P.vx, P.mv ? wx * v : 0, k, dt); P.vz = damp(P.vz, P.mv ? wz * v : 0, k, dt); if (P.mv) P.h += wrap(atan2(wx, wz) - P.h) * min(1, dt * (P.run ? 9 : 12)); P.x += P.vx * dt; P.z += P.vz * dt; if (!P.in) { P.x = clamp(P.x, -420, 420); P.z = clamp(P.z, -420, 450); }
   P.jb = (P.jb || 0) - dt; P.co = P.on ? .1 : (P.co || 0) - dt; if (P.jb > 0 && (P.co > 0 || P.swim)) { P.vy = P.swim ? 8.4 : P.run ? 8.6 : 7.8; P.on = false; P.co = 0; P.jb = 0; P.swim = false; SFX.jump(); P.sw = .3; }
   pushOut(P, .42, P.y + .46, P.y + 1.6, nv); let cg = -99; // cars are solid, and you can stand on them
   for (const c of cars) {
-    const f = sin(c.h), q = cos(c.h), dx = P.x - c.x, dz = P.z - c.z, a = dx * f + dz * q, b = dx * q - dz * f, hl = c.S.L / 2 + .1, hw = c.S.W / 2 + .05; if (abs(a) > hl + .35 || abs(b) > hw + .35) continue; const top = c.y + (c.S.box ? c.S.b[2][3] : abs(a) < c.S.L * .22 ? c.S.rf[2] : 1);
+    const f = sin(c.h), q = cos(c.h), dx = P.x - c.x, dz = P.z - c.z, a = dx * f + dz * q, b = dx * q - dz * f, hl = c.S.L / 2 + .1, hw = c.S.W / 2 + .05; if (abs(a) > hl + .35 || abs(b) > hw + .35) continue; const top = c.y + (c.S.box ? c.S.hr : abs(a - (c.S.zc || 0)) < (c.S.cl || 0) * .4 ? c.S.hr : c.S.hb);
     if (P.y > top - .45) { if (abs(a) < hl && abs(b) < hw) { cg = max(cg, top); if (P.on) { P.x += c.vx * dt; P.z += c.vz * dt; } } continue; }
     const pa = hl + .35 - abs(a), pb = hw + .35 - abs(b); if (pa < pb) { const s = a < 0 ? -1 : 1; P.x += f * s * pa; P.z += q * s * pa; } else { const s = b < 0 ? -1 : 1; P.x += q * s * pb; P.z -= f * s * pb; } if (hypot(c.vx, c.vz) > 5 && P.stun <= 0) { Object.assign(P, { stun: .8, vx: c.vx * 1.1, vz: c.vz * 1.1, vy: 6, on: false }); SFX.slap(); G.shake = .3; }
   } P.stun -= dt;
@@ -261,23 +270,24 @@ function walk(dt) {
   const sp = hypot(P.vx, P.vz), pt = P.t; P.t += dt * (P.run ? 13.5 : P.sneak ? sp * 2.9 : sp * 2.35); if (P.on && sp > .5 && floor(P.t / PI) !== floor(pt / PI)) { if (!P.sneak) SFX.step(P.run); if (P.run) puff(P.x, P.y + .08, P.z, '#d9d4c8', .16); } if (P.whip > 0) { P.whip = max(0, P.whip - dt / .42); if (P.hitT > 0 && (P.hitT -= dt) <= 0) slapHit(); }
 }
 export function drawGator(dt) {
-  const c = P.car, r = gator.root; if (c) { const S = c.S, b = c.g.userData.body; if (r.parent !== b) b.add(r); r.position.set(0, (S.c ? S.rf[2] : S.b[2][3]) - 1.02, S.c ? (S.rf[0] + S.rf[1]) / 2 : S.L * .1); r.rotation.set(0, 0, 0); r.scale.setScalar(.82); animGator(gator, { drive: 1, v: 0, t: 0, look: -axis()[0] * .4, scared: G.heat > 0 }, dt); r.visible = true; }
-  else { if (r.parent !== scene) { scene.add(r); r.scale.setScalar(1); r.rotation.set(0, 0, 0); } r.visible = !P.hide; r.position.set(P.x, P.y, P.z); r.rotation.y = P.h; r.rotation.z = P.net ? sin(G.t * 20) * .05 : 0; const sp = hypot(P.vx, P.vz); animGator(gator, { v: sp, run: P.run && P.on, sneak: P.sneak && P.on, air: !P.on && !P.swim, swim: P.swim, whip: P.whip, glide: P.glide, t: P.t, scared: G.heat > 0 || P.net > 0, talk: cur && cur.w === 'me' && cur.n < cur.t.length }, dt); }
+  const c = P.car, r = gator.root; if (c) { const S = c.S, b = c.g.userData.body; if (r.parent !== b) b.add(r); r.position.set(0, S.bike ? .2 : S.boat ? -.02 : S.hr - 1.0, S.bike ? -.35 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc); r.rotation.set(0, 0, 0); r.scale.setScalar(.82); animGator(gator, { drive: 1, v: 0, t: 0, look: -axis()[0] * .4, scared: G.heat > 0 }, dt); r.visible = true; }
+  else { if (r.parent !== scene) { scene.add(r); r.scale.setScalar(1); r.rotation.set(0, 0, 0); } r.visible = !P.hide; r.position.set(P.x, P.y, P.z); r.rotation.y = P.h; r.rotation.z = P.net ? sin(G.t * 20) * .05 : 0; const sp = hypot(P.vx, P.vz); animGator(gator, { v: sp, run: P.run && P.on, sneak: P.sneak && P.on, air: !P.on && !P.swim, swim: P.swim, whip: P.whip, glide: P.glide, dance: P.dance > 0, t: P.t, scared: G.heat > 0 || P.net > 0, talk: cur && cur.w === 'me' && cur.n < cur.t.length }, dt); }
   gfx.umb.visible = P.glide && !c; if (P.glide) gfx.umb.position.set(P.x, P.y + 2.75, P.z); const g = c || P.in || P.on || P.swim ? -99 : groundH(P.x, P.z, P.y); gfx.blob.visible = g > -5; if (g > -5) { gfx.blob.position.set(P.x, g + .03, P.z); gfx.blob.scale.setScalar(clamp(.9 - (P.y - g) * .05, .3, .9)); }
 }
 /* ---------- things you can do ---------- */
 const LINES = ['"Yes, I too enjoy taxes."', '"Greetings, fellow mammal."', '"This is my normal human nose."', '"Boy, these knees, am I right?"', '"I also pay rent."', '"How about that local sports team?"', '"I am 100 percent not wet."'];
 function findAct() {
   let act = null, bd = 99; const o = (x, z, r, label, fn, y) => { const d = hypot(P.x - x, P.z - z); if (d < r && d < bd && (y === undefined || abs(P.y - y) < 2)) { bd = d; act = { label, fn }; } }, of = G.offer; if (P.net > 0) return null;
+  if (P.in === 'room') { roomActs(o); return act; }
   if (P.in) { o(mo.position.x, mo.position.z, 2.8, G.snacks.length ? 'Sell snacks to Mo' : of && of.lair ? 'Talk to Mo' : 'Chat with Mo', talkMo); o(LX + 10, 2.5, 3, 'Change outfit', () => openShop(false)); o(LX - 9, -7.6, 1.9, 'Climb out', () => openMap(true)); o(LX + 9.8, -4, 3, 'Nap', () => { const n = nightV > .4 || G.day > .76; G.day = n ? .34 : .86; SFX.clear(); toast(n ? 'Good morning, city' : 'Night shift'); }); return act; }
   if (P.car) {
     if (near(spots.paint.x, spots.paint.z, 9)) act = { label: 'Fresh coat of paint ($20)', fn: () => { if (G.coins < 20) { toast('Paint costs $20', 1); return; } G.coins -= 20; P.car.g.userData.setPaint(PK(['#ff5b4a', '#36b6a8', '#ffd04a', '#8a4bff', '#ff8fb4', '#1fb7ff', '#a4e22b', '#f7f3ea', '#22303a'])); SFX.spray(); burst(P.x, 1, P.z, 50, ['#ff5b4a', '#36b6a8', '#ffd04a', '#8a4bff'], .25, 6, 4, 2); if (!G.lockHeat) clearHeat('New paint, who dis?'); } };
-    if (of && !of.lair && near(of.x, of.z, 9)) act = { label: of.label, fn: () => startMission(of.i) }; return act;
+    if (of && !of.lair && near(of.x, of.z, 9)) act = { label: of.label, fn: () => startMission(of.i) }; return act || taxiAct();
   }
   if (P.hide) return { label: 'Climb out', fn: () => { P.hide = null; } };
   for (const m of spots.manholes) o(m.x, m.z, 1.8, 'Dive down the manhole', () => { if (G.lockHeat) { toast('No time! The truck!', 1); return; } SFX.splash(); toLair(); }, .2);
   for (const c of carts) if (c.cd < G.t && c.v && c.v.st !== 'angry') o(c.x, c.z, 2.7, `Swipe the ${FOOD[c.k][0]}` + (c.away ? ' now' : ' (he is watching)'), () => swipe(c), .2);
-  o(spots.costume.x, spots.costume.z, 2.8, 'Shop for disguises', () => openShop(true), .2); if (of && !of.lair) o(of.x, of.z, 3, of.label, () => startMission(of.i)); grid.near(P.x, P.z, 1.5, b => { if (b.hide) { const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; o(x, z, 2.5, 'Hide in the dumpster', () => { P.hide = b; Object.assign(P, { x, z, y: b.y1, vx: 0, vz: 0 }); SFX.clank(); }); } }); for (const a of G.acts || []) o(a.x, a.z, a.r || 2.4, a.label, a.fn);
+  for (const d of spots.doors) if (abs(d.x - P.x) < 3) o(d.x, d.z, 1.7, d.kind === 'home' ? `Sneak into ${d.name}'s place`.replace("s's", "s'") : `Go in: ${d.name}`, () => { if (G.lockHeat) { toast('No time!', 1); return; } enterRoom(d); }, d.y); if (!G.heat) funActs(o); if (of && !of.lair) o(of.x, of.z, 3, of.label, () => startMission(of.i)); grid.near(P.x, P.z, 1.5, b => { if (b.hide) { const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; o(x, z, 2.5, 'Hide in the dumpster', () => { P.hide = b; Object.assign(P, { x, z, y: b.y1, vx: 0, vz: 0 }); SFX.clank(); }); } }); for (const a of G.acts || []) o(a.x, a.z, a.r || 2.4, a.label, a.fn);
   if (!act && !G.heat) for (const p of crowd.list) if (!p.role && ['walk', 'phone'].includes(p.st) && !(p.chat > G.t)) o(p.x, p.z, 1.9, 'Act human', () => { p.chat = G.t + 30; p.st = 'photo'; p.tm = 1.6; toast(PK(LINES)); SFX.blip(.7); if (random() < FITS[G.fit].blend + .25) G.sus = max(0, G.sus - .5); else { G.sus = min(.95, G.sus + .25); emote(p.x, 2.3, p.z, '?'); } }); return act;
 }
 function talkMo() {
@@ -286,7 +296,7 @@ function talkMo() {
 }
 /* ---------- missions ---------- */
 function setOffer() { const m = MISSIONS[G.done]; if (!m || G.mission) return; const s = m.at === 'mo' ? null : spots[m.at], h = [...spots.manholes].sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))[0]; G.offer = { i: G.done, lair: !s, x: s ? s.x : h.x, z: s ? s.z : h.z, label: m.label || 'Start: ' + m.n }; }
-export function startMission(i) { if (G.mission) return; const m = MISSIONS[i]; Object.assign(G, { mission: m, mi: i, offer: null, acts: [], obj: null, cond: null }); G.api = { say, toast, banner, P, spots, G, LX, cars, crowd, SFX, X, mkCar, delCar, aim, near, addHeat, clearHeat, burst, kill: [], hypot }; banner(m.n, m.sub, 2600); SFX.clear(); G.gen = m.run(G.api); stepM(); }
+export function startMission(i) { if (G.mission) return; endTaxi(); const m = MISSIONS[i]; Object.assign(G, { mission: m, mi: i, offer: null, acts: [], obj: null, cond: null }); G.api = { say, toast, banner, P, spots, G, LX, cars, crowd, SFX, X, mkCar, delCar, aim, near, addHeat, clearHeat, burst, kill: [], hypot }; banner(m.n, m.sub, 2600); SFX.clear(); G.gen = m.run(G.api); stepM(); }
 function endM() { const k = G.api.kill; Object.assign(G, { mission: null, gen: null, cond: null, obj: null, acts: [], onSpot: null, lockHeat: false }); for (const f of k) f(); }
 export const failM = t => { if (!G.mission) return; endM(); G.followers.length = 0; if (t) { banner(t, 'No big deal. Try it again.'); SFX.bust(); } G.oc = 0; };
 function stepM() { if (!G.gen || (G.cond && !G.cond())) return; const g = G.gen, r = g.next(); if (G.gen !== g) return; if (!r.done) { G.cond = r.value; return; } const m = G.mission; endM(); G.coins += m.pay; if (G.mi === G.done) G.done++; banner('Nice!', `${m.n} done  +$${m.pay}`, 3600); SFX.win(); burst(P.x, P.y + 2.5, P.z, 60, ['#ff5b3a', '#ffc93d', '#6fae3c', '#fff', '#e8628a'], .13, 7, 6); G.oc = 0; save(); }
@@ -306,11 +316,12 @@ function updStuff(dt) {
   G.followers.forEach((f, i) => { const m = f.position; if (P.car && P.car.type === 'icecream') { const a = -1.7 + i * .55, b = i % 2 ? .4 : -.4; m.set(P.x + sin(P.h) * a + cos(P.h) * b, P.car.y + 2.55 + abs(sin(G.t * 6 + i)) * .12, P.z + cos(P.h) * a - sin(P.h) * b); f.rotation.y = P.h; return; } const b = P.car ? 3.2 + i * .9 : 1.5 + i * .85, tx = P.x - sin(P.h) * b, tz = P.z - cos(P.h) * b, d = hypot(tx - m.x, tz - m.z); if (d > .4) { m.x += (tx - m.x) * min(1, dt * 4); m.z += (tz - m.z) * min(1, dt * 4); f.rotation.y = atan2(tx - m.x, tz - m.z); } m.y = groundH(m.x, m.z, P.y + .5) + abs(sin(G.t * 11 + i)) * .22 * min(1, d); });
   const wr = G.t * .12; wheelG.children[0].rotation.z = -wr; wheelG.userData.c.forEach((m, i) => { const a = i / 14 * 6.283 + wr; m.position.set(sin(a) * 13, cos(a) * 13, 0); });
   if ((G.sg = (G.sg || 0) - dt) < 0) { G.sg = .4; const c = new THREE.Color(), hi = ['#ff2d1a', '#ffc21f', '#35f07a'], lo = ['#401210', '#40330e', '#0d3a1e']; spots.lights.forEach(([, , , ax, b, i, j], k) => { const p = phase(i, j), s = ax ? (p === 2 ? 2 : p === 3 ? 1 : 0) : (p === 0 ? 2 : p === 1 ? 1 : 0); gfx.sig.setColorAt(k, c.set((b === s ? hi : lo)[b])); }); gfx.sig.instanceColor.needsUpdate = true; }
-  water.material.normalMap.offset.set(G.t * .006, G.t * .0045); gfx.plunger.visible = !(G.gotPl || G.done > 3); gfx.plunger.rotation.y = G.t;
-  const T = G.obj && G.obj.x !== undefined ? G.obj : !P.in ? G.offer : null; marker.visible = !!T && !!P.in === T.x > 900; if (marker.visible) { const s = T.r ? T.r / 1.7 : 1, a = marker.userData.a; marker.position.set(T.x, max(0, groundH(T.x, T.z, 1)), T.z); marker.scale.set(s, 1, s); a.position.y = 3.4 + sin(G.t * 3) * .25; a.rotation.y = G.t * 2; a.scale.set(1 / s, 1.5, 1 / s); }
+  gfx.plunger.visible = !(G.gotPl || G.done > 3); gfx.plunger.rotation.y = G.t;
+  const T = G.obj && G.obj.x !== undefined ? G.obj : !P.in ? G.offer : null; marker.visible = !!T && (P.in === true) === T.x > 900 && P.in !== 'room'; if (marker.visible) { const s = T.r ? T.r / 1.7 : 1, a = marker.userData.a; marker.position.set(T.x, max(0, groundH(T.x, T.z, 1)), T.z); marker.scale.set(s, 1, s); a.position.y = 3.4 + sin(G.t * 3) * .25; a.rotation.y = G.t * 2; a.scale.set(1 / s, 1.5, 1 / s); }
 }
 /* ---------- per frame ---------- */
 export function update(dt) {
-  if (P.car) drive(dt); else walk(dt); if (!P.in) { updCars(dt); vendors(dt); } updPeds(dt); heatTick(dt); G.act = findAct(); if (!G.mission && !G.offer && (G.oc = (G.oc || 0) + dt) > 4) setOffer(); stepM(); updStuff(dt); let s = 0; if (!P.in) for (const c of cars) if (c.mode === 'cop' && G.heat) s = max(s, 1 - hypot(c.x - P.x, c.z - P.z) / 70); siren(s);
+  if (P.car) drive(dt); else if (G.golf) golfStep(dt); else walk(dt); if (!P.in) { updCars(dt); vendors(dt); } updPeds(dt); heatTick(dt); G.act = G.golf ? { label: 'Hold E to swing, let go to hit. Q to quit', fn() { } } : findAct(); { const c = !P.car && !P.in && !P.net && !P.hide && !G.golf && nearCar(3); G.car = c && c.mode !== 'cop' ? c.S.n : ''; } funTick(dt); if (P.in === 'room') roomTick(); if (P.dance > 0) P.dance -= dt; if (!G.mission && !G.offer && (G.oc = (G.oc || 0) + dt) > 4) setOffer(); stepM(); updStuff(dt); let s = 0; if (!P.in) for (const c of cars) if (c.mode === 'cop' && G.heat) s = max(s, 1 - hypot(c.x - P.x, c.z - P.z) / 70); siren(s);
 }
+export function boats() { for (const [x, z, h] of [[106.5, 306, 0], [85.5, 322, PI], [276, -96, 0], [276, 40, PI], [-276, 90, 0]]) { const c = mkCar('boat', x, z, h, 'loose'); c.keep = 1; c.y = WATER; } }
 export function ambient(dt) { updCars(dt); updPeds(dt); updStuff(dt); }

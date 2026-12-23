@@ -1,0 +1,1 @@
+{ "name": "slappy", "private": true, "type": "module", "scripts": { "bake": "node tools/bake.mjs" }, "devDependencies": { "meshoptimizer": "^0.22.0", "three": "0.180.0" } }
