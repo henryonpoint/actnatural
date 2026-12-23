@@ -11,13 +11,13 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:600 17px Lexend,Verdana,sans-serif;color:var(--ink);border:0;border-radius:14px;cursor:pointer;min-height:44px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .hide{display:none!important}
-.logo{white-space:nowrap;font:400 clamp(70px,min(12vw,24vh),180px)/.86 Shrikhand,Georgia,serif;color:var(--sun);transform:rotate(-6deg);text-shadow:0 .03em 0 #e2711d,0 .06em 0 #c23b2b,0 .09em 0 #7d1f3a,0 .13em .1em rgba(20,38,43,.45)}
+.logo{display:block;width:min(50vw,82vh);height:auto;filter:drop-shadow(0 10px 14px rgba(20,38,43,.35));pointer-events:none}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:max(24px,env(safe-area-inset-top)) max(5vw,24px)}
-#title p{font-size:clamp(17px,2vw,23px);font-weight:600;color:#fff;background:rgba(20,38,43,.8);border-radius:16px;padding:12px 18px;max-width:min(25em,42vw);margin:clamp(26px,5vh,54px) 0 22px}
+#title p{font-size:clamp(17px,2vw,23px);font-weight:600;color:#fff;background:rgba(20,38,43,.8);border-radius:16px;padding:12px 18px;max-width:min(25em,42vw);margin:clamp(10px,2vh,22px) 0 20px}
 #title .row{display:flex;gap:12px;flex-wrap:wrap}
 .big{background:var(--hot);color:#fff;font-size:23px;padding:14px 40px;border-radius:999px;box-shadow:0 6px 0 #a32a1c}.big:active{transform:translateY(4px);box-shadow:0 2px 0 #a32a1c}
 .alt{background:var(--paper);padding:12px 22px;border-radius:999px}
-@media(max-aspect-ratio:1/1){#title{justify-content:flex-start;padding-top:9vh}#title p{margin-top:36px;max-width:24em}}
+@media(max-aspect-ratio:1/1){#title{justify-content:flex-start;padding-top:9vh}#title p{margin-top:14px;max-width:24em}.logo{width:min(88vw,44vh)}}
 #load{position:fixed;inset:0;background:#0f6e72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;color:#fff;z-index:9;transition:opacity .5s}
 #bar{width:min(320px,70vw);height:14px;border-radius:9px;background:#0a4b50;overflow:hidden}#bar i{display:block;height:100%;width:6%;background:var(--sun);border-radius:9px;transition:width .2s}
 #hud{position:fixed;inset:0;pointer-events:none}
@@ -43,7 +43,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #mb{pointer-events:auto;background:rgba(20,38,43,.82);color:#fff;font-size:15px;padding:0 15px;border-radius:999px}
 body.tc #map{bottom:auto;top:100px;width:104px;height:104px;border-width:4px}body.tc #area{left:16px;bottom:172px}body.tc #spd{bottom:174px}body.tc #prompt{bottom:46%;pointer-events:auto}
 @media(max-width:640px){#dlg{padding:14px 18px 30px 118px}#dlg img{width:108px;height:128px}#dlg p{font-size:16px}#help{columns:1}#cov,#en{width:140px}#obj span{font-size:15px}.card h2{font-size:30px}.card{padding:16px}#fits{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}#bm button{font-size:11px;padding:2px 7px}#prompt{font-size:15px}}
-@media(max-height:460px){#ban{font-size:44px;top:40%}#ban small{font-size:16px;margin-top:6px}#obj{padding:7px 13px;max-width:300px}#obj span{font-size:14px}#obj b{font-size:13px}#cov,#en{width:130px}#top{gap:5px}#heat svg{width:20px;height:20px}#coins{font-size:18px}body.tc #map{top:84px;width:88px;height:88px}#title{padding-top:10px}#title p{margin:26px 0 12px;font-size:15px}.big{font-size:19px;padding:8px 30px}#dlg{min-height:112px;padding:12px 20px 26px 128px}#dlg img{width:112px;height:128px}#dlg p{font-size:16px}#toast div{font-size:15px;padding:5px 15px}}
+@media(max-height:460px){#ban{font-size:44px;top:40%}#ban small{font-size:16px;margin-top:6px}#obj{padding:7px 13px;max-width:300px}#obj span{font-size:14px}#obj b{font-size:13px}#cov,#en{width:130px}#top{gap:5px}#heat svg{width:20px;height:20px}#coins{font-size:18px}body.tc #map{top:84px;width:88px;height:88px}#title{padding-top:10px}#title p{margin:6px 0 10px;font-size:15px}.big{font-size:19px;padding:8px 30px}#dlg{min-height:112px;padding:12px 20px 26px 128px}#dlg img{width:112px;height:128px}#dlg p{font-size:16px}#toast div{font-size:15px;padding:5px 15px}}
 @media(prefers-reduced-motion:reduce){#toast div,#heat.cool svg.on{animation:none}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -61,8 +61,8 @@ body.tc #map{bottom:auto;top:100px;width:104px;height:104px;border-width:4px}bod
 <div id="pause" class="sheet hide"><div class="card"><div class="hd"><h2>Act Natural</h2><button class="x">Back to it</button></div>
 <h3>Things to do</h3><ul id="todo"></ul><h3>Controls</h3><ul id="help"><li><b>W A S D</b>Walk or drive</li><li><b>Mouse</b>Look around</li><li><b>Shift</b>Run on all fours</li><li><b>C</b>Sneak on or off</li><li><b>Space</b>Jump, handbrake</li><li><b>Q or click</b>Tail slap</li><li><b>E</b>Talk, swipe, use</li><li><b>F</b>Get in or out of a car</li><li><b>R</b>Eat a snack</li><li><b>B</b>Drop a banana peel</li><li><b>H</b>Horn</li><li><b>M</b>Map</li></ul>
 <div id="pb"><button id="snd">Sound: on</button><button id="gfx">Graphics: high</button><button id="unstick">Unstick me</button><button id="wipe">Start over</button></div></div></div>
-<div id="title" class="hide"><div class="logo">Act<br>Natural</div><p>The city says sewer gators are a myth. Willie would like to keep it that way.</p><div class="row"><button class="big" id="go">Play</button><button class="alt" id="how">Controls</button></div></div>
-<div id="load"><div class="logo" style="font-size:clamp(64px,13vw,140px);text-align:center">Act<br>Natural</div><div id="bar"><i></i></div><div id="lt">Pouring the sidewalks</div></div>
+<div id="title" class="hide"><img class="logo" src="./logo.svg" alt="Act Natural"><p>The city says sewer gators are a myth. Willie would like to keep it that way.</p><div class="row"><button class="big" id="go">Play</button><button class="alt" id="how">Controls</button></div></div>
+<div id="load"><img class="logo" src="./logo.svg" alt="Act Natural"><div id="bar"><i></i></div><div id="lt">Pouring the sidewalks</div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script type="module" src="./js/main.js"></script>
 </body></html>
