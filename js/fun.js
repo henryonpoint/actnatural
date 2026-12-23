@@ -5,6 +5,8 @@ import { FITS } from './models.js';
 import { S as SFX } from './audio.js';
 import { G, P, K, $, scene, cam, yaw, crowd, toast, banner, save, clamp, wrap, PK, rr, burst, openSheet, closeSheets, gfx } from './main.js';
 import { FURN } from './rooms.js';
+import { STORIES } from './missions.js';
+import { PETS } from './pets.js';
 
 const { sin, cos, abs, min, max, hypot, PI, floor, random, atan2 } = Math;
 export const FOOD = { hotdog: ['hot dog', 9], icecream: ['ice cream', 10], pretzel: ['pretzel', 8], donut: ['donut', 11], noodles: ['noodle box', 14], sandwich: ['sandwich', 12], pie: ['slice of pie', 10], cookie: ['cookie jar', 15], candy: ['candy bar', 7], gadget: ['shiny gadget', 22], fancy: ['fancy cheese', 34], ruby: ['Big Ruby', 90] };
@@ -87,6 +89,7 @@ export function funActs(o) {
 export function funTick(dt) { if (G.dig && !xm) mark(); if (G.taxi) taxiStep(dt); if (gfx.blades) gfx.blades.rotation.z = G.t * 1.6; }
 /* ---------- to-do list ---------- */
 export function todo() {
-  const V = G.visited || {}, T = [['Finish the story', `${G.done}/7`, G.done >= 7], ['Walk into 7 kinds of building', `${['cafe', 'shop', 'home', 'office', 'arcade', 'museum', 'ware'].filter(k => V[k]).length}/7`, 0, 7], ['Catch every fish', `${Object.keys(G.fish || {}).length}/${FISH.length}`, 0, FISH.length], ['Find the rubber ducks', `${G.ducks.length}/${spots.ducks.length}`, 0, spots.ducks.length], ['Sink all three golf holes', `${Object.keys(G.holes || {}).length}/3`, 0, 3], ['Dig up treasure', `${min(3, G.dug || 0)}/3`, 0, 3], ['Drive 5 taxi fares', `${min(5, G.fares || 0)}/5`, 0, 5], ['Buy the apartment', G.home?.own ? 'Yes' : '$250', G.home?.own], ['Collect every disguise', `${G.owned.filter(o => FITS[o]).length}/7`, 0, 7], ['Score 500 in Croc Hop', String(G.best || 0), (G.best || 0) >= 500]];
+  const V = G.visited || {}, T = [['Adopt every pet', `${(G.pets || []).length}/${Object.keys(PETS).length}`, 0, 10], ['Play fetch 10 times', `${min(10, G.fetched || 0)}/10`, 0, 10], ['Walk into 7 kinds of building', `${['cafe', 'shop', 'home', 'office', 'arcade', 'museum', 'ware'].filter(k => V[k]).length}/7`, 0, 7], ['Catch every fish', `${Object.keys(G.fish || {}).length}/${FISH.length}`, 0, FISH.length], ['Find the rubber ducks', `${G.ducks.length}/${spots.ducks.length}`, 0, spots.ducks.length], ['Sink all three golf holes', `${Object.keys(G.holes || {}).length}/3`, 0, 3], ['Dig up treasure', `${min(3, G.dug || 0)}/3`, 0, 3], ['Drive 5 taxi fares', `${min(5, G.fares || 0)}/5`, 0, 5], ['Buy the apartment', G.home?.own ? 'Yes' : '$250', G.home?.own], ['Collect every disguise', `${G.owned.filter(o => FITS[o]).length}/7`, 0, 7], ['Score 500 in Croc Hop', String(G.best || 0), (G.best || 0) >= 500]];
+  $('#stories').innerHTML = STORIES.map(L => { const n = L.id === 'main' ? G.done : G.prog[L.id] || 0, k = L.m.length, lock = G.done < (L.need || 0); return `<li class="${n >= k ? 'ok' : ''}"><b>${L.n}</b><i><u style="width:${n / k * 100}%"></u></i>${n >= k ? 'Finished!' : lock ? `Opens after ${L.need} main missions` : `Next: ${L.m[n].n} (${n}/${k})`}</li>`; }).join('');
   $('#todo').innerHTML = T.map(([n, s, d, m]) => `<li class="${d || (m && +s.split('/')[0] >= m) ? 'ok' : ''}"><b>${s}</b>${n}</li>`).join('');
 }

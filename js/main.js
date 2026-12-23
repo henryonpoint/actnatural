@@ -1,12 +1,14 @@
 // Act Natural: rendering, input, world setup and UI. Gameplay lives in play.js, story in missions.js.
 import * as THREE from 'three';
 import { X, WATER, MAP, DNAME, addBox, baseH, groundH, grid, Geo, buildCity, makeMats, mats, spots } from './city.js';
-import { makeGator, animGator, FITS, Crowd, PROPS, makeCart, foodGeo, duckGeo, critterGeo, warmCars, makeMo, initMats, M } from './models.js';
+import { makeGator, animGator, FITS, PROPS, makeCart, foodGeo, duckGeo, critterGeo, warmCars, makeMo, initMats, M } from './models.js';
 import { initAudio, S as SFX, snd, mute, engine, siren } from './audio.js';
 import { Ink, toon } from './toon.js';
-import { MISSIONS } from './missions.js';
+import { Crowd, CAST } from './people.js';
+import { STORIES } from './missions.js';
 import * as play from './play.js';
 import * as fun from './fun.js';
+import * as pets from './pets.js';
 
 export const $ = s => document.querySelector(s);
 const { sin, cos, abs, min, max, hypot, exp, PI, random, floor, atan2 } = Math;
@@ -14,10 +16,10 @@ export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => { a = (
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 /* ---------- state ---------- */
-export const G = { state: 'load', t: 0, day: .36, coins: 0, snacks: [], cap: 6, owned: ['hoodie'], fit: 'hoodie', ducks: [], done: 0, peels: 2, sus: 0, heat: 0, unseen: 0, last: { x: 0, z: 0 }, obj: null, hi: true, shake: 0, followers: [], cages: [] };
+export const G = { state: 'load', t: 0, day: .36, coins: 0, snacks: [], cap: 6, owned: ['hoodie'], fit: 'hoodie', ducks: [], done: 0, peels: 2, sus: 0, heat: 0, unseen: 0, last: { x: 0, z: 0 }, obj: null, prog: {}, offers: [], pets: [], pet: -1, hats: [], hi: true, shake: 0, followers: [], cages: [] };
 export const P = G.P = { x: -64, y: .2, z: 88, vx: 0, vz: 0, vy: 0, h: 0, t: 0, energy: 1, whip: 0, on: true, car: null, air: 0, stun: 0, net: 0 };
 const KEY = 'slappy-save-1';
-export const save = G.save = () => { if (G.wiped) return; try { localStorage.setItem(KEY, JSON.stringify({ coins: G.coins, snacks: G.snacks, owned: G.owned, fit: G.fit, ducks: G.ducks, done: G.done, peels: G.peels, cap: G.cap, home: G.home, fish: G.fish, holes: G.holes, dug: G.dug, fares: G.fares, best: G.best, visited: G.visited, dig: G.dig, drove: G.drove })); } catch { } };
+export const save = G.save = () => { if (G.wiped) return; try { localStorage.setItem(KEY, JSON.stringify({ coins: G.coins, snacks: G.snacks, owned: G.owned, fit: G.fit, ducks: G.ducks, done: G.done, peels: G.peels, cap: G.cap, home: G.home, fish: G.fish, holes: G.holes, dug: G.dug, fares: G.fares, best: G.best, visited: G.visited, dig: G.dig, drove: G.drove, prog: G.prog, told: G.told, pets: G.pets, pet: G.pet, hats: G.hats, barked: G.barked, fetched: G.fetched })); } catch { } };
 const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) Object.assign(G, s); } catch { } };
 
 /* ---------- renderer ---------- */
@@ -72,6 +74,7 @@ async function boot() {
   await Promise.race([Promise.all([document.fonts.load('60px Shrikhand'), document.fonts.load('600 40px Lexend')]).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
   await step1(15, 'Painting storefronts'); makeMats(); initMats();
   await step1(40, 'Stacking skyscrapers'); city = buildCity(scene);
+  { const d = spots.doors.find(d => d.name === 'Tale Waggers Books' && d.z > 100) || spots.doors.find(d => d.kind === 'shop'); d.kind = 'pets'; d.name = 'Paws & Claws'; spots.petshop = { x: d.x, z: d.z + d.nz * 1.5 }; const g = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 1.25), new THREE.MeshBasicMaterial({ map: petSign() })); g.position.set(d.x - d.nx * .75, 4.97, d.z - d.nz * .72); g.rotation.y = atan2(d.nx, d.nz); city.add ? city.add(g) : scene.add(g); }
   await step1(65, 'Filling the harbor'); buildWater(); buildSkyline();
   await step1(72, 'Inflating the cars'); warmCars(); await step1(82, 'Waking up the city'); buildProps(); buildCarts(); buildLair(); buildMisc();
   crowd = G.crowd = new Crowd(scene, 110); gator = G.gator = makeGator(); gator.wear(G.fit); scene.add(gator.root);
@@ -79,6 +82,7 @@ async function boot() {
   await step1(100, 'Ready'); setSky(0, 0); G.state = 'title'; for (let i = 0; i < 40; i++) play.spawnPed(true); for (let i = 0; i < 24; i++) play.spawnTraffic(true); play.boats();
   $('#title').classList.remove('hide'); requestAnimationFrame(loop); const l = $('#load'); setTimeout(() => { l.style.opacity = 0; setTimeout(() => l.remove(), 500); }, 150);
 }
+function petSign() { const c = document.createElement('canvas'); c.width = 1024; c.height = 204; const g = c.getContext('2d'); g.fillStyle = '#ff7ab0'; g.fillRect(0, 0, 1024, 204); g.strokeStyle = '#fff'; g.lineWidth = 12; g.strokeRect(16, 16, 992, 172); g.fillStyle = '#fff'; g.font = '98px Shrikhand, Georgia'; g.textAlign = 'center'; g.fillText('Paws & Claws', 512, 136); for (const x of [86, 938]) { for (const [a, b, r] of [[0, 14, 25], [-31, -14, 12], [-11, -30, 13], [12, -30, 13], [32, -13, 12]]) { g.beginPath(); g.arc(x + a, 104 + b, r, 0, 7); g.fill(); } } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 function buildWater() {
   const wm = toon({ color: '#1fb0d0' }, s => { s.uniforms.wt = skyU.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wp;uniform float wt;
 vec2 wh(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
@@ -142,8 +146,9 @@ function shoot() {
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, .9, .5, 40), W = 360, H = 400;  const k = new THREE.DirectionalLight('#fff2dc', 3), b = new THREE.DirectionalLight('#8fd8ff', .7); k.position.set(2, 3, 4); b.position.set(-3, 2, -3); s.add(k, b, new THREE.HemisphereLight('#fff', '#d8c0a8', 2));
   const snap = () => { ink.render(s, c, 1); const q = document.createElement('canvas'); q.width = W; q.height = H; q.getContext('2d').drawImage(R.domElement, 0, 0); return q.toDataURL(); }; s.background = null; const begin = () => { R.setPixelRatio(1); R.setSize(W, H, false); R.toneMappingExposure = 1; R.setClearColor('#000', 0); }, end = () => { R.setClearColor('#000', 1); resize(); };
   const g = makeGator(); portraits.make = f => { if (portraits[f]) return; begin(); s.add(g.root); g.root.rotation.y = -.45; g.wear(f); for (let i = 0; i < 30; i++) animGator(g, { v: 0, t: 0 }, .03); g.bl = 2; g.root.updateMatrixWorld(true); c.position.set(0, 1.35, 5.9); c.lookAt(0, 1.12, 0); portraits[f] = snap(); c.position.set(0, 1.95, 3.5); c.lookAt(0, 1.8, .15); portraits['h_' + f] = snap(); s.remove(g.root); end(); }; begin(); portraits.make(G.fit); begin();
+  portraits.pet = (k2, h) => { const id = 'pet_' + k2 + h; if (portraits[id]) return portraits[id]; const p = new pets.Pet(k2).into(s).hat(h), K2 = p.K; p.id = 1; p.h = -.55; p.wantSit = K2.sh || K2.duck ? 0 : 1; for (let i = 0; i < 40; i++) { p.id = 1; p.pose(.05, 0); } begin(); p.root.updateMatrixWorld(true); const y = K2.y * 1.15; c.position.set(0, y + .6, 2.15); c.lookAt(0, y + .15, 0); portraits[id] = snap(); p.drop(); end(); return portraits[id]; };
   const m = makeMo(); s.add(m); m.rotation.y = -.35; c.position.set(0, 1.15, 3.6); c.lookAt(0, .85, 0); portraits.mo = snap(); s.remove(m);
-  const cw = new Crowd(s, 4); for (const [k2, o] of [['brock', { role: 'agent', skin: '#f3c7a2' }], ['chef', { role: 'vendor', apron: '#e8593f', hs: 2, skin: '#d99f73', hair: '#1c1c22', shirt: '#ffffff' }], ['zip', { role: 'x', hs: 3, hair: '#8a5bd6', shirt: '#a4e22b', skin: '#a86c48', s: 1 }]]) { cw.add({ ...o, y: 0, h: -.35, v: 0, st: 'post' }); cw.draw(0, { x: 0, z: 0 }); c.position.set(0, 1.62, 3.3); c.lookAt(0, 1.45, 0); portraits['npc_' + k2] = snap(); cw.list.length = 0; } cw.draw(0, { x: 0, z: 0 });
+  const cw = new Crowd(s, 4); for (const k2 in CAST) { const q = CAST[k2]; cw.add({ role: 'npc', ...q, y: 0, h: -.35, v: 0, st: 'post', bl: 9 }); cw.draw(0, { x: 0, z: 0 }); const y = (q.s || 1) * 1.04; const hh = /toque|tophat/.test(q.wr) ? .13 : 0; c.position.set(0, 1.52 * y + hh, (1.72 + hh * 2.4) * (y < .9 ? .9 : 1)); c.lookAt(0, 1.43 * y + hh, 0); portraits['npc_' + k2] = snap(); cw.list.length = 0; } cw.draw(0, { x: 0, z: 0 });
   end();
 }
 
@@ -152,10 +157,10 @@ export const K = G.K = {}, J = { x: 0, y: 0 }; let camYaw = 0, camPitch = .22, c
 const clearK = () => { for (const k in K) K[k] = 0; };
 export function press(k) {
   if (G.state === 'mini') { fun.miniKey(k); return; }
-  if (G.state === 'dialog') { if (['KeyE', 'Space', 'Enter'].includes(k)) nextLine(); return; }
+  if (G.state === 'dialog') { const n = /^(?:Digit|Numpad)([1-4])$/.exec(k); if (n && cur && cur.o) { choose(+n[1] - 1); return; } if (['KeyE', 'Space', 'Enter'].includes(k)) nextLine(); return; }
   if (k === 'Escape' || k === 'KeyP') { G.state === 'play' ? openSheet('pause') : closeSheets(); return; } if (k === 'KeyM') { G.state === 'play' ? openMap() : closeSheets(); return; } if (G.state !== 'play') return; play.key(k);
 }
-addEventListener('keydown', e => { if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code) && ['play', 'mini'].includes(G.state)) e.preventDefault(); if (e.repeat) return; if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code) && G.state !== 'play') return; K[e.code] = 1; press(e.code); }); addEventListener('keyup', e => { K[e.code] = 0; }); addEventListener('blur', clearK);
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') e.target.blur(); return; } if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code) && ['play', 'mini'].includes(G.state)) e.preventDefault(); if (e.repeat) return; if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code) && G.state !== 'play') return; K[e.code] = 1; press(e.code); }); addEventListener('keyup', e => { if (e.target.tagName === 'INPUT') return; K[e.code] = 0; }); addEventListener('blur', clearK);
 let drag = null; const cvs = $('#c'), look = (dx, dy) => { camYaw -= dx * .0034; camPitch = clamp(camPitch + dy * .0026, -.35, 1.15); camT = G.t + 1.6; };
 cvs.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } if (G.state !== 'play') return; document.activeElement?.blur?.();
@@ -181,12 +186,15 @@ export const toast = (t, r) => { const d = document.createElement('div'); d.text
 let bt; export const burst = (...a) => play.burst(...a);
 export const banner = (t, s = '', d = 3200) => { el.ban.textContent = t; const m = document.createElement('small'); m.textContent = s; el.ban.append(m); el.ban.classList.remove('hide'); clearTimeout(bt); bt = setTimeout(() => el.ban.classList.add('hide'), d); };
 let lines = []; export let cur = null; export const say = (...l) => { lines.push(...l); if (G.state === 'play') { G.state = 'dialog'; document.exitPointerLock?.(); nextLine(); } };
-const WHO = { mo: 'Mo', me: 'Willie', brock: 'Captain Brock', chef: 'Chef Noodle', zip: 'Zip' }, dq = s => el.dlg.querySelector(s);
-export function nextLine() { if (cur && cur.n < cur.t.length) { cur.n = cur.t.length; dq('p').textContent = cur.t; return; } const l = lines.shift(); if (!l) { cur = null; el.dlg.classList.add('hide'); G.state = 'play'; clearK(); return; } const [w, t] = l; cur = { w, t, n: 0 }; el.dlg.classList.remove('hide'); if (w === 'me') portraits.make(G.fit); dq('img').src = portraits[w === 'me' ? 'h_' + G.fit : w === 'mo' ? 'mo' : 'npc_' + w]; dq('b').textContent = WHO[w]; dq('p').textContent = ''; }
-function typeLine(dt) { if (!cur || cur.n >= cur.t.length) return; cur.n = min(cur.t.length, cur.n + dt * 55); dq('p').textContent = cur.t.slice(0, floor(cur.n)); if (floor(G.t * 14) !== floor((G.t - dt) * 14)) SFX.blip(cur.w === 'mo' ? 1.7 : cur.w === 'me' ? .6 : 1); }
+const WHO = { mo: 'Mo', me: 'Willie', brock: 'Captain Brock', chef: 'Chef Noodle', zip: 'Zip', dot: 'Dot', fluff: 'Baron Fluff', patty: 'Patty', mayor: 'Mayor Okafor', pickle: 'Mrs. Pickle', guest: 'Fancy Guest' }, dq = s => el.dlg.querySelector(s);
+const showOpts = () => { const b = dq('.op'); if (!cur || !cur.o || b.children.length) return; cur.o.forEach((t, i) => { const q = document.createElement('button'), n = document.createElement('kbd'); n.textContent = i + 1; q.append(n, t); q.onpointerdown = e => { e.stopPropagation(); choose(i); }; b.append(q); }); };
+function choose(i) { if (!cur || !cur.o || i >= cur.o.length) return; const f = cur.f; cur.n = cur.t.length; cur = null; SFX.ui(); const l = f && f(i); if (Array.isArray(l)) lines.unshift(...l); nextLine(); }
+export function nextLine() { if (cur && cur.n < cur.t.length) { cur.n = cur.t.length; dq('p').textContent = cur.t; showOpts(); return; } if (cur && cur.o) { showOpts(); return; } dq('.op').textContent = ''; const l = lines.shift(); if (!l) { cur = null; el.dlg.classList.add('hide'); G.state = 'play'; clearK(); return; } const [w, t, o, f] = l; cur = { w, t, n: 0, o, f }; dq('em').textContent = o ? 'Pick one' : 'Click or press E'; el.dlg.classList.remove('hide'); if (w === 'me') portraits.make(G.fit); dq('img').src = portraits[w === 'me' ? 'h_' + G.fit : w === 'mo' ? 'mo' : 'npc_' + w]; dq('b').textContent = WHO[w]; dq('p').textContent = ''; }
+function typeLine(dt) { if (cur && cur.o && cur.n >= cur.t.length) showOpts(); if (!cur || cur.n >= cur.t.length) return; cur.n = min(cur.t.length, cur.n + dt * 55); dq('p').textContent = cur.t.slice(0, floor(cur.n)); if (floor(G.t * 14) !== floor((G.t - dt) * 14)) SFX.blip(cur.w === 'mo' ? 1.7 : cur.w === 'me' ? .6 : 1); }
 el.dlg.addEventListener('pointerdown', nextLine);
 export function openSheet(id) { document.exitPointerLock?.(); G.state = 'menu'; $('#' + id).classList.remove('hide'); SFX.ui(); if (id === 'pause') fun.todo(); }
 export function closeSheets() { if (G.state !== 'menu') return; for (const s of ['pause', 'shop', 'bigmap']) $('#' + s).classList.add('hide'); G.state = G.back || 'play'; G.back = null; clearK(); save(); } document.querySelectorAll('.sheet:not(#mini) .x').forEach(b => { b.onclick = closeSheets; });
+$('#petb').onclick = () => { if (G.back === 'title') return; closeSheets(); pets.openPets(); };
 $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
 $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
 $('#unstick').onclick = () => { if (G.back !== 'title') { if (P.in === 'room') { G.play.warp(1300, 3); closeSheets(); return; } if (P.car) play.exitCar(true); play.warp(P.in ? LX : -64, P.in ? 0 : 91); } closeSheets(); };
@@ -208,14 +216,14 @@ function bigMapArt() {
 }
 export function openMap(travel) {
   const g = $('#bm canvas').getContext('2d'), q = mq; g.drawImage(art, 0, 0); g.textAlign = 'center'; g.font = '600 25px Lexend, sans-serif'; g.fillStyle = 'rgba(20,38,43,.8)'; for (const [t, x, z] of [['Brickside', -192, -64], ['Noodle Row', -30, -225], ['Downtown', 30, -60], ['The Docks', 224, -160], ['Puddle Park', -64, 34], ['The Boardwalk', -150, 226]]) g.fillText(t, q(x), q(z));
-  const dot = (x, z, k, r = 12) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(q(x), q(z), r + 4, 0, 7); g.fill(); g.fillStyle = k; g.beginPath(); g.arc(q(x), q(z), r, 0, 7); g.fill(); }; for (const [k, t] of [['costume', 'Costumes'], ['noodle', 'Noodle King'], ['paint', 'Paint shop'], ['home', 'Apartment']]) { dot(spots[k].x, spots[k].z, '#0f6e72', 9); g.fillStyle = '#0b4a4d'; g.font = '600 19px Lexend, sans-serif'; g.fillText(t, q(spots[k].x), q(spots[k].z) - 20); } dot(-160, 160, '#58b84a', 9); g.fillText('Mini golf', q(-160), q(160) - 20); if (G.dig) dot(G.dig.x, G.dig.z, '#d9432f'); if (G.obj && G.obj.x < 900) dot(G.obj.x, G.obj.z, '#ffb020'); if (!P.in) dot(P.x, P.z, '#6fae3c', 14);
+  const dot = (x, z, k, r = 12) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(q(x), q(z), r + 4, 0, 7); g.fill(); g.fillStyle = k; g.beginPath(); g.arc(q(x), q(z), r, 0, 7); g.fill(); }; for (const [k, t] of [['petshop', 'Pets'], ['costume', 'Costumes'], ['noodle', 'Noodle King'], ['paint', 'Paint shop'], ['home', 'Apartment']]) { dot(spots[k].x, spots[k].z, '#0f6e72', 9); g.fillStyle = '#0b4a4d'; g.font = '600 19px Lexend, sans-serif'; g.fillText(t, q(spots[k].x), q(spots[k].z) - 20); } dot(-160, 160, '#58b84a', 9); g.fillText('Mini golf', q(-160), q(160) - 20); for (const q of G.offers) { dot(q.x, q.z, '#8a4bff', 11); g.fillStyle = '#3d1a8a'; g.fillText(q.m.n, mq(q.x), mq(q.z) + 34); } if (G.dig) dot(G.dig.x, G.dig.z, '#d9432f'); if (G.obj && G.obj.x < 900) dot(G.obj.x, G.obj.z, '#ffb020'); if (!P.in) dot(P.x, P.z, '#6fae3c', 14);
   $('#bmt').textContent = travel ? 'Pop up where?' : 'City map'; document.querySelectorAll('#bm button').forEach(b => b.remove()); if (travel) for (const m of spots.manholes) { const b = document.createElement('button'); b.textContent = m.n; b.style.left = (m.x + 290) / 5.8 + '%'; b.style.top = mq(m.z) / 10.8 + '%'; b.onclick = () => { closeSheets(); play.popUp(m); }; $('#bm').append(b); } openSheet('bigmap');
 }
 const mm = $('#map').getContext('2d'); let areaT = 0, areaK = '';
 function minimap() {
   const g = mm, S = 356, k = P.car ? 1.05 : 1.6; g.save(); g.fillStyle = P.in ? '#26403f' : '#58b7d6'; g.fillRect(0, 0, S, S); if (P.in) { g.fillStyle = '#fff'; g.font = '600 38px Lexend, sans-serif'; g.textAlign = 'center'; g.font = '600 30px Lexend, sans-serif'; const w = (P.in === true ? 'The lair' : G.room.name).split(' '), L = ['']; for (const q of w) (L[L.length - 1] + q).length > 11 ? L.push(q) : L[L.length - 1] += (L[L.length - 1] ? ' ' : '') + q; L.forEach((q, i) => g.fillText(q, S / 2, S / 2 + 12 + (i - (L.length - 1) / 2) * 38)); g.restore(); return; }
   g.translate(S / 2, S / 2); g.rotate(camYaw - PI); g.scale(k, k); g.drawImage(art, -mq(P.x), -mq(P.z)); const D = (x, z, c, r, edge) => { let dx = (x - P.x) * MS, dz = (z - P.z) * MS; const d = hypot(dx, dz), m = (S / 2 - 18) / k; if (d > m) { if (!edge) return; dx *= m / d; dz *= m / d; } g.fillStyle = '#fff'; g.beginPath(); g.arc(dx, dz, (r + 3) / k, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(dx, dz, r / k, 0, 7); g.fill(); };
-  for (const m of spots.manholes) D(m.x, m.z, '#59646c', 7); for (const c of carts) if (c.cd < G.t) D(c.x, c.z, '#e8628a', 6); for (const q of ['costume', 'noodle', 'paint']) D(spots[q].x, spots[q].z, '#0f6e72', 8); for (const c of cars) if (c.mode === 'cop') D(c.x, c.z, '#ff3b1f', 9); for (const p of crowd.list) if (p.role === 'agent') D(p.x, p.z, '#ff3b1f', 6); if (G.dig) D(G.dig.x, G.dig.z, '#d9432f', 11, 1); if (spots.home) D(spots.home.x, spots.home.z, '#ff6b4a', 8); for (const h of spots.golf) D(h.tx, h.tz, '#58b84a', 6); if (G.offer) D(G.offer.x, G.offer.z, '#8a4bff', 11, 1); if (G.obj && G.obj.x !== undefined) D(G.obj.x, G.obj.z, '#ffb020', 12, 1); g.restore();
+  for (const m of spots.manholes) D(m.x, m.z, '#59646c', 7); for (const c of carts) if (c.cd < G.t) D(c.x, c.z, '#e8628a', 6); for (const q of ['costume', 'noodle', 'paint', 'petshop']) D(spots[q].x, spots[q].z, '#0f6e72', 8); for (const c of cars) if (c.mode === 'cop') D(c.x, c.z, '#ff3b1f', 9); for (const p of crowd.list) if (p.role === 'agent') D(p.x, p.z, '#ff3b1f', 6); if (G.dig) D(G.dig.x, G.dig.z, '#d9432f', 11, 1); if (spots.home) D(spots.home.x, spots.home.z, '#ff6b4a', 8); for (const h of spots.golf) D(h.tx, h.tz, '#58b84a', 6); for (const q of G.offers) D(q.x, q.z, '#8a4bff', 11, 1); if (G.obj && G.obj.x !== undefined) D(G.obj.x, G.obj.z, '#ffb020', 12, 1); g.restore();
   g.save(); g.translate(S / 2, S / 2); g.rotate(camYaw - (P.car ? P.car.h : P.h)); g.fillStyle = '#fff'; g.strokeStyle = '#14262b'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 
@@ -235,8 +243,8 @@ function camera(dt) {
 /* ---------- hud ---------- */
 const ho = {}, put = (e, k, v) => { if (ho[k] !== v) { ho[k] = v; e.textContent = v; } }, show = (e, k, v) => { if (ho[k] !== v) { ho[k] = v; e.classList.toggle('hide', !v); } };
 function hud(dt) {
-  const act = G.act, o = G.obj, of = G.offer, lim = 6 + G.heat * 1.6; put(el.coins, 'c', '$' + G.coins); put(el.bag, 'b', `Snacks ${G.snacks.length}/${G.cap}`); show(el.obj, 'o', !!(o || of));
-  if (o || of) { put(el.obj.firstElementChild, 'ot', o ? (o.title || G.mission?.n || '') : 'Next up'); let t = o ? (typeof o.t === 'function' ? o.t() : o.t) : of.lair ? 'See Mo in the lair. Any manhole will do.' : MISSIONS[of.i].hint; const T = o || of; if (T.x < 900 && !P.in && (o || !of.lair)) t += `  ${Math.round(hypot(T.x - P.x, T.z - P.z))} m`; put(el.obj.lastElementChild, 'os', t); }
+  const act = G.act, o = G.obj, of = G.offer || G.offers[0], lim = 6 + G.heat * 1.6; put(el.coins, 'c', '$' + G.coins); put(el.bag, 'b', `Snacks ${G.snacks.length}/${G.cap}`); show(el.obj, 'o', !!(o || of));
+  if (o || of) { put(el.obj.firstElementChild, 'ot', o ? (o.title || G.mission?.n || '') : 'Next up'); let t = o ? (typeof o.t === 'function' ? o.t() : o.t) : of.lair ? 'See Mo in the lair. Any manhole will do.' : of.hint; const T = o || of; if (T.x < 900 && !P.in && (o || !of.lair)) t += `  ${Math.round(hypot(T.x - P.x, T.z - P.z))} m`; put(el.obj.lastElementChild, 'os', t); }
   if (ho.h !== G.heat) { ho.h = G.heat; [...el.heat.children].forEach((s, i) => s.classList.toggle('on', i < G.heat)); } el.heat.classList.toggle('cool', G.heat > 0 && !G.seen);
   el.cov.style.width = (G.heat ? max(0, 100 - G.unseen / lim * 100) : G.sus * 100) + '%'; el.cov.style.background = G.heat ? (G.seen ? '#ff5b3a' : '#7fd8ff') : G.sus > .66 ? '#ff5b3a' : G.sus > .33 ? '#ff9f2e' : '#ffc93d'; put(el.covt, 'ct', G.heat ? (G.seen ? 'They see you!' : 'Stay hidden') : 'Suspicion'); put(el.covp, 'cp', G.heat || G.sus < .02 ? '' : G.sus > .66 ? 'Act natural!' : G.sus > .33 ? 'Hmm...' : 'Fine'); el.en.style.width = P.energy * 100 + '%';
   show(el.prompt, 'p', !!(act || G.car) && G.state === 'play'); const pl = (act ? act.label : '') + '|' + (G.car || ''); if (ho.pl !== pl) { ho.pl = pl; el.prompt.textContent = ''; for (const [k, t, c] of [['E', act && act.label, 'KeyE'], ['F', G.car && 'Drive: ' + G.car, 'KeyF']]) if (t) { const d = document.createElement('div'), b = document.createElement('kbd'); b.textContent = k; d.append(b, t); d.onpointerdown = () => press(c); el.prompt.append(d); } } show(el.spd, 's', !!P.car); if (P.car) { const v = Math.round(hypot(P.vx, P.vz) * 2.24); if (ho.v !== v) { ho.v = v; el.spd.innerHTML = v + '<small>mph</small>'; } }
@@ -253,7 +261,7 @@ export function sim(dt) {
 G.sim = sim;
 export function draw(dt) {
   lair.visible = P.in === true; city.visible = !P.in; sky.visible = !P.in; for (const f of gfx.fars) f.visible = !P.in; scene.background = P.in ? dark : null; water.visible = !P.in; mo.userData.b.position.y = abs(sin(G.t * 2.4)) * .03; mo.userData.head.rotation.y = P.in ? clamp(wrap(atan2(P.x - mo.position.x, P.z - mo.position.z) - mo.rotation.y), -.9, .9) : 0; mo.userData.head.rotation.x = cur && cur.w === 'mo' ? sin(G.t * 14) * .06 : 0;
-  play.drawGator(dt); camera(dt); crowd.draw(dt, cam.position); drawProps(dt);
+  play.drawGator(dt); camera(dt); crowd.draw(dt, cam.position, sin(camYaw), cos(camYaw)); drawProps(dt);
   if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const rx = P.in === true ? LX : 1300; sun.position.set(rx + 60, 170, 110); sun.target.position.set(rx, 0, 0); sun.color.set('#ffe6c0'); sun.intensity = 2.2; hemi.intensity = 2; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); }
   else { const k = G.state === 'title' ? 0 : 28; setSky(cam.position.x + sin(camYaw) * k, cam.position.z + cos(camYaw) * k); }
   sky.position.copy(cam.position); if (G.state !== 'title') hud(dt); if (!G.noRender) ink.render(scene, cam);
@@ -264,4 +272,4 @@ function loop(t) {
   if (raw < .3 && G.state === 'play') { fr += raw; if (++slow >= 90) { const a = fr / slow, top = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); if (a > .026 && dpr > .8) { dpr = max(.75, dpr * .82); resize(); } else if (a < .0125 && dpr < top) { dpr = min(top, dpr * 1.08); resize(); } slow = fr = 0; } }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); engine(false, 0, 0, 0); siren(0); } });
-window.G = G; G.play = play; G.failM = play.failM; boot().catch(e => { console.error(e); $('#lt').textContent = 'Something broke while loading: ' + e.message; });
+window.G = G; G.play = play; G.petsM = pets; G.failM = play.failM; boot().catch(e => { console.error(e); $('#lt').textContent = 'Something broke while loading: ' + e.message; });

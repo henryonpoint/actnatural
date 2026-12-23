@@ -5,6 +5,7 @@ import { S as SFX } from './audio.js';
 import { G, P, scene, crowd, toast, say, openShop, save, PK, rr, burst } from './main.js';
 import { addHeat, warp, popOut, inCone, freeCone } from './play.js';
 import * as fun from './fun.js';
+import { Pet, PETS, addPet, openPets, active } from './pets.js';
 
 export const RX = 1300;
 const cool = {}; // door + thing -> when it is restocked
@@ -31,12 +32,12 @@ function build(door) {
   S.sign = (t, x, y, z, w, h, bg, fg, f) => { const m = textSign(t, w, h, bg, fg, f); m.position.set(RX + x, y, z); g.add(m); };
   // something you can swipe: fine if nobody is looking
   S.loot = (id, x, z, label, item, k = 1, r = 1.9) => { const key = door.i + id, o = S.act(x, z, r, label, () => { if (G.snacks.length + k > G.cap) { toast('Backpack is full. Sell to Mo or eat one (R).', 1); return; } const seen = R.npcs.some(p => p.cone && inCone(p, 7, P.x, P.z)); cool[key] = G.t + 150; for (let i = 0; i < k; i++) G.snacks.push(item); SFX.grab(); const F = fun.FOOD[item]; toast(`Swiped ${k > 1 ? k + ' x ' : 'a '}${F[0]} (worth $${F[1] * k})`); burst(P.x, 1.6, P.z, 8, ['#fff', '#ffd23f']); if (seen) { toast(R.kind === 'home' ? '"GATOR IN THE KITCHEN!"' : '"STOP! LIZARD THIEF!"', 1); addHeat(1); } else G.clean = (G.clean || 0) + 1; }); o.ok = () => !(cool[key] > G.t); };
-  const kinds = { cafe, shop, costume, home, office, arcade, museum, ware, mine }; R.W = { museum: 22, ware: 20, office: 19, arcade: 17, home: 16 }[R.kind] || 15; R.D = { museum: 14, ware: 13, home: 12 }[R.kind] || 11; shell(S); kinds[R.kind](S);
+  const kinds = { pets, cafe, shop, costume, home, office, arcade, museum, ware, mine }; R.W = { museum: 22, ware: 20, office: 19, arcade: 17, home: 16, pets: 18 }[R.kind] || 15; R.D = { museum: 14, ware: 13, home: 12, pets: 12 }[R.kind] || 11; shell(S); kinds[R.kind](S);
   const m = new THREE.Mesh(a.build(), mats.plain); m.castShadow = m.receiveShadow = true; g.add(m); if (n.p.length) g.add(new THREE.Mesh(n.build(), mats.neon)); return R;
 }
-const PAL = { cafe: [['#ffd98a', '#d9543f', '#fff4e0'], ['#a7dfd6', '#2f8f86', '#fff4e0'], ['#ffc2ab', '#c2487f', '#ffe9b8']], shop: [['#cfe3ff', '#4a78c8', '#f3e4d3'], ['#ffd9ec', '#c2487f', '#f3e4d3'], ['#d9efb5', '#5b9f3f', '#fff4e0']], home: [['#ffd7a8', '#a86c48', '#e8b98a'], ['#cde6c4', '#7a5bd0', '#d9a878'], ['#ffd0d8', '#2f8f86', '#e8c39a'], ['#c9dcf5', '#c96a58', '#d9b48a']], office: [['#dfe6ee', '#5b7fa8', '#b9c4d2']], arcade: [['#4b2f86', '#ff4f9a', '#2f2358']], museum: [['#f3e4c8', '#a8553f', '#e8d2b0']], ware: [['#b9b4cc', '#6a6488', '#a9a4bc']], costume: [['#ffc6dd', '#c2307a', '#fff0d8']], mine: [['#ffe0a8', '#ff6b4a', '#e8b98a']] };
+const PAL = { cafe: [['#ffd98a', '#d9543f', '#fff4e0'], ['#a7dfd6', '#2f8f86', '#fff4e0'], ['#ffc2ab', '#c2487f', '#ffe9b8']], shop: [['#cfe3ff', '#4a78c8', '#f3e4d3'], ['#ffd9ec', '#c2487f', '#f3e4d3'], ['#d9efb5', '#5b9f3f', '#fff4e0']], home: [['#ffd7a8', '#a86c48', '#e8b98a'], ['#cde6c4', '#7a5bd0', '#d9a878'], ['#ffd0d8', '#2f8f86', '#e8c39a'], ['#c9dcf5', '#c96a58', '#d9b48a']], office: [['#dfe6ee', '#5b7fa8', '#b9c4d2']], arcade: [['#4b2f86', '#ff4f9a', '#2f2358']], museum: [['#f3e4c8', '#a8553f', '#e8d2b0']], ware: [['#b9b4cc', '#6a6488', '#a9a4bc']], pets: [['#ffe1ee', '#ff7ab0', '#fff4e0']], costume: [['#ffc6dd', '#c2307a', '#fff0d8']], mine: [['#ffe0a8', '#ff6b4a', '#e8b98a']] };
 function shell({ a, R, b, s, sign }) {
-  const { W, D, kind } = R, H = 4.2, [wal, tr, fl] = PAL[kind][R.door.i % PAL[kind].length], hw = W / 2, hd = D / 2; R.pal = [wal, tr, fl]; const dk = new THREE.Color(fl).multiplyScalar(.86).getStyle(), ck = ['cafe', 'arcade', 'museum', 'costume'].includes(kind);
+  const { W, D, kind } = R, H = 4.2, [wal, tr, fl] = PAL[kind][R.door.i % PAL[kind].length], hw = W / 2, hd = D / 2; R.pal = [wal, tr, fl]; const dk = new THREE.Color(fl).multiplyScalar(.86).getStyle(), ck = ['pets', 'cafe', 'arcade', 'museum', 'costume'].includes(kind);
   a.box(RX, -.3, 0, W + .8, .3, D + .8, tr); const t = ck ? 1.25 : 1; if (ck) for (let i = 0; i < W / t; i++) for (let j = 0; j < D / t; j++) a.top(RX - hw + i * t, -hd + j * t, RX - hw + Math.min(W, (i + 1) * t), -hd + Math.min(D, (j + 1) * t), .012, (i + j) % 2 ? fl : dk); else for (let j = 0; j < D / .7; j++) a.top(RX - hw, -hd + j * .7, RX + hw, -hd + Math.min(D, (j + 1) * .7) - .03, .012, j % 3 ? fl : dk);
   const wall = (x, z, w, d) => { a.box(RX + x, 0, z, w, H, d, wal); b(x, 0, z, w + .1, 1.05, d + .1, tr, .04); b(x, 1.05, z, w + .18, .12, d + .18, '#fff4e0', .04); b(x, H - .25, z, w + .2, .3, d + .2, '#fff4e0', .06); s(x, z, w, d, 5); }; wall(0, -hd - .15, W + .6, .3); wall(-hw - .15, 0, .3, D); wall(hw + .15, 0, .3, D);
   addBox(RX, hd + .5, W + 2, .3, 0, 5, { room: 1, thin: 1 }); b(0, .012, hd - .5, 2.2, .04, .9, '#8a6a52', .02);
@@ -59,6 +60,15 @@ function cafe(S) {
 function shop(S) {
   const { bs, b, npc, loot, sign, R, act } = S, [, tr] = R.pal; for (const z of [-1.2, 1.6]) for (const x of [-4.2, -.6]) shelf(S, x, z, 3, POP, 1); shelf(S, -3, -5, 7, POP); shelf(S, 3.8, -5, 5, POP); bs(5, 0, .6, 1.1, 1.1, 3.4, tr); b(5, 1.1, .6, 1.3, .1, 3.6, '#fff4e0'); b(5, 1.2, 0, .5, .45, .5, '#4a4458'); sign(R.name, 0, 3.05, -5.42, 6, 1, tr, '#fff4e0', 'Shrikhand'); plant(S, 6.7, 4.6);
   npc(6.2, .6, { path: [[6.3, 1.6], [6.3, -.6]], post: 1, calm: 1, h: -1.57 }); npc(-2.4, .2, { h: 3 }); loot('a', -4.2, -4.1, 'Swipe something shiny', 'gadget'); loot('b', -.6, .3, 'Pocket a snack', 'candy', 2); act(4, .6, 1.7, 'Buy banana peels ($5)', () => { if (G.coins < 5) { toast('Not enough cash', 1); return; } G.coins -= 5; G.peels += 3; SFX.coin(); toast('Three banana peels. Bananas not included.'); });
+}
+function pets(S) {
+  const { b, bs, c, o, act, npc, sign, R } = S, K = Object.keys(PETS); bs(6.4, 0, 1.6, 1.2, 1.1, 3.6, '#ff7ab0'); b(6.4, 1.1, 1.6, 1.4, .1, 3.8, '#fff4e0'); b(6.4, 1.2, .8, .5, .45, .5, '#4a4458'); sign('Paws & Claws', 0, 3.1, -5.92, 6, 1, '#ff7ab0', '#fff', 'Shrikhand'); for (let i = 0; i < 6; i++) { c(-8.3, .1 + (i % 3) * .5, 1.2 + (i > 2 ? 1 : 0), .3, .45, POP[i]); } bs(-8.3, 0, 1.7, .9, .1, 2.4, '#c98d5a'); o(6.4, 1.32, 2.4, .13, '#c8f03a'); o(6.4, 1.32, 2.75, .13, '#ff6b4a'); plant(S, 8.2, 5.2); plant(S, -8.2, 5.2);
+  const p = npc(7.5, 1.6, { h: -1.57, shirt: '#ff7ab0', apron: '#fff4e0', skin: '#8a5532', hair: '#8d62d8', hs: 2 }); if (p) p.fixed = 1; act(5.2, 1.6, 1.8, 'Pet hats and names', () => { if (!(G.pets || []).length) { toast('"Pick a friend first! They pick you back."'); return; } openPets('hats'); });
+  R.pets = []; K.forEach((k, i) => { // ten pens in two rows
+    const x = -6.9 + (i % 5) * 2.75, z = i < 5 ? -4.3 : -.9, Q = PETS[k]; b(x, .02, z, 2.3, .05, 1.9, i % 2 ? '#bfe8a8' : '#ffe3a0', .03); for (const [dx, dz, w, d] of [[0, .95, 2.4, .08], [0, -.95, 2.4, .08], [-1.2, 0, .08, 1.9], [1.2, 0, .08, 1.9]]) { for (const y of [.16, .42]) b(x + dx, y, z + dz, w, .09, d, '#fff', .03); S.s(x + dx, z + dz, w, d, .6); } b(x, .5, z + 1, .9, .3, .06, '#fff4e0', .03); c(x + .8, .05, z - .6, .17, .1, Q.col); c(x + .8, .1, z - .6, .13, .06, '#8a5a34');
+    if ((G.pets || []).some(q => q.k === k)) return; const m = new Pet(k, RX + x, z, .05).into(S.g); m.ox = RX + x; m.oz = z; R.pets.push(m); m.tm = rr(0, 3); m.tx = m.x; m.tz = m.z; const free = !(G.pets || []).length && G.freePet;
+    const a = act(x, z + 1.35, 1.35, `Adopt the ${Q.n.toLowerCase()} (${free ? 'free' : '$' + Q.cost})`, () => { const cost = !(G.pets || []).length && G.freePet ? 0 : Q.cost; if (G.coins < cost) { toast(`The ${Q.n.toLowerCase()} costs $${cost}. Swipe more snacks.`, 1); m.say(); return; } G.coins -= cost; m.drop(); R.pets = R.pets.filter(q => q !== m); a.ok = () => false; addPet(k); toast(`${Q.nm} is yours! ${Q.perk}.`); }); });
+  R.tick.push(dt => { for (const m of R.pets) { m.tm -= dt; const near = Math.hypot(P.x - m.x, P.z - m.z) < 2.6; if (m.tm < 0) { m.tm = rr(1.5, 5); m.wantSit = Math.random() < .4; m.tx = m.ox + rr(-.55, .55); m.tz = m.oz + rr(-.4, .4); if (near && Math.random() < .5) { m.say(.7); m.happy = 1.5; } } if (near) { m.v *= .8; m.h += Math.atan2(Math.sin(Math.atan2(P.x - m.x, P.z - m.z) - m.h), Math.cos(Math.atan2(P.x - m.x, P.z - m.z) - m.h)) * Math.min(1, dt * 6); } else if (!m.wantSit) m.go(m.tx, m.tz, .9, dt, 0); else m.v = 0; m.pose(dt); } });
 }
 function costume(S) {
   const { bs, b, c, npc, sign, R, act, o } = S; for (const [x, z] of [[-5, -1], [-5, 2], [5, 2]]) { b(x, 1.7, z, 3, .08, .08, '#8a96a0'); for (const i of [-1.4, 1.4]) b(x + i, 0, z, .08, 1.75, .08, '#8a96a0'); for (let i = 0; i < 8; i++) b(x - 1.15 + i * .33, .65, z, .2, 1.02, .5, PK(['#ff6b4a', '#c9a36b', '#ffb020', '#26334d', '#fdfbf5', '#1fa7a0', '#7b3fe4']), .06); S.s(x, z, 3, .6, 1.7); }
@@ -104,9 +114,9 @@ function mine(S) {
 }
 
 /* ---------- coming and going ---------- */
-function drop() { if (!cur) return; scene.remove(cur.g); cur.g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.map?.dispose(); } }); for (const p of cur.npcs) { freeCone(p.cone); p.cone = null; crowd.remove(p); } for (const [k, l] of [...grid.m]) if (l.some(b => b.room)) grid.m.delete(k); cur = null; }
+function drop() { if (!cur) return; (cur.pets || []).forEach(p => p.drop()); scene.remove(cur.g); cur.g.traverse(m => { if (m.isMesh) { if (!m.isSkinnedMesh) m.geometry.dispose(); m.material.map?.dispose(); } }); for (const p of cur.npcs) { freeCone(p.cone); p.cone = null; crowd.remove(p); } for (const [k, l] of [...grid.m]) if (l.some(b => b.room)) grid.m.delete(k); cur = null; }
 function redo() { const x = P.x, z = P.z, d = cur.door; drop(); cur = G.room = build(d); scene.add(cur.g); }
 export function enter(d) { drop(); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); SFX.door(); (G.visited ||= {})[d.kind] = 1; }
 export function leave() { const d = cur.door; drop(); G.room = null; P.in = false; popOut(d); SFX.door(); }
 export const roomActs = o => { for (const a of cur.acts) if (!a.ok || a.ok()) o(a.x, a.z, a.r, a.label, a.fn); o(RX, cur.D / 2 - .5, 1.5, 'Go outside', leave); };
-export function roomTick() { if (cur && P.z > cur.D / 2 - .25) leave(); }
+export function roomTick(dt) { if (cur) for (const f of cur.tick) f(dt); if (cur && P.z > cur.D / 2 - .25) leave(); }
