@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Connection check</title>
+<style>body{font:18px/1.5 system-ui;max-width:640px;margin:40px auto;padding:0 20px}button,input{font:inherit;padding:8px 14px;margin:4px}li{margin:4px 0}</style>
+<h1>Act Natural connection check</h1><p>Start on one device, then type its code on the other.</p>
+<button id="a">Start</button><input id="c" maxlength="5" placeholder="CODE" aria-label="Code"><button id="b">Join</button><ul id="l"></ul>
+<script type="module">
+import { connect } from './js/net.js';
+const t0 = performance.now(), log = t => { const l = document.createElement('li'); l.textContent = ((performance.now() - t0) / 1000).toFixed(1) + 's ' + t; document.querySelector('#l').append(l); };
+const PC = window.RTCPeerConnection; window.RTCPeerConnection = function (...a) { const p = new PC(...a); log('servers: ' + (a[0]?.iceServers || []).map(s => s.urls).join(', ')); const seen = {}; p.addEventListener('icecandidate', e => { const k = e.candidate?.type; if (k && !seen[k]) { seen[k] = 1; log('found route: ' + k); } }); p.addEventListener('icecandidateerror', e => log('route error: ' + e.url + ' ' + e.errorCode + ' ' + e.errorText)); p.addEventListener('iceconnectionstatechange', () => log('link: ' + p.iceConnectionState)); return p; }; window.RTCPeerConnection.prototype = PC.prototype;
+let n = 0; const go = async (code, lead) => { log((lead ? 'starting ' : 'joining ') + code); try { const net = await connect(code, lead, m => { if (m.size !== n) { n = m.size; log('others here: ' + n); } }, w => log('ended: ' + w)); log('connected'); setInterval(() => net.set({ v: 1, lead: lead ? 1 : 0 }), 200); } catch (e) { log('FAILED: ' + (e.type || '') + ' ' + e.message); } };
+document.querySelector('#a').onclick = () => go(Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random() * 23 | 0]).join(''), true);
+document.querySelector('#b').onclick = () => go(document.querySelector('#c').value.toUpperCase(), false);
+</script>
