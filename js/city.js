@@ -1,6 +1,8 @@
 // The city: layout, procedural textures, buildings, props and collision.
 import * as THREE from 'three';
 import { toon, sculpt, rc, el } from './toon.js';
+import { landH } from './terrain.js';
+import { buildCountry, dressCountry } from './country.js';
 
 export const P = 64, N = 8, HALF = 256, R = 8;           // block pitch, blocks per side, half size, half road width
 export const X = i => (i - 4) * P;                       // road line i -> world coordinate
@@ -48,6 +50,7 @@ const inCity = (x, z) => x > -271 && x < 271 && z > -271 && z < 271;
 export function baseH(x, z) {
   if (x > 900) return 0;                                  // the sewer lair lives far away
   if (!inCity(x, z)) {
+    if (x < -312) return landH(x, z);                       // the countryside
     if (z >= 271 && z < 320 && Math.abs(x) < 271) return .15 - Math.max(0, z - 276) * .07;
     return -3.4;
   }
@@ -62,7 +65,7 @@ export function groundH(x, z, y, step = .45, info) {
   let h = baseH(x, z);
   grid.near(x, z, .1, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + step && b.y1 > h) { h = b.y1; if (info) info.b = b; } });
   for (const r of ramps) {
-    const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > 120) continue;
+    const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > (r.R || 120)) continue;
     const f = dx * r.sx + dz * r.sz, s = dx * r.sz - dz * r.sx;
     if (Math.abs(s) < r.w / 2 && Math.abs(f) < r.l / 2) { const q = (f / r.l + .5) * r.h; if (q <= y + .9 && q > h) { h = q; if (info) { info.ramp = r; info.b = null; } } }
   }
@@ -97,7 +100,7 @@ export function losClear(ax, ay, az, bx, by, bz) {
 
 /* ---------- geometry builder ---------- */
 const C = new THREE.Color();
-const rgb = c => { C.set(c); return [C.r, C.g, C.b]; };
+export const rgb = c => { C.set(c); return [C.r, C.g, C.b]; };
 class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
   quad(a, b, c, d, uv, col, col2) {
@@ -199,12 +202,12 @@ function facadeMat(cs) { return toon({ map: tex(cs[0]), mask: tex(cs[1], false),
 export function makeMats() {
   for (const k of ['brick', 'stucco', 'office', 'glass']) mats[k] = facadeMat(facade(k)); mats.shop = facadeMat(shopfront());
   for (const k of ['asphalt', 'walk', 'grass', 'sand', 'paver']) mats[k] = toon({ map: ground(k), vertexColors: true });
-  mats.plain = toon({ vertexColors: true }); mats.metal = toon({ vertexColors: true, gloss: .5 }); mats.mark = toon({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  mats.road = toon({ map: mats.asphalt.map, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); mats.plain = toon({ vertexColors: true }); mats.metal = toon({ vertexColors: true, gloss: .5 }); mats.mark = toon({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const sg = signs(); mats.sign = toon({ map: sg, emissiveMap: sg, emissive: '#fff', emissiveIntensity: .12 }); const bb = billboards(); mats.bill = toon({ map: bb, emissiveMap: bb, emissive: '#fff', emissiveIntensity: .12 }); mats.neon = new THREE.MeshBasicMaterial({ vertexColors: true });
 }
 /* ---------- build ---------- */
 const chunks = new Map();
-const G = (m, x, z) => { const k = m + '|' + Math.floor((x + 300) / 150) + '|' + Math.floor((z + 300) / 150); return chunks.get(k) || chunks.set(k, new Geo()).get(k); };
+export const G = (m, x, z) => { const k = m + '|' + Math.floor((x + 300) / 150) + '|' + Math.floor((z + 300) / 150); return chunks.get(k) || chunks.set(k, new Geo()).get(k); };
 export const spots = { manholes: [], carts: [], parks: [], ducks: [], lamps: [], trees: [], props: [], lights: [], guards: [], cages: [], benches: [], palms: [], doors: [] };
 const cyl = (r, h, s = 12, r2 = r) => new THREE.CylinderGeometry(r2, r, h, s).translate(0, h / 2, 0);
 const BRICK = ['#e2694c', '#d1523f', '#f0935c', '#b8596a', '#f2b56b', '#c96a58', '#9a6fb0'], CANDY = ['#ff9f8a', '#74d6cb', '#ffd75e', '#8fbdf5', '#ff98c0', '#b9e27a', '#fff4e4', '#ffb46b'],
@@ -291,7 +294,7 @@ function rows(a, b, k) {
 const FOODY = [0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 14, 15, 26, 28, 30, 33, 35], DC = ['#ff6b4a', '#2f9f94', '#ffb52e', '#4a78c8', '#c2487f', '#7a5bd0'];
 const nameOf = id => SHOPS[id % SHOPS.length].replace('DISGUISE THE LIMIT', 'Disguise the Limit').replace('NOODLE KING', 'Noodle King').replace('FRESH COAT', 'Fresh Coat').replace('DONUT PLANET', 'Donut Planet');
 // a real door you can walk through
-function door(x, z, side, kind, name, y = .15, col = pick(DC)) {
+export function door(x, z, side, kind, name, y = .15, col = pick(DC)) {
   const g = G('plain', x, z), [ux, uz] = [[1, 0], [0, -1], [-1, 0], [0, 1]][side], nx = -uz, nz = ux, bx = (o, yy, w, h, t, c, a = 0) => g.box(x + nx * o + ux * a, y + yy, z + nz * o + uz * a, Math.abs(ux) * w + Math.abs(nx) * t, h, Math.abs(uz) * w + Math.abs(nz) * t, c);
   bx(.06, 0, 1.75, 2.75, .2, '#fff4e0'); bx(.12, 0, 1.4, 2.5, .2, col); bx(.2, 1.35, .85, .75, .1, '#8fd8ee'); bx(.2, .25, .95, .7, .08, dkc(col)); bx(.28, 1.05, .12, .12, .12, '#ffd23f', .5); bx(.8, 0, 1.5, .04, .9, '#8a6a52'); G('neon', x, z).box(x + nx * .2, y + 2.85, z + nz * .2, .3, .2, .3, '#ffe9a8');
   spots.doors.push({ x: x + nx * .9, z: z + nz * .9, y, nx, nz, kind, name, i: spots.doors.length });
@@ -404,6 +407,7 @@ const SPECIAL = {
   '6,6,-1,1': { key: 'paint', sign: 34, col: '#5fc4dc', awc: '#1287a8' }, '2,6,-1,3': { key: 'donut', sign: 35, col: '#ffd3a1', awc: '#ff8fb4' }
 };
 
+const rail = (x, q) => { const gaps = x < 0 ? [[-70.4, -57.6], [57.6, 70.4]] : [[17.6, 22.4]]; let s = [[q - 15, q + 15]]; for (const [a, b] of gaps) s = s.flatMap(([l, h]) => [[l, Math.min(h, a)], [Math.max(l, b), h]].filter(e => e[1] - e[0] > .1)); return s.map(([l, h]) => [x, (l + h) / 2, .1, h - l]); };
 export function buildCity(scene) {
   const g0 = new THREE.Group(); scene.add(g0);
   // ground
@@ -412,8 +416,8 @@ export function buildCity(scene) {
   for (let i = -2; i < 2; i++) { const a = i * 136, b = a + 136; pr(-272, a, -264, b); pr(264, a, 272, b); pr(a, -272, b, -264); pr(a, 264, b, 272); }
   const g = G('plain', 0, 0);
   for (const [x, z, w, d] of [[-272, 0, .8, 544], [272, 0, .8, 544], [0, -272, 544, .8]]) { g.box(x, -3.4, z, w, 3.6, d, '#cfc3b2'); }
-  for (let q = -270; q < 270; q += 3) for (const [x, z] of [[-271.6, q], [271.6, q], [q, -271.6]]) { G('plain', x, z).box(x, .15, z, .12, 1, .12, '#e8f0f0'); }
-  for (let q = -255; q < 270; q += 30) for (const [x, z, w, d] of [[-271.6, q, .1, 30], [271.6, q, .1, 30], [q, -271.6, 30, .1]]) { G('plain', x, z).box(x, 1.12, z, w + .04, .1, d + .04, '#e8f0f0'); addBox(x, z, Math.max(w, .3), Math.max(d, .3), -1, 1.2, { thin: 1 }); }
+  for (let q = -270; q < 270; q += 3) for (const [x, z] of [[-271.6, q], [271.6, q], [q, -271.6]]) { if ((x < -271 && Math.abs(Math.abs(z) - 64) < 6.5) || (x > 271 && Math.abs(z - 20) < 2.5)) continue; G('plain', x, z).box(x, .15, z, .12, 1, .12, '#e8f0f0'); }
+  for (let q = -255; q < 270; q += 30) for (const [x, z, w, d] of [...rail(-271.6, q), ...rail(271.6, q), [q, -271.6, 30, .1]]) { G('plain', x, z).box(x, 1.12, z, w + .04, .1, d + .04, '#e8f0f0'); addBox(x, z, Math.max(w, .3), Math.max(d, .3), -1, 1.2, { thin: 1 }); }
   // beach
   for (let i = -4; i < 4; i++) for (let s = 0; s < 5; s++) { const x0 = i * 68, x1 = x0 + 68, z0 = 271 + s * 10, z1 = z0 + 10, k = 1 / 7; const y0 = baseH(0, z0 + .01), y1 = baseH(0, Math.min(319.9, z1 - .01)); G('sand', x0 + 34, z0).quad([x0, y1, z1], [x1, y1, z1], [x1, y0, z0], [x0, y0, z0], [x0 * k, -z1 * k, x1 * k, -z1 * k, x1 * k, -z0 * k, x0 * k, -z0 * k], '#ffe2a0'); }
   for (let i = 0; i < 26; i++) { const x = rr(-255, 255), z = rr(276, 284), y = baseH(x, z), m = G('plain', x, z); if (Math.abs(x - 96) < 14) continue; m.box(x, y, z, .1, 2.6, .1, '#fff'); const c = pick(['#ff6f61', '#2ba7a0', '#ffd84d', '#f49ac1']); for (let q = 0; q < 8; q++) { const a = q / 8 * 6.283, b = (q + 1) / 8 * 6.283, k = 1.7; m.quad([x + Math.cos(b) * k, y + 2.2, z + Math.sin(b) * k], [x + Math.cos(a) * k, y + 2.2, z + Math.sin(a) * k], [x, y + 2.8, z], [x, y + 2.8, z], [0, 0, 1, 0, 1, 1, 0, 1], q % 2 ? '#fff' : c); } m.box(x + 1.5, y, z, .9, .25, 2.2, c); addBox(x, z, 3, 3, y + 2.1, y + 2.6, { bounce: 1, thin: 1 }); }
@@ -463,16 +467,17 @@ export function buildCity(scene) {
   // tidy ducks: keep 20
   while (spots.ducks.length > 20) spots.ducks.splice(Math.floor(rnd() * spots.ducks.length), 1);
 
-  for (const [k, q] of chunks) { const m = k.split('|')[0], me = new THREE.Mesh(q.build(), mats[m]); me.receiveShadow = true; me.castShadow = !['asphalt', 'walk', 'grass', 'sand', 'paver', 'mark', 'neon'].includes(m); g0.add(me); }
+  buildCountry(g0);
+  for (const [k, q] of chunks) { const m = k.split('|')[0], me = new THREE.Mesh(q.build(), mats[m]); me.receiveShadow = true; me.castShadow = !['road', 'asphalt', 'walk', 'grass', 'sand', 'paver', 'mark', 'neon'].includes(m); g0.add(me); }
   chunks.clear();
-  buildTrees(g0); buildLamps(g0); return g0;
+  buildTrees(g0); buildLamps(g0); dressCountry(g0); return g0;
 }
 export function inst(parent, geo, mat, list, shadow = true) {
   const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D();
   list.forEach(([x, y, z, s = 1, ry = 0], i) => { o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
   m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere(); parent.add(m); return m;
 }
-function quads(l, x = 0, z = 2) { const o = {}; for (const e of l) (o[Math.floor((e[x] + 300) / 100) * 9 + Math.floor((e[z] + 300) / 100)] ||= []).push(e); return Object.values(o); }
+function quads(l, x = 0, z = 2) { const o = {}; for (const e of l) (o[Math.floor((e[x] + 300) / 100) * 99 + Math.floor((e[z] + 300) / 100)] ||= []).push(e); return Object.values(o); }
 export function treeGeos() {
   const vs = [
     [[[0, 3.6, 0, 1.5], [1.1, 3.2, .3, 1.05], [-1.05, 3.3, -.3, 1.1], [.2, 4.6, -.2, 1.05], [-.1, 3.1, 1.1, .95], [.1, 3.1, -1.05, .95]], '#6fc044', '#4d9a3a'],
