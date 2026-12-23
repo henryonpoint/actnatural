@@ -9,7 +9,7 @@ export const HEROES = {
   pigeon: { n: 'Pigeon', nm: 'Gary', size: [.88, .8, .88], lid: '#7d8fb0', eye: [.142, .255, .085, .78], sp: .45, iris: '#ff8a2a', wh: '#fff3d8', hat: [0, -.05, .1, .92], sk: '#7d8fb0', bird: 1, perk: 'Can fly! Tap jump in the air to flap, hold it to glide.', w: { gator: 'pigeon', reptile: 'bird', green: 'feathery', scales: 'feathers', claws: 'wings', teeth: 'beak', say: 'Coo', loud: 'Cooooooooo' } },
   penguin: { n: 'Penguin', nm: 'Pop', size: [1.02, .84, 1.02], lid: '#2c3350', eye: [.108, .25, .15, .74], sp: .12, iris: '#3f7fc0', wh: '#fffef8', hat: [0, -.04, .1, .98], sk: '#2c3350', bird: 1, perk: 'Belly slides when running, and swims like a torpedo.', w: { gator: 'penguin', reptile: 'bird', green: 'chilly', scales: 'feathers', claws: 'flippers', teeth: 'beak', say: 'Honk', loud: 'Hoooooonk' } }
 };
-export const hero = () => HEROES[G.hero] || HEROES.gator, heroName = () => (G.names && G.names[G.hero || 'gator']) || hero().nm;
+export const hero = () => HEROES[G.hero || G.look] || HEROES.gator, heroName = () => (G.names && G.names[G.hero || G.look]) || hero().nm;
 /* every line in the game is written for a gator named Willie, then told as whoever you are */
 const cs = (m, w) => m.length > 1 && m === m.toUpperCase() ? w.toUpperCase() : m[0] === m[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w.toLowerCase();
 export function tr(t) {
