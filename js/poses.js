@@ -4,6 +4,7 @@ const { sin, cos, abs, max, min, PI, floor } = Math, S = (t, r, o = 0) => sin(t 
 const talk = (t, k = 1) => ({ l: [-.55 - S(t, 5) * .35 * k, .25, -1.1 - S(t, 6.3) * .35], r: [-.7 + S(t, 4.4) * .45 * k, .3, -1 + S(t, 5.6) * .4], ty: S(t, 2.2) * .18, hy: S(t, 3.1) * .15, jaw: 1 });
 export const POSE = {
   surf: t => ({ l: [-.25, 1.25 + S(t, 2) * .15, -.25], r: [-.25, 1.25 - S(t, 2) * .15, -.25], tx: .2, hx: -.1, legs: 'squat', hop: .12, jaw: .5 }),
+  crawl: t => ({ l: [-1.32 + S(t, 1) * .55, .1, -.42 - S(t, 1, 1.5) * .3], r: [-1.32 - S(t, 1) * .55, .1, -.42 + S(t, 1, 1.5) * .3], bx: 1.36, tx: 0, hx: -1.12, hz: S(t, 1) * .06, legs: 'crawl' }),
   lamp: t => ({ l: [.02, .06, -.04], r: [.02, .06, -.04], tx: 0, hx: -.06, hy: S(t, 1.3) * .03 }),
   reach: (t, u) => { const o = up(u, 0, .4) - up(u, .5, .85); return { l: [.1, .2, -.5], r: [-.35 - o * 1.2, .05 - o * .1, -.9 + o * .75], tx: .08 + o * .42, hx: -o * .2, ty: -.25 * o }; },
   low: (t, u) => { const o = up(u, 0, .4) - up(u, .55, .95); return { l: [-.4 * o, .3, -.6], r: [-.5 - o * .7, 0, -.5 + o * .4], tx: .15 + o * .75, hx: -.3 * o, legs: o > .3 ? 'squat' : 0 }; },
@@ -69,10 +70,10 @@ export const POSE = {
   hang: t => ({ l: [-3, .12, -.1], r: [-3, .12, -.1], tx: -.05, hx: -.3, legs: 'dangle', jaw: .8 }), whee: t => ({ l: [-2.7 + S(t, 6) * .2, .5, -.2], r: [-2.7 - S(t, 6) * .2, .5, -.2], tx: -.25, hx: -.1, legs: 'sit', jaw: .9 }),
   float: t => ({ l: [-.6 + S(t, 1.1) * .3, 1.1, -.4], r: [-.6 - S(t, 1.1) * .3, 1.1, -.4], tx: -.4, hx: .1, legs: 'sit', shut: S(t, .8) > .2 }), press: t => ({ l: [-.5, .25, -.9], r: [-1.3 - abs(S(t, 9)) * .15, 0, -.4 + abs(S(t, 9)) * .3], tx: .2, hx: .1 })
 };
-const LEG = { sit: [-1.45, 1.25, 0, .55], desk: [-1.75, .35, 0, .55], squat: [-1.25, 1.9, -.6, .5], wide: [-.12, .2, 0, .8], lie: [-.15, .2, .3, .24], tuck: [-1.6, 2, 0, .82], dangle: [-.35, .6, .3, .82] };
+const LEG = { crawl: [-1.45, 1.75, .5, .3], sit: [-1.45, 1.25, 0, .55], desk: [-1.75, .35, 0, .55], squat: [-1.25, 1.9, -.6, .5], wide: [-.12, .2, 0, .8], lie: [-.15, .2, .3, .24], tuck: [-1.6, 2, 0, .82], dangle: [-.35, .6, .3, .82] };
 export function strike(R, s, L, q, S) { // put the pose on a body
   const { arms, legs, body } = R, A = s.act, g = LEG[A.legs] || [0, 0, 0, .82], t = A.t;
-  legs.forEach((l, i) => { let [a, k, f] = g, z = 0; if (A.legs === 'climb') { a = -.75 + S(t * 7 + i * 3.14) * .55; k = 1.2; } if (A.legs === 'sit' && A.kick) k += S(t * 3 + i * 3.14) * .22; if (A.legs === 'wide') z = l.s * .2; if (A.legs === 'desk') a += i * .08; L(l.a.rotation, 'x', a); L(l.k.rotation, 'x', k); L(l.f.rotation, 'x', f); L(l.a.rotation, 'z', z); });
+  legs.forEach((l, i) => { let [a, k, f] = g, z = 0; if (A.legs === 'climb') { a = -.75 + S(t * 7 + i * 3.14) * .55; k = 1.2; } if (A.legs === 'crawl') a += S(t + (l.s > 0 ? 3.14 : 0)) * .4; if (A.legs === 'sit' && A.kick) k += S(t * 3 + i * 3.14) * .22; if (A.legs === 'wide') z = l.s * .2; if (A.legs === 'desk') a += i * .08; L(l.a.rotation, 'x', a); L(l.k.rotation, 'x', k); L(l.f.rotation, 'x', f); L(l.a.rotation, 'z', z); });
   arms.forEach((a, i) => { const v = i ? A.r : A.l; if (!v) return; L(a.a.rotation, 'x', v[0]); L(a.a.rotation, 'z', a.s * v[1]); L(a.e.rotation, 'x', v[2]); });
   q.hy = g[3] + (A.legs === 'tuck' ? 0 : 0); q.bx = A.bx || 0; q.tx = (A.tx || 0) + .02; q.ty = A.ty || 0; q.hx = A.hx || 0; q.look = (A.hy || 0) + q.ty; q.hz = A.hz || 0; q.hop = A.hop || 0;
 }
