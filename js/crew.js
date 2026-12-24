@@ -10,6 +10,8 @@ import { G, $, P, scene, cars, toast, banner, save, openSheet, clamp, wrap, damp
 import { mkCar, delCar, warp } from './play.js';
 import { FOOD } from './fun.js';
 import { onSafe, applySafe } from './safe.js';
+import { poseAt } from './doing.js';
+import { startJam } from './crewroom.js';
 import { release } from './world.js';
 import { PHRASES, balloon, popB, place, clean as tidy, logChat, wireChat, canType } from './chat.js';
 const { sin, cos, abs, min, max, hypot, PI, round, floor, random } = Math, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ', r2 = v => round(v * 100) / 100;
@@ -20,14 +22,14 @@ const loc = () => P.in === true ? 'L' : P.in ? (G.room?.FL?.l[G.room.FL.g + G.ro
 export const leader = () => crew.lead || !crew.net ? null : [...crew.peers.values()].find(p => p.s.lead) || null;
 /* ---------- what I tell everyone, about 12 times a second ---------- */
 function mine() {
-  const c = P.car, on = G.state !== 'title'; const s = { v: 1, n: heroName().slice(0, 14), k: G.hero || G.look, f: G.fit, d: G.dress || {}, p: [P.x, P.y, P.z, P.h].map(r2), m: [P.vx, P.vz].map(r2), a: [P.on ? 1 : 0, P.swim ? 1 : 0, P.sneak ? 1 : 0, P.run ? 1 : 0, P.glide ? 1 : 0, P.dead ? 1 : 0, P.whip > 0 ? 1 : 0, P.dance > 0 ? 1 : 0, P.hide || !on ? 1 : 0], l: loc(), b: r2(G.snacks.length / G.cap), bi: G.snacks.slice(-2), c: c ? [c.type, c.g.userData.col, r2(c.rp), r2(c.tz || 0), r2(c.st), c.on ? 1 : 0] : null, j: G.cell ? 1 : 0, w: G.heat, rd: P.ride || null, e: ev, en, lead: crew.lead ? since : 0 };
+  const c = P.car, on = G.state !== 'title'; const s = { v: 1, n: heroName().slice(0, 14), k: G.hero || G.look, f: G.fit, d: G.dress || {}, p: [P.x, P.y, P.z, P.h].map(r2), m: [P.vx, P.vz].map(r2), a: [P.on ? 1 : 0, P.swim ? 1 : 0, P.sneak ? 1 : 0, P.run ? 1 : 0, P.glide ? 1 : 0, P.dead ? 1 : 0, P.whip > 0 ? 1 : 0, P.dance > 0 ? 1 : 0, P.hide || !on ? 1 : 0], l: loc(), b: r2(G.snacks.length / G.cap), bi: G.snacks.slice(-2), c: c ? [c.type, c.g.userData.col, r2(c.rp), r2(c.tz || 0), r2(c.st), c.on ? 1 : 0] : null, j: G.cell ? 1 : 0, w: G.heat, rd: P.ride || null, e: ev, en, lead: crew.lead ? since : 0, o: P.doing ? P.doing.item && P.doing.t > P.doing.showAt ? 'show' : P.doing.k : G.slide ? G.slide.pose : '' };
   if (crew.lead) { s.cm = (G.chat || 'on') === 'on' ? 0 : 1; s.safe = G.safe || { coins: 0, items: [] }; s.day = r2(G.day * 10) / 10; } return s;
 }
 const tell = (k, to, o = {}) => { ev.push({ i: ++en, k, to: to || '', ...o }); if (ev.length > 8) ev.shift(); send(); }, send = () => crew.net && crew.net.set(mine());
 /* ---------- what they tell me. Never trusted: everything is checked ---------- */
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0, col = v => /^#[0-9a-f]{3,6}$/i.test(v) ? v : '#ff5b4a', arr = v => Array.isArray(v) ? v : [];
 function clean(q) {
-  const p = arr(q.p), m = arr(q.m), c = arr(q.c); return { n: tidy(q.n || 'Friend').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14).replace(/^(.)/u, '$1\u2060') || 'Friend', k: Object.hasOwn(HEROES, q.k) ? q.k : 'gator', f: Object.hasOwn(FITS, q.f) ? q.f : 'hoodie', d: tidyDress(q.d), x: num(p[0], -950, 1400), y: num(p[1], -20, 200), z: num(p[2], -500, 500), h: num(p[3], -9, 9), vx: num(m[0], -60, 60), vz: num(m[1], -60, 60), a: arr(q.a), l: String(q.l || '').slice(0, 9), b: num(q.b, 0, 1), bi: arr(q.bi).filter(k => Object.hasOwn(FOOD, k)).slice(0, 2), c: Object.hasOwn(CARS, c[0] || '') ? { t: c[0], col: col(c[1]), rp: num(c[2], -2, 2), tz: num(c[3], -2, 2), st: num(c[4], -1, 1), on: !!c[5] } : null, j: !!q.j, cm: !!q.cm, w: num(q.w, 0, 5), rd: q.rd ? String(q.rd) : null, lead: num(q.lead, 0, 1e15), safe: q.safe && { coins: floor(num(q.safe.coins, 0, 1e9)), items: arr(q.safe.items).filter(k => Object.hasOwn(FOOD, k)).slice(0, 40) }, day: num(q.day, 0, 1), e: arr(q.e).slice(-8), en: num(q.en, 0, 1e9) };
+  const p = arr(q.p), m = arr(q.m), c = arr(q.c); return { n: tidy(q.n || 'Friend').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14).replace(/^(.)/u, '$1\u2060') || 'Friend', k: Object.hasOwn(HEROES, q.k) ? q.k : 'gator', f: Object.hasOwn(FITS, q.f) ? q.f : 'hoodie', d: tidyDress(q.d), x: num(p[0], -950, 1400), y: num(p[1], -20, 900), z: num(p[2], -1300, 2200), h: num(p[3], -9, 9), vx: num(m[0], -60, 60), vz: num(m[1], -60, 60), a: arr(q.a), l: String(q.l || '').slice(0, 9), b: num(q.b, 0, 1), bi: arr(q.bi).filter(k => Object.hasOwn(FOOD, k)).slice(0, 2), c: Object.hasOwn(CARS, c[0] || '') ? { t: c[0], col: col(c[1]), rp: num(c[2], -2, 2), tz: num(c[3], -2, 2), st: num(c[4], -1, 1), on: !!c[5] } : null, j: !!q.j, cm: !!q.cm, w: num(q.w, 0, 5), rd: q.rd ? String(q.rd) : null, lead: num(q.lead, 0, 1e15), safe: q.safe && { coins: floor(num(q.safe.coins, 0, 1e9)), items: arr(q.safe.items).filter(k => Object.hasOwn(FOOD, k)).slice(0, 40) }, day: num(q.day, 0, 1), e: arr(q.e).slice(-8), en: num(q.en, 0, 1e9), o: String(q.o || '').slice(0, 9) };
 }
 function hear(M) {
   for (const [id, p] of crew.peers) if (!M.has(id)) { toast(`${p.s.n} left the crew`); drop(p); crew.peers.delete(id); if (P.ride === id) hopOut(); }
@@ -39,9 +41,11 @@ function act(p, e) {
   if (e.k === 'say' && SAY[e.w]) hearChat(p, SAY[e.w]); else if (e.k === 'chat' && canType()) { const t = tidy(e.t); if (t && !(p.ct0 > performance.now())) { p.ct0 = performance.now() + 350; hearChat(p, t); } }
   else if (e.k === 'slap' && !P.car && !P.ride && !G.cell && p.vis && hypot(p.x - P.x, p.z - P.z) < 6) { Object.assign(P, { stun: .6, vx: num(e.x, -1, 1) * 9, vz: num(e.z, -1, 1) * 9, vy: 5, on: false }); SFX.slap(); G.shake = .2; toast(`${p.s.n} slapped you!`); }
   else if (e.k === 'free' && G.cell) { release(0); banner('Sprung!', `${p.s.n} slipped you a file.`, 3400); }
+  else if (e.k === 'jam' && loc() === 'L') startJam(e.w, p.s.n);
   else if (e.k === 'safe' && crew.lead) { const key = p.id + e.r; if (!done.has(key)) { if (done.size > 200) done.clear(); done.set(key, applySafe(e.o)); } tell('ok', p.id, { r: e.r, v: done.get(key) }); }
   else if (e.k === 'ok' && wait.has(e.r)) { const w = wait.get(e.r); wait.delete(e.r); clearTimeout(w.t); w.f(e.v ?? null); }
 }
+export const sendJam = n => { if (crew.net) tell('jam', '', { w: n }); };
 // ask the leader's safe to do something; answers null if it did not happen
 export const askSafe = o => new Promise(f => { const L = leader(); if (!L) return f(null); const r = Math.floor(random() * 1e9); wait.set(r, { f, t: setTimeout(() => { wait.delete(r); f(null); }, 8000) }); tell('safe', L.id, { r, o }); });
 /* ---------- drawing friends ---------- */
@@ -60,7 +64,7 @@ export function crewDraw(dt) {
     const vis = p.vis = s.l === L && G.state !== 'title', host = s.rd && (s.rd === crew.net.id ? { car: P.car, me: 1 } : crew.peers.get(s.rd)), r = p.R.root, sp = hypot(s.vx, s.vz); p.t += dt * (s.a[3] ? 15.5 : min(13, sp * 2.05)); p.wh = max(0, s.a[6] && !p.w0 ? 1 : (p.wh || 0) - dt / .42); p.w0 = s.a[6];
     if (p.car) { const c = p.car, u = c.g.userData, v = s.vx * sin(p.h) + s.vz * cos(p.h); Object.assign(c, { x: p.x, y: p.y, z: p.z, h: p.h, vx: s.vx, vz: s.vz, v, on: s.c?.on, st: s.c?.st || 0 }); c.rp = damp(c.rp, s.c?.rp || 0, 10, dt); c.tz = damp(c.tz, s.c?.tz || 0, 10, dt); c.g.visible = vis; c.g.position.set(p.x, p.y, p.z); c.g.rotation.set(c.rp, p.h, c.tz, 'YXZ'); c.spin += v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; }); if (u.rotor) { c.rot += c.rs * dt; u.rotor.rotation.y = c.rot; u.tail.rotation.x = c.rot * 1.7; } sit(p.R, c, 0, dt, vis); }
     else if (host?.car) sit(p.R, host.car, 1, dt, vis);
-    else { if (r.parent !== scene) { scene.add(r); r.scale.set(...p.R.HX.size); r.rotation.set(0, 0, 0); } r.visible = vis && !s.a[8] && !s.rd; r.position.set(p.x, p.y, p.z); r.rotation.y = p.h; if (r.visible) p.R.setBag(s.b, s.bi), animGator(p.R, { v: sp, run: s.a[3] && s.a[0], sneak: s.a[2] && s.a[0], air: !s.a[0] && !s.a[1], swim: s.a[1], whip: p.wh, glide: s.a[4], flap: 0, dead: s.a[5], dance: s.a[7], t: p.t, scared: s.w > 0 }, dt); }
+    else { if (r.parent !== scene) { scene.add(r); r.scale.set(...p.R.HX.size); r.rotation.set(0, 0, 0); } r.visible = vis && !s.a[8] && !s.rd; r.position.set(p.x, p.y, p.z); r.rotation.y = p.h; if (r.visible) p.R.setBag(s.b, s.bi), p.ot = s.o && s.o === p.o0 ? p.ot + dt : 0, p.o0 = s.o, animGator(p.R, { act: s.o && !['run', 'dance'].includes(s.o) ? poseAt(s.o, p.ot, Math.min(1, p.ot / 1.8)) : null, v: sp, run: s.a[3] && s.a[0], sneak: s.a[2] && s.a[0], air: !s.a[0] && !s.a[1], swim: s.a[1], whip: p.wh, glide: s.a[4], flap: 0, dead: s.a[5], dance: s.a[7] || s.o === 'dance', t: p.t, scared: s.w > 0 }, dt); }
     const top = p.y + (p.car ? p.car.S.hr + 1.1 : 2.55), d = hypot(p.x - cam.x, p.z - cam.z), z = clamp(d / 9, 1, 9), A = p.nm, on = vis && !s.rd && !(s.a[8] && !p.car); A.visible = on && d < 260; A.position.set(p.x, top + z * .1, p.z); A.scale.set(A.userData.k[0] * z, A.userData.k[1] * z, 1); if (p.b) { p.bt -= dt; if (p.bt <= 0) { popB(p.b); p.b = null; } else { place(p.b, p.x, top + z * .3, p.z, vis); } }
   }
 }

@@ -50,7 +50,7 @@ const inCity = (x, z) => x > -271 && x < 271 && z > -271 && z < 271;
 export function baseH(x, z) {
   if (x > 900) return 0;                                  // the sewer lair lives far away
   if (!inCity(x, z)) {
-    if (x < -312) return landH(x, z);                       // the countryside
+    if (x < -312 || z < -424 || z > 470 || x > 318) return landH(x, z);                       // the countryside
     if (z >= 271 && z < 320 && Math.abs(x) < 271) return .15 - Math.max(0, z - 276) * .07;
     return -3.4;
   }
@@ -105,7 +105,7 @@ class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
   quad(a, b, c, d, uv, col, col2) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (nx * nx + ny * ny + nz * nz < 1e-12) { const wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; nx = wy * vz - wz * vy; ny = wz * vx - wx * vz; nz = wx * vy - wy * vx; if (nx * nx + ny * ny + nz * nz < 1e-12) ny = 1; } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const c1 = Array.isArray(col) ? col : rgb(col), c2 = col2 ? rgb(col2) : c1;
     for (const [v, t, k] of [[a, 0, c1], [b, 1, c1], [c, 2, c2], [a, 0, c1], [c, 2, c2], [d, 3, c2]]) {
       this.p.push(...v); this.n.push(nx, ny, nz); this.u.push(uv[t * 2], uv[t * 2 + 1]); this.c.push(...k);
@@ -410,7 +410,7 @@ const SPECIAL = {
   '6,6,-1,1': { key: 'paint', sign: 34, col: '#5fc4dc', awc: '#1287a8' }, '2,6,-1,3': { key: 'donut', sign: 35, col: '#ffd3a1', awc: '#ff8fb4' }
 };
 
-const rail = (x, q) => { const gaps = x < 0 ? [[-70.4, -57.6], [57.6, 70.4]] : [[17.6, 22.4]]; let s = [[q - 15, q + 15]]; for (const [a, b] of gaps) s = s.flatMap(([l, h]) => [[l, Math.min(h, a)], [Math.max(l, b), h]].filter(e => e[1] - e[0] > .1)); return s.map(([l, h]) => [x, (l + h) / 2, .1, h - l]); };
+const rail = (x, q) => { const gaps = x < 0 ? [[-70.4, -57.6], [57.6, 70.4]] : [[17.6, 22.4], [-70.4, -57.6]]; let s = [[q - 15, q + 15]]; for (const [a, b] of gaps) s = s.flatMap(([l, h]) => [[l, Math.min(h, a)], [Math.max(l, b), h]].filter(e => e[1] - e[0] > .1)); return s.map(([l, h]) => [x, (l + h) / 2, .1, h - l]); };
 export function buildCity(scene) {
   const g0 = new THREE.Group(); scene.add(g0);
   // ground
@@ -419,8 +419,8 @@ export function buildCity(scene) {
   for (let i = -2; i < 2; i++) { const a = i * 136, b = a + 136; pr(-272, a, -264, b); pr(264, a, 272, b); pr(a, -272, b, -264); pr(a, 264, b, 272); }
   const g = G('plain', 0, 0);
   for (const [x, z, w, d] of [[-272, 0, .8, 544], [272, 0, .8, 544], [0, -272, 544, .8]]) { g.box(x, -3.4, z, w, 3.6, d, '#cfc3b2'); }
-  for (let q = -270; q < 270; q += 3) for (const [x, z] of [[-271.6, q], [271.6, q], [q, -271.6]]) { if ((x < -271 && Math.abs(Math.abs(z) - 64) < 6.5) || (x > 271 && Math.abs(z - 20) < 2.5)) continue; G('plain', x, z).box(x, .15, z, .12, 1, .12, '#e8f0f0'); }
-  for (let q = -255; q < 270; q += 30) for (const [x, z, w, d] of [...rail(-271.6, q), ...rail(271.6, q), [q, -271.6, 30, .1]]) { G('plain', x, z).box(x, 1.12, z, w + .04, .1, d + .04, '#e8f0f0'); addBox(x, z, Math.max(w, .3), Math.max(d, .3), -1, 1.2, { thin: 1 }); }
+  for (let q = -270; q < 270; q += 3) for (const [x, z] of [[-271.6, q], [271.6, q], [q, -271.6]]) { if ((x < -271 && Math.abs(Math.abs(z) - 64) < 6.5) || (x > 271 && (Math.abs(z - 20) < 2.5 || Math.abs(z + 64) < 6.5)) || (z < -271 && Math.abs(x) < 6.5)) continue; G('plain', x, z).box(x, .15, z, .12, 1, .12, '#e8f0f0'); }
+  for (let q = -255; q < 270; q += 30) for (const [x, z, w, d] of [...rail(-271.6, q), ...rail(271.6, q), ...(Math.abs(q) > 21.4 ? [[q, -271.6, 30, .1]] : [[-1, (q - 15 - 6.4) / 2, q - 15], [1, (q + 15 + 6.4) / 2, q + 15]].filter(e => e[0] < 0 ? e[2] < -6.5 : e[2] > 6.5).map(e => [e[1], -271.6, Math.abs(e[2]) - 6.4, .1]))]) { G('plain', x, z).box(x, 1.12, z, w + .04, .1, d + .04, '#e8f0f0'); addBox(x, z, Math.max(w, .3), Math.max(d, .3), -1, 1.2, { thin: 1 }); }
   // beach
   for (let i = -4; i < 4; i++) for (let s = 0; s < 5; s++) { const x0 = i * 68, x1 = x0 + 68, z0 = 271 + s * 10, z1 = z0 + 10, k = 1 / 7; const y0 = baseH(0, z0 + .01), y1 = baseH(0, Math.min(319.9, z1 - .01)); G('sand', x0 + 34, z0).quad([x0, y1, z1], [x1, y1, z1], [x1, y0, z0], [x0, y0, z0], [x0 * k, -z1 * k, x1 * k, -z1 * k, x1 * k, -z0 * k, x0 * k, -z0 * k], '#ffe2a0'); }
   for (let i = 0; i < 26; i++) { const x = rr(-255, 255), z = rr(276, 284), y = baseH(x, z), m = G('plain', x, z); if (Math.abs(x - 96) < 14) continue; m.box(x, y, z, .1, 2.6, .1, '#fff'); const c = pick(['#ff6f61', '#2ba7a0', '#ffd84d', '#f49ac1']); for (let q = 0; q < 8; q++) { const a = q / 8 * 6.283, b = (q + 1) / 8 * 6.283, k = 1.7; m.quad([x + Math.cos(b) * k, y + 2.2, z + Math.sin(b) * k], [x + Math.cos(a) * k, y + 2.2, z + Math.sin(a) * k], [x, y + 2.8, z], [x, y + 2.8, z], [0, 0, 1, 0, 1, 1, 0, 1], q % 2 ? '#fff' : c); } m.box(x + 1.5, y, z, .9, .25, 2.2, c); addBox(x, z, 3, 3, y + 2.1, y + 2.6, { bounce: 1, thin: 1 }); }
@@ -470,7 +470,7 @@ export function buildCity(scene) {
   // tidy ducks: keep 20
   while (spots.ducks.length > 20) spots.ducks.splice(Math.floor(rnd() * spots.ducks.length), 1);
 
-  buildCountry(g0); spots.manholes.push({ n: 'Maple Hollow', x: -404, z: -72 }, { n: 'Pudding Point', x: -358, z: 304 }, { n: 'Mount Yep', x: -640, z: 262 }, { n: 'The Raceway', x: -446, z: -284 });
+  buildCountry(g0); spots.manholes.push({ n: 'Maple Hollow', x: -404, z: -72 }, { n: 'Pudding Point', x: -358, z: 304 }, { n: 'Splash Canyon', x: -626, z: 262 }, { n: 'Mount Yep', x: -20, z: -588 }, { n: 'Cape Banana', x: 396, z: -44 }, { n: 'Coconut Island', x: -64, z: 548 }, { n: 'The Raceway', x: -446, z: -284 });
   late.forEach((f, k) => f(k));
   for (const [k, q] of chunks) { const m = k.split('|')[0], me = new THREE.Mesh(q.build(), mats[m]); me.receiveShadow = true; me.castShadow = !['road', 'asphalt', 'walk', 'grass', 'sand', 'paver', 'mark', 'neon'].includes(m); g0.add(me); }
   chunks.clear();
