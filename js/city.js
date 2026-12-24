@@ -44,6 +44,7 @@ export class Grid {
   }
 }
 export const grid = new Grid();
+grid.del = b => { const c = grid.c; for (let i = Math.floor(b.x0 / c); i <= Math.floor(b.x1 / c); i++) for (let j = Math.floor(b.z0 / c); j <= Math.floor(b.z1 / c); j++) { const l = grid.m.get(i * 4096 + j), k = l ? l.indexOf(b) : -1; if (k >= 0) l.splice(k, 1); } };
 export const ramps = [];
 export const addBox = (x, z, w, d, y0, y1, o) => grid.add({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1, ...o });
 
@@ -336,13 +337,15 @@ function docks(a, b) {
     for (let i = 0; i < 4; i++) stack(cx - 14 + i * 8.5, cz + 13, 1 + Math.floor(rnd() * 2), 0);
     ramp(cx + 13, cz + 6, Math.PI / 2, 4.5, 8, 2.1); for (let i = 0; i < 6; i++) prop('crate', cx - 16 + rnd() * 20, cz + 5 + rnd() * 2);
   } else {
-    for (let r = -1; r <= 1; r++) for (let i = 0; i < 3; i++) if (rnd() < .85) stack(cx - 13 + i * 13, cz + r * 13, 1 + Math.floor(rnd() * 3), 0, 1);
+    for (let r = -1; r <= 1; r++) for (let i = 0; i < 3; i++) if (rnd() < .85) stack(cx - 13 + i * 13, cz + r * 13, 1 + Math.floor(rnd() * 3), 0, 1, (spots.cranes ||= []).length);
     ramp(cx - 6.5, cz + 6.5, -Math.PI / 2, 4.5, 8, 2.3); dumpster(cx + 6, cz + 6.5);
-    // crane
-    const m = '#f0a52b', x = cx + 18.5, z = cz; for (const s of [-1, 1]) { g.box(x, .15, z + s * 7, .9, 22, .9, m); addBox(x, z + s * 7, .9, .9, 0, 22); } g.box(x, 20, z, 1.2, 1.2, 15, m); g.box(x - 6, 22, z, 34, 1.1, 1.4, m); g.box(x + 3, 19, z, 2.4, 2.4, 2.4, '#e8eef0'); g.box(x - 14, 14, z, .08, 8, .08, '#333'); g.box(x - 14, 13, z, 1.6, 1, 1.6, '#d8452f');
+    // crane: only the legs and the rail stand still, js/crane.js moves the rest
+    (spots.cranes ||= []).push([cx, cz]);
+    const m = '#f0a52b', x = cx + 18.5, z = cz; for (const s of [-1, 1]) { g.box(x, .15, z + s * 13, .9, 19.6, .9, m); addBox(x, z + s * 13, .9, .9, 0, 19.6); g.box(x, .15, z + s * 13, 1.7, .7, 1.7, '#3a3f4c'); for (let q = 0; q < 20; q++) g.box(x - .55, 1 + q * .9, z + s * 13, .08, .1, .7, '#8a96a8'); g.box(x, 9, z + s * 13, 1, .5, 1, '#c97f14'); } g.box(x, 19.6, z, 1.3, 1.1, 34, m);
   }
 }
-function stack(x, z, n, y, dck) {
+function stack(x, z, n, y, dck, yd) {
+  if (yd !== undefined) { const c = []; for (let i = 0; i < n; i++) c.push(pick(['#c94b33', '#2c7f8c', '#e0a02d', '#3b5f9a', '#5a8f52', '#d9d4c6'])); (spots.yard ||= []).push([x, z, c, n, yd]); if (n === 3 && rnd() < .6) spots.ducks.push([x, .2 + n * 2.5, z]); return; }
   const g = G('plain', x, z);
   for (let i = 0; i < n; i++) { const c = pick(['#c94b33', '#2c7f8c', '#e0a02d', '#3b5f9a', '#5a8f52', '#d9d4c6']), Y = .15 + i * 2.5, d = C.set(c).multiplyScalar(.78).getHex(); g.box(x, Y, z, 6.1, 2.42, 2.45, c); for (let q = -2.7; q <= 2.8; q += .6) { g.box(x + q, Y + .15, z, .22, 2.1, 2.56, d); } g.box(x, Y, z, 6.2, .16, 2.55, d); g.box(x, Y + 2.3, z, 6.2, .14, 2.55, d); addBox(x, z, 6.1, 2.45, Y - .15, Y + 2.45); }
   if (dck && n === 3 && rnd() < .6) spots.ducks.push([x, .2 + n * 2.5, z]);

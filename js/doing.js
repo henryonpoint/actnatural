@@ -72,7 +72,7 @@ const who = (a, r) => { let b = null, bd = r; for (const p of crowd.list) { if (
 /* ---------- doing it ---------- */
 export function perform(a) {
   const d0 = P.doing; if (d0 && !d0.fired) return; if (d0) finish(1);
-  const L = !G.quick && !G.slide && !G.chair && P.on && !P.swim && !P.net && !G.heat && !G.ski && !P.car && !P.hide && !(P.hold > 0) && a.label ? plan(a.label) : null; if (!L) { a.fn(); return; }
+  const L = !G.quick && !G.crane && !/crane controls/.test(a.label) && !G.slide && !G.chair && P.on && !P.swim && !P.net && !G.heat && !G.ski && !P.car && !P.hide && !(P.hold > 0) && a.label ? plan(a.label) : null; if (!L) { a.fn(); return; }
   const box = target(a), p = /talk|ask|chat|gossip|whisper|clap|compliment|say|greet|advice/i.test(a.label) ? who(a, 2.6) : null, D = { ...L, t: 0, fn: a.fn, at: L.at ?? .5, h: P.h, x: P.x, z: P.z, y: P.y, ox: P.x, oz: P.z, label: a.label, y0: yaw(), n: 0 };
   const ax = a.x ?? P.x, az = a.z ?? P.z, bx = box && clamp(P.x, box.x0, box.x1), bz = box && clamp(P.z, box.z0, box.z1); if (p) D.h = atan2(p.x - P.x, p.z - P.z); else if (box && hypot(bx - P.x, bz - P.z) > .02) { const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2; D.h = atan2(bx * .6 + cx * .4 - P.x, bz * .6 + cz * .4 - P.z); } else if (hypot(ax - P.x, az - P.z) > .35) D.h = atan2(ax - P.x, az - P.z);
   if (a.now) { D.now = 1; D.T = min(D.T, 1); D.seat = D.chair = 0; } else if (!box && P.in && hypot(ax - P.x, az - P.z) < 2 && !p) { D.x = P.x + (ax - P.x) * .7; D.z = P.z + (az - P.z) * .7; }
