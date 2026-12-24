@@ -176,7 +176,7 @@ function ground(kind) {
   return tex(a);
 }
 const SHOPS = ['Bagel Lagoon', 'Pho Real', 'Wok This Way', 'Slurp City', 'Dim Sum & Then Sum', 'Lettuce Eat', 'Pizza the Action', 'Brew Ha Ha', 'Sole Mates', 'Shear Madness', 'Sock Exchange', 'Thai Tanic', 'Nacho Average', 'Curl Up & Dye', 'Frying Nemo', 'Bread Zeppelin', 'Kicks & Giggles', 'Vinyl Frontier', 'Pane in the Glass', 'Tale Waggers Books', 'Juice Almighty', 'Sock It To Me', 'Lawn & Order', 'Spex in the City', 'Surelock Homes', 'Jean Therapy', 'Pawn Shrimp', 'Game Over Arcade', 'Bean Me Up', 'Tan Talize', 'Knead to Know', 'Board Silly',
-  'DISGUISE THE LIMIT', 'NOODLE KING', 'FRESH COAT', 'DONUT PLANET', 'CITY MUSEUM', 'CRITTER CONTROL'];
+  'DISGUISE THE LIMIT', 'NOODLE KING', 'FRESH COAT', 'DONUT PLANET', 'CITY MUSEUM', 'CRITTER CONTROL', 'Boardwalk Arcade'];
 function signs() {
   const [a, g] = cv(2048, 2048), cols = [['#1d2b38', '#ffd166'], ['#d5452f', '#fff4e0'], ['#0f6e62', '#ffe9b8'], ['#f4b731', '#3a2412'], ['#fff6e6', '#c23b2b'], ['#29408f', '#ffffff'], ['#e8628a', '#fff'], ['#f7f3ea', '#184f47']];
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -208,7 +208,9 @@ export function makeMats() {
 /* ---------- build ---------- */
 const chunks = new Map();
 export const G = (m, x, z) => { const k = m + '|' + Math.floor((x + 300) / 150) + '|' + Math.floor((z + 300) / 150); return chunks.get(k) || chunks.set(k, new Geo()).get(k); };
-export const spots = { manholes: [], carts: [], parks: [], ducks: [], lamps: [], trees: [], props: [], lights: [], guards: [], cages: [], benches: [], palms: [], doors: [], fronts: [] };
+export const spots = { manholes: [], carts: [], parks: [], ducks: [], lamps: [], trees: [], props: [], lights: [], guards: [], cages: [], benches: [], palms: [], doors: [], fronts: [], blds: [], occ: [] };
+// buildings you can go up: footprint, roof height and how many stories the windows show
+const storey = o => { o.id = spots.blds.length; o.doors = []; spots.blds.push(o); return o; }, enters = B => { const d = spots.doors.at(-1); d.b = B; B.doors.push(d); }, taken = (x, z, w, d, y) => spots.occ.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, y]), late = [];
 const cyl = (r, h, s = 12, r2 = r) => new THREE.CylinderGeometry(r2, r, h, s).translate(0, h / 2, 0);
 const BRICK = ['#e2694c', '#d1523f', '#f0935c', '#b8596a', '#f2b56b', '#c96a58', '#9a6fb0'], CANDY = ['#ff9f8a', '#74d6cb', '#ffd75e', '#8fbdf5', '#ff98c0', '#b9e27a', '#fff4e4', '#ffb46b'],
   TOWER = ['#ffffff', '#cfe3ee', '#b7d5d8', '#e8dccb', '#c7c9d8', '#9fb7c9'], OFFICE = ['#ffe3b0', '#f0b98a', '#cfe0f2', '#e08f6c', '#a9c3e0', '#ffd0a8'];
@@ -266,23 +268,23 @@ function rows(a, b, k) {
     const h = sp ? 7.6 : noodle ? rr(9, 18) : sea ? rr(7, 11.5) : rr(9.5, 15), w = lw - (noodle ? .1 : 0);
     const sides = [side]; if (i === 0) sides.push(3); if (i === n - 1) sides.push(1);
     const H = bld({ x, z, w, d: dp, h, st, col, shop: shop ? sides : [], roof: pick(['#9a9c9e', '#b0a89c', '#7f868b']) });
-    const fz = cz + s * 20, gg = G('plain', x, z);
+    const fz = cz + s * 20, gg = G('plain', x, z), B = storey({ x, z, w, d: dp, H, rw: w, rd: dp, n: Math.round((H - .15 - (shop ? 4.2 : 0)) / 3.4) + (shop ? 1 : 0) });
     if (shop) {
-      const id = sp ? sp.sign : Math.floor(rnd() * 32); sign(x, 4.42, fz, side, id, Math.min(lw - 1.2, 6)); if (!sp || sp.aw !== 0) awning(x, fz, side, lw - .9, 3.05, sp ? sp.awc : pick(['#d8452f', '#1e8a7a', '#e59a22', '#2f5fa8', '#c2307a']));
+      const id0 = sp ? sp.sign : Math.floor(rnd() * 32), id = sea && i === 1 && !sp && id0 !== 27 ? 38 : id0; sign(x, 4.42, fz, side, id, Math.min(lw - 1.2, 6)); if (!sp || sp.aw !== 0) awning(x, fz, side, lw - .9, 3.05, sp ? sp.awc : pick(['#d8452f', '#1e8a7a', '#e59a22', '#2f5fa8', '#c2307a']));
       if (noodle) { const c = pick(['#ff4f7a', '#39e0d0', '#ffd23f', '#ff7a3d', '#8f7bff']), nx = x + lw / 2 - .7; for (let q = 0; q < 3; q++) G('neon', x, z).box(nx, 5.6 + q * 1.35, fz + s * .75, .16, 1.1, 1.1, c); gg.box(nx, 5.4, fz + s * .75, .1, 4.3, 1.3, '#2a2f36'); if (rnd() < .6) for (let q = 0; q < 4; q++) G('neon', x, z).add(new THREE.SphereGeometry(.3, 10, 8), x - lw * .35 + q * lw * .23, 4.05, fz + s * 1.75, '#ff5a3c', 1, .85, 1); }
-      if (sp) spots[sp.key] = { x, z: fz + s * 2.6, side: s }; if (!sp || sp.key !== 'paint') door(x, fz, side, sp && sp.key === 'costume' ? 'costume' : id % 38 === 27 || (sea && i === 1) ? 'arcade' : FOODY.includes(id % 38) ? 'cafe' : 'shop', id % 38 !== 27 && sea && i === 1 && !sp ? 'Boardwalk Arcade' : nameOf(id));
+      if (sp) spots[sp.key] = { x, z: fz + s * 2.6, side: s }; if (!sp || sp.key !== 'paint') door(x, fz, side, sp && sp.key === 'costume' ? 'costume' : id === 27 || id === 38 ? 'arcade' : FOODY.includes(id) ? 'cafe' : 'shop', nameOf(id)), enters(B);
       if (rnd() < .45 && !sp) { prop('table', x - 1.6, fz + s * 2.2); prop('table', x + 1.8, fz + s * 2.2); }
     } else {
       // stoop, door and a little fire escape
       gg.box(x - 1.6, .15, fz + s * .9, 1.9, .5, 1.8, '#a58a78'); gg.box(x - 1.6, .65, fz + s * .55, 1.9, .5, 1.1, '#a58a78'); addBox(x - 1.6, fz + s * .9, 1.9, 1.8, 0, .55); addBox(x - 1.6, fz + s * .5, 1.9, 1, 0, 1.1);
-      { const own = `${a},${b},${s},${i}` === HOME; door(x - 1.6, fz, side, own ? 'mine' : 'home', own ? 'Sunny Side Apartments' : pick(['the Hendersons', 'the Okafors', 'Mrs. Pickle', 'the Garcias', 'Gus', 'the Nguyens', 'Big Tony', 'the Patels', 'Aunt Bev']) , 1.15); if (own) { spots.home = { x: x - 1.6, z: fz + s * 1.6 }; gg.box(x + 1.7, 1.2, fz + s * .3, 2.2, 1.1, .14, '#ff5b3a'); gg.box(x + 1.7, 1.3, fz + s * .36, 1.9, .9, .1, '#fff4e0'); } }
+      { const own = `${a},${b},${s},${i}` === HOME; door(x - 1.6, fz, side, own ? 'mine' : 'home', own ? 'Sunny Side Apartments' : pick(['the Hendersons', 'the Okafors', 'Mrs. Pickle', 'the Garcias', 'Gus', 'the Nguyens', 'Big Tony', 'the Patels', 'Aunt Bev']) , 1.15); enters(B); if (own) { spots.home = { x: x - 1.6, z: fz + s * 1.6 }; gg.box(x + 1.7, 1.2, fz + s * .3, 2.2, 1.1, .14, '#ff5b3a'); gg.box(x + 1.7, 1.3, fz + s * .36, 1.9, .9, .1, '#fff4e0'); } }
       if (rnd() < .5) { const m = G('plain', x, z); for (let y = 4.4; y < H - 2; y += 3.4) { m.box(x + 1.4, y, fz + s * .6, 3.2, .1, 1.2, '#39424a'); m.box(x + 1.4, y + .9, fz + s * 1.17, 3.2, .06, .06, '#39424a'); for (let q = -1.5; q <= 1.6; q += .5) m.box(x + 1.4 + q, y + .1, fz + s * 1.17, .05, .85, .05, '#39424a'); addBox(x + 1.4, fz + s * .6, 3.2, 1.2, y, y + .1, { thin: 1 }); } }
     }
     if (i === 0 || i === n - 1) for (const q of [0]) if (shop && rnd() < .7) awning(i ? x + w / 2 : x - w / 2, z, i ? 1 : 3, dp - 2, 3.05, pick(['#d8452f', '#1e8a7a', '#e59a22']));
     roofStuff(x, z, w, dp, H, .8);
-    if (sp && sp.key === 'donut') { const t = new THREE.TorusGeometry(2.1, .95, 18, 36); gg.add(t, x, H + 3.4, z + s * 2, '#d99a55'); gg.add(new THREE.TorusGeometry(2.1, .86, 18, 36), x, H + 3.4, z + s * 2.22, '#ff8fb4'); for (let q = 0; q < 26; q++) { const an = rnd() * 6.28, r = rr(1.5, 2.7); gg.add(new THREE.CapsuleGeometry(.07, .2, 3, 6), x + Math.cos(an) * r, H + 3.4 + Math.sin(an) * r, z + s * (3.02 - Math.abs(r - 2.1) * .45), pick(['#fff', '#ffd84d', '#4fc3d9', '#8a5bd6']), 1, 1, 1, 0, 0, rnd() * 3); } gg.box(x, H, z + s * 2, .5, .6, .5, '#666'); }
+    if (sp && sp.key === 'donut') { taken(x, z + s * 2, 7, 3.4, H); const t = new THREE.TorusGeometry(2.1, .95, 18, 36); gg.add(t, x, H + 3.4, z + s * 2, '#d99a55'); gg.add(new THREE.TorusGeometry(2.1, .86, 18, 36), x, H + 3.4, z + s * 2.22, '#ff8fb4'); for (let q = 0; q < 26; q++) { const an = rnd() * 6.28, r = rr(1.5, 2.7); gg.add(new THREE.CapsuleGeometry(.07, .2, 3, 6), x + Math.cos(an) * r, H + 3.4 + Math.sin(an) * r, z + s * (3.02 - Math.abs(r - 2.1) * .45), pick(['#fff', '#ffd84d', '#4fc3d9', '#8a5bd6']), 1, 1, 1, 0, 0, rnd() * 3); } gg.box(x, H, z + s * 2, .5, .6, .5, '#666'); }
     if (rnd() < .22) billboard(x, H, z + s * 3, side, Math.min(w - .6, 8));
-    if (rnd() < .2) spots.ducks.push([x, H + .1, z]);
+    if (rnd() < .2) { spots.ducks.push([x, H + .1, z]); taken(x, z, 1.2, 1.2, H); } if (sp && sp.key === 'costume') taken(x, fz + s * 2.6 + 9, 3, 3, H);
   }
   // back alley
   const g = G('plain', cx, cz);
@@ -301,7 +303,7 @@ export function door(x, z, side, kind, name, y = .15, col = pick(DC)) {
 }
 const dkc = c => C.set(c).multiplyScalar(.75).getStyle();
 function billboard(x, y, z, side, w) {
-  const h = w / 2, id = Math.floor(rnd() * 4), u = (id % 2) / 2, v = id < 2 ? .5 : 0, g = G('plain', x, z), [ux, uz] = [[1, 0], [0, -1], [-1, 0], [0, 1]][side], nx = -uz, nz = ux;
+  taken(x, z, side % 2 ? 1.4 : w + .6, side % 2 ? w + .6 : 1.4, y); const h = w / 2, id = Math.floor(rnd() * 4), u = (id % 2) / 2, v = id < 2 ? .5 : 0, g = G('plain', x, z), [ux, uz] = [[1, 0], [0, -1], [-1, 0], [0, 1]][side], nx = -uz, nz = ux;
   for (const s of [-.35, .35]) g.box(x + ux * w * s, y, z + uz * w * s, .22, 1.5 + h, .22, '#4a5258');
   g.box(x + nx * .12, y + 1.4, z + nz * .12, Math.abs(ux) * w + .3, h + .3, Math.abs(uz) * w + .3, '#a58fc0');
   G('bill', x, z).wall(x - ux * w / 2 + nx * .3, z - uz * w / 2 + nz * .3, x + ux * w / 2 + nx * .3, z + uz * w / 2 + nz * .3, y + 1.55, y + 1.55 + h, [u, v, u + .5, v + .5], '#fff');
@@ -311,22 +313,22 @@ function downtown(a, b) {
   G('paver', cx, cz).top(cx - 20, cz - 20, cx + 20, cz + 20, .165, '#efe6da');
   const tower = (x, z, w, d, h) => {
     const st = pick(['glass', 'glass', 'office', 'brick', 'office']), col = st === 'glass' ? pick(TOWER) : st === 'brick' ? pick(BRICK) : pick(OFFICE);
-    let H = bld({ x, z, w, d, h: h * .5, st, col, shop: all, roof: '#a3a7aa' }); sign(x, 4.45, z + d / 2, 0, Math.floor(rnd() * 32)); sign(x, 4.45, z - d / 2, 2, Math.floor(rnd() * 32));
-    door(x + 2.6, z + d / 2, 0, 'office', pick(['Synergy Partners', 'Blandco', 'Spreadsheets & Sons', 'Yes Sir Inc.', 'Paperclip Global', 'MegaMeh'])); door(x + 2.6, z - d / 2, 2, 'office', pick(['Synergy Partners', 'Blandco', 'Spreadsheets & Sons', 'Paperclip Global', 'MegaMeh']));
+    let H = bld({ x, z, w, d, h: h * .5, st, col, shop: all, roof: '#a3a7aa' }); rnd(); rnd(); const B = storey({ x, z, w, d, H: 0, rw: w - 7, rd: d - 7, n: 0, tower: 1 });
+    door(x + 2.6, z + d / 2, 0, 'office', pick(['Synergy Partners', 'Blandco', 'Spreadsheets & Sons', 'Yes Sir Inc.', 'Paperclip Global', 'MegaMeh'])); enters(B); door(x + 2.6, z - d / 2, 2, 'office', pick(['Synergy Partners', 'Blandco', 'Spreadsheets & Sons', 'Paperclip Global', 'MegaMeh'])); enters(B);
     if (rnd() < .6) awning(x, z + d / 2, 0, Math.min(w - 2, 9), 3.05, pick(['#d8452f', '#1e8a7a', '#e59a22', '#2f5fa8'])); if (rnd() < .6) awning(x, z - d / 2, 2, Math.min(w - 2, 9), 3.05, pick(['#d8452f', '#1e8a7a', '#e59a22', '#2f5fa8']));
-    H = bld({ x, z, w: w - 3, d: d - 3, h: h * .34, st, col, y0: H, roof: '#a3a7aa' }); H = bld({ x, z, w: w - 7, d: d - 7, h: h * .16, st, col, y0: H, roof: '#8f9498' });
-    const g = G('plain', x, z), m = G('metal', x, z); if (rnd() < .55) { m.add(cyl(.3, h * .2, 8, .06), x, H, z, '#dfe5e8'); G('neon', x, z).add(new THREE.SphereGeometry(.35, 8, 6), x, H + h * .2, z, '#ff4a3a'); } else if (rnd() < .5) g.add(new THREE.ConeGeometry((w - 7) * .72, 7, 4), x, H + 3.5, z, pick(['#4d8f86', '#c79a4a', '#6c7680']), 1, 1, 1, Math.PI / 4); else roofStuff(x, z, w - 8, d - 8, H);
+    H = bld({ x, z, w: w - 3, d: d - 3, h: h * .34, st, col, y0: H, roof: '#a3a7aa' }); H = bld({ x, z, w: w - 7, d: d - 7, h: h * .16, st, col, y0: H, roof: '#8f9498' }); B.H = H; B.n = Math.round((H - 4.35) / 3.4) + 1;
+    const g = G('plain', x, z), m = G('metal', x, z); if (rnd() < .55) { taken(x, z, 1, 1, H); addBox(x, z, .7, .7, H, H + h * .2); m.add(cyl(.3, h * .2, 8, .06), x, H, z, '#dfe5e8'); G('neon', x, z).add(new THREE.SphereGeometry(.35, 8, 6), x, H + h * .2, z, '#ff4a3a'); } else if (rnd() < .5) { B.crown = 1; for (const i of [-1, 1]) for (const j of [-1, 1]) { const a = x + i * (w / 2 - 4.1), b = z + j * (d / 2 - 4.1); g.box(a, H, b, .55, 3.9, .55, '#fff4e0'); addBox(a, b, .55, .55, H, H + 3.9); } g.add(new THREE.ConeGeometry((w - 7) * .72, 7, 4).rotateY(Math.PI / 4), x, H + 7.3, z, pick(['#4d8f86', '#c79a4a', '#6c7680']), 1, 1, (d - 7) / (w - 7)); } else roofStuff(x, z, w - 8, d - 8, H);
   };
   if (t < .3) { tower(cx, cz - 2, 26, 26, hh() * 1.1); for (const [i, j] of [[-16, 16], [16, 16], [-16, -17], [16, -17], [0, 17]]) { G('plain', cx, cz).box(cx + i, .15, cz + j, 2.4, .6, 2.4, '#d8cdbd'); addBox(cx + i, cz + j, 2.4, 2.4, 0, .75); tree(cx + i, cz + j, .8, .7); } }
-  else if (t < .65) { tower(cx - 10.6, cz, 18, 34, hh()); tower(cx + 10.6, cz - 9.5, 18, 19, hh() * .8); const H = bld({ x: cx + 10.6, z: cz + 11, w: 18, d: 16, h: 9, st: 'office', col: pick(OFFICE), shop: all }); roofStuff(cx + 10.6, cz + 11, 18, 16, H); billboard(cx + 10.6, H, cz + 15, 0, 13); spots.ducks.push([cx + 10.6, H + .1, cz + 9]); }
+  else if (t < .65) { tower(cx - 10.6, cz, 18, 34, hh()); tower(cx + 10.6, cz - 9.5, 18, 19, hh() * .8); const H = bld({ x: cx + 10.6, z: cz + 11, w: 18, d: 16, h: 9, st: 'office', col: pick(OFFICE), shop: all }); roofStuff(cx + 10.6, cz + 11, 18, 16, H); const B = storey({ x: cx + 10.6, z: cz + 11, w: 18, d: 16, H, rw: 18, rd: 16, n: 2 }); late.push(k => { const id = [29, 31, 12, 23, 13, 8][k % 6]; sign(cx + 10.6, 4.42, cz + 19, 0, id, 6); door(cx + 10.6, cz + 19, 0, FOODY.includes(id) ? 'cafe' : 'shop', nameOf(id), .15, DC[k % 6]); enters(B); }); taken(cx + 10.6, cz + 9, 1.2, 1.2, H); billboard(cx + 10.6, H, cz + 15, 0, 13); spots.ducks.push([cx + 10.6, H + .1, cz + 9]); }
   else for (const i of [-1, 1]) for (const j of [-1, 1]) tower(cx + i * 10.6, cz + j * 10.6, 18, 18, hh() * rr(.6, 1.05));
 }
 function docks(a, b) {
   const cx = X(a) + 32, cz = X(b) + 32, g = G('plain', cx, cz);
   G('asphalt', cx, cz).top(cx - 20, cz - 20, cx + 20, cz + 20, .165, '#b3aec4', 1 / 8);
   if ((a + b) % 2) {
-    const c = pick(['#8d6d5b', '#5f7f8c', '#a5523f']), H = 9; bld({ x: cx, z: cz - 9, w: 36, d: 18, h: H, st: 'brick', col: c, roof: '#6f777d' });
-    door(cx + 5.5, cz + .02, 0, 'ware', pick(['Warehouse 9', 'Crate Expectations', 'Dock & Roll Storage'])); door(cx - 5.5, cz + .02, 0, 'ware', 'Loading Bay');
+    const c = pick(['#8d6d5b', '#5f7f8c', '#a5523f']), H = 9, B = storey({ x: cx, z: cz - 9, w: 36, d: 18, H: 0, rw: 36, rd: 18, n: 2 }); B.H = bld({ x: cx, z: cz - 9, w: 36, d: 18, h: H, st: 'brick', col: c, roof: '#6f777d' });
+    door(cx + 5.5, cz + .02, 0, 'ware', pick(['Warehouse 9', 'Crate Expectations', 'Dock & Roll Storage'])); enters(B); door(cx - 5.5, cz + .02, 0, 'ware', 'Loading Bay'); enters(B);
     for (let i = -1; i <= 1; i++) { g.box(cx + i * 11, .15, cz + .02, 6, 4.4, .2, '#d9d4c6'); for (let q = 0; q < 6; q++) g.box(cx + i * 11, .4 + q * .7, cz + .08, 5.8, .06, .2, '#9b968a'); }
     for (let i = 0; i < 4; i++) stack(cx - 14 + i * 8.5, cz + 13, 1 + Math.floor(rnd() * 2), 0);
     ramp(cx + 13, cz + 6, Math.PI / 2, 4.5, 8, 2.1); for (let i = 0; i < 6; i++) prop('crate', cx - 16 + rnd() * 20, cz + 5 + rnd() * 2);
@@ -468,6 +470,7 @@ export function buildCity(scene) {
   while (spots.ducks.length > 20) spots.ducks.splice(Math.floor(rnd() * spots.ducks.length), 1);
 
   buildCountry(g0); spots.manholes.push({ n: 'Maple Hollow', x: -404, z: -72 });
+  late.forEach((f, k) => f(k));
   for (const [k, q] of chunks) { const m = k.split('|')[0], me = new THREE.Mesh(q.build(), mats[m]); me.receiveShadow = true; me.castShadow = !['road', 'asphalt', 'walk', 'grass', 'sand', 'paver', 'mark', 'neon'].includes(m); g0.add(me); }
   chunks.clear();
   buildTrees(g0); buildLamps(g0); dressCountry(g0); return g0;

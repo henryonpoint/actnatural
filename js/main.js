@@ -4,6 +4,7 @@ import { landGrid, LAND, ROADS } from './terrain.js';
 import { setupWorld } from './world.js';
 import { JOBS } from './jobs.js';
 import { PLACE, setupPlaces } from './biz.js';
+import { buildOutside } from './outside.js';
 import { crew, crewDraw, openCrew, rideCar } from './crew.js';
 import { X, WATER, MAP, DNAME, addBox, baseH, groundH, grid, Geo, buildCity, makeMats, mats, spots } from './city.js';
 import { G } from './state.js';
@@ -88,7 +89,7 @@ async function boot() {
   await step1(15, 'Painting storefronts'); makeMats(); initMats();
   await step1(40, 'Stacking skyscrapers'); city = buildCity(scene);
   { const d = spots.doors.find(d => d.name === 'Tale Waggers Books' && d.z > 100) || spots.doors.find(d => d.kind === 'shop'); d.kind = 'pets'; d.name = 'Paws & Claws'; spots.petshop = { x: d.x, z: d.z + d.nz * 1.5 }; const g = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 1.25), new THREE.MeshBasicMaterial({ map: petSign() })); g.position.set(d.x - d.nx * .75, 4.97, d.z - d.nz * .72); g.rotation.y = atan2(d.nx, d.nz); city.add ? city.add(g) : scene.add(g); }
-  { const q = setupWorld(); city.add(...q, ...setupPlaces()); buildFronts(city); }
+  { const q = setupWorld(); city.add(...q, ...setupPlaces()); buildFronts(city); buildOutside(city); }
   await step1(65, 'Filling the harbor'); buildWater(); buildSkyline();
   await step1(72, 'Inflating the cars'); warmCars(); await step1(82, 'Waking up the city'); buildProps(); buildCarts(); buildLair(); lairWings(lair); buildMisc();
   crowd = G.crowd = new Crowd(scene, 110); setHero(G.hero || G.look, 1);

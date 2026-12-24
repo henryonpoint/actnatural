@@ -15,7 +15,7 @@ const { sin, cos, abs, min, max, hypot, PI, round, floor, random } = Math, ABC =
 export const crew = { net: null, lead: false, code: '', peers: new Map(), busy: '' }; G.crew = crew;
 export const SAY = PHRASES; const muted = new Set();
 let ev = [], en = 0, timer = 0, since = 0; const wait = new Map(), done = new Map();
-const loc = () => P.in === true ? 'L' : P.in ? 'r' + (G.room?.door.i ?? 0) + (G.room?.fl ? ':' + G.room.fl : '') : '';
+const loc = () => P.in === true ? 'L' : P.in ? (G.room?.FL?.l[G.room.FL.g + G.room.fl]?.sh ? 't' + G.room.door.b.id : 'r' + (G.room?.door.i ?? 0)) + (G.room?.fl ? ':' + G.room.fl : '') : '';
 export const leader = () => crew.lead || !crew.net ? null : [...crew.peers.values()].find(p => p.s.lead) || null;
 /* ---------- what I tell everyone, about 12 times a second ---------- */
 function mine() {
