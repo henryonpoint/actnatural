@@ -1,4 +1,5 @@
 // Interiors. Every door in the city leads to one of these. A room is built when you walk in and thrown away when you leave.
+import { placeAll, openDecor } from './decor.js';
 import * as THREE from 'three';
 import { holRoom } from './holiday.js';
 import { losClear, Geo, grid, addBox, mats, spots } from './city.js';
@@ -22,7 +23,7 @@ import { Pet, PETS, addPet, openPets, active } from './pets.js';
 export const RX = 1300; const PI = Math.PI;
 const cool = {}; // door + thing -> when it is restocked
 const boxG = {};
-function rbox(w, h, d, r = .08) { // soft-edged box
+export function rbox(w, h, d, r = .08) { // soft-edged box
   const k = [w, h, d, r].map(v => v.toFixed(2)).join(); if (boxG[k]) return boxG[k]; r = Math.min(r, w / 2, h / 2, d / 2); const g = new THREE.BoxGeometry(w, h, d, 3, 3, 3).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal, H = [w / 2, h / 2, d / 2];
   for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)].map((q, a) => { const e = H[a], t = Math.round((q / (2 * e) + .5) * 3); return [-e, -e + r, e - r, e][t]; }), c = v.map((q, a) => Math.max(-H[a] + r, Math.min(H[a] - r, q))), o = v.map((q, a) => q - c[a]), l = Math.hypot(...o) || 1; p.setXYZ(i, c[0] + o[0] / l * r, c[1] + o[1] / l * r, c[2] + o[2] / l * r); n.setXYZ(i, o[0] / l, o[1] / l, o[2] / l); }
   return boxG[k] = g;
@@ -188,12 +189,12 @@ function mine(S) {
   if (has('bed')) { bs(-5.4, 0, -4, 3, .5, 2.6, '#2f8f86', .2); b(-5.4, .4, -4, 2.8, .45, 2.4, '#5fc4f0', .22); b(-6.3, .8, -4, .7, .25, 1.6, '#fff', .12); act(-5.4, -2.3, 1.8, 'Sleep until morning', () => { G.day = .34; rest(.5); SFX.clear(); toast('Zzz. Good morning, city.'); save(); }); } if (has('tub')) { c(-1.6, 0, -4, 1.2, .8, '#fff4e0', 1.35); c(-1.6, .7, -4, 1.15, .12, '#8a5a34'); S.s(-1.6, -4, 2.2, 2.2, .8); act(-1.6, -2.5, 1.6, 'Soak in the mud', () => { rest(.3); P.zoom = G.t + 60; SFX.splash(); burst(P.x, 1, P.z, 24, ['#8a5a34', '#a8703f'], .16, 5); toast('Glorious. Super fast for a full minute.'); }); }
   if (has('rug')) for (let i = 0; i < 5; i++) c(1.5, .014 + i * .008, 1.4, 2.6 - i * .5, .01, POP[i]); if (has('sofa')) { bs(1.5, 0, 3.6, 3.6, .6, 1.2, '#ff6b4a', .16); b(1.5, .5, 4.1, 3.6, .75, .4, '#ff8a6a', .16); } if (has('tv')) { b(2.4, 1.3, -5.4, 4.4, 2.5, .16, '#2a2438'); S.glow(2.4, 1.44, -5.3, 4.1, 2.2, .03, '#8fe3f2'); act(2.4, -4, 2, 'Watch gator documentaries', () => toast(PK(['"The gator can wait for hours." Relatable.', '"Its only natural enemy: the ladder."', 'You wave at a cousin.']))); }
   if (has('plants')) { plant(S, -7, -1); plant(S, 7, 1); plant(S, 7, 4.6); } if (has('lamp')) for (const x of [-3.6, 4.2]) { c(x, 0, -5, .2, .3, '#8a96a0', .14); S.n.add(new THREE.CapsuleGeometry(.14, .6, 5, 12), RX + x, .8, -5, '#ff7ad0'); } if (has('juke')) { bs(6.6, 0, -1.6, 1, 2.1, 1.3, '#c2487f', .3); S.glow(6.06, .8, -1.6, .03, .9, .9, '#ffe27a'); act(5.6, -1.6, 1.6, 'Dance', () => { P.dance = 5; SFX.clear(); }); }
-  if (has('fish')) { b(-1, 1.6, -5.42, 2.6, 1.6, .1, '#8a5a3c'); const L = Object.keys(G.fish || {}); L.slice(0, 8).forEach((k, i) => { const q = fun.FISH.find(f => f.id === k), x = -1.8 + (i % 4) * .54, y = 2 + (i >> 2) * .6; if (q) { o(x, y, -5.3, .2, q.c, 1, .6, .4); o(x - .22, y, -5.3, .1, q.c, .6, 1, .3); } }); } sign(tr('Casa Willie'), 0, 3.35, -5.42, 3.6, .7, '#ff6b4a', '#fff4e0', 'Shrikhand');
+  if (has('fish')) { b(-1, 1.6, -5.42, 2.6, 1.6, .1, '#8a5a3c'); const L = Object.keys(G.fish || {}); L.slice(0, 8).forEach((k, i) => { const q = fun.FISH.find(f => f.id === k), x = -1.8 + (i % 4) * .54, y = 2 + (i >> 2) * .6; if (q) { o(x, y, -5.3, .2, q.c, 1, .6, .4); o(x - .22, y, -5.3, .1, q.c, .6, 1, .3); } }); } placeAll(S, H); act(3.6, 4.4, 1.5, 'Decorate your home', () => openDecor()); sign(tr('Casa Willie'), 0, 3.35, -5.42, 3.6, .7, '#ff6b4a', '#fff4e0', 'Shrikhand');
 }
 
 /* ---------- coming and going ---------- */
 function drop() { dropOrder(cur); if (!cur) return; (cur.pets || []).forEach(p => p.drop()); scene.remove(cur.g); cur.g.traverse(m => { if (m.isMesh) { if (!m.isSkinnedMesh) m.geometry.dispose(); m.material.map?.dispose(); } }); for (const p of cur.npcs) { freeCone(p.cone); p.cone = null; crowd.remove(p); } for (const [k, l] of [...grid.m]) if (l.some(b => b.room)) grid.m.delete(k); cur = null; }
-function redo() { const x = P.x, z = P.z, d = cur.door, f = cur.fl; drop(); cur = G.room = build(d, f); scene.add(cur.g); }
+export function redo() { const x = P.x, z = P.z, d = cur.door, f = cur.fl; drop(); cur = G.room = build(d, f); scene.add(cur.g); }
 export function enter(d) { G.lastDoor = d; drop(); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; holRoom(cur); warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); SFX.door(); (G.visited ||= {})[d.kind] = 1; }
 export const dropRoom = () => { drop(); G.room = null; P.in = false; };
 export function leave() { if (G.cell) return; const d = cur.door; drop(); G.room = null; P.in = false; popOut(d); SFX.door(); }

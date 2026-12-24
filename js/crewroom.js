@@ -7,6 +7,7 @@ import { emote } from './play.js';
 import { crew, leader, sendJam } from './crew.js';
 import { HEROES, heroName } from './heroes.js';
 import { settle } from './doing.js';
+import { cardTable } from './cards.js';
 import { rest, chew } from './items.js';
 const { sin, cos, abs, max, min, PI, floor, random } = Math, W = '#fff4e0', WD = '#b5764a', INK = '#2a2438', MT = '#c9d3dd', POP = ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62'], COL = { gator: '#6fae3c', rat: '#c98a5a', possum: '#b05ad0', pigeon: '#5b86e8', penguin: '#ffc53d' };
 export const members = () => { if (!crew.net) return [{ id: 'me', n: heroName(), k: G.hero || G.look, me: 1 }]; const L = leader()?.id || crew.net.id; return [{ id: crew.net.id, n: heroName(), k: G.hero || G.look, me: 1 }, ...[...crew.peers.values()].map(p => ({ id: p.id, n: p.s.n, k: p.s.k, p }))].sort((a, b) => (b.id === L) - (a.id === L) || (a.id < b.id ? -1 : 1)); };
@@ -26,6 +27,7 @@ export function crewRoom(S) {
   for (const [x, z, c] of [[-8.2, -2.3, '#ff8fb4'], [-8.4, -.4, '#ffc53d'], [-8.2, 1.5, '#4cc9b0']]) { S.o(x, .3, z, .78, c, 1, .6, 1); S.o(x + .4, .6, z, .5, c, .5, .8, 1.1); S.s(x, z, 1, 1, .4); seat(x, z, -PI / 2, .08, 'Watch from a beanbag'); }
   // the round table: six stools and a bowl that never empties
   { const x = 1.6, z = -.4; S.c(x, .024, z, 3.2, .02, '#c2307a'); S.c(x, .034, z, 2.8, .02, '#ffd0e4'); S.c(x, 0, z, .5, .1, INK); S.c(x, 0, z, .14, .8, INK); S.c(x, .8, z, 1.35, .12, '#8a4a34'); S.s(x, z, 2.1, 2.1, .92); S.c(x, .92, z, .42, .2, '#ffc53d', .55); for (let i = 0; i < 12; i++) S.o(x + cos(i * 2.4) * .26, 1.12, z + sin(i * 2.4) * .26, .13, POP[i % 7]); for (let i = 0; i < 6; i++) { const a = i * PI / 3, r = 2.05, X = x + sin(a) * r, Z = z + cos(a) * r; S.c(X, 0, Z, .3, .46, POP[i]); S.c(X, .46, Z, .36, .1, W); S.act(x + sin(a) * 2.7, z + cos(a) * 2.7, .85, 'Sit at the round table', () => { settle({ k: PK(['eat', 'talk', 'sit']), x: O + X, z: Z, y: .04, h: a + PI, prop: null }); rest(.1); }); } }
+  cardTable(S, -6.3, 5);
   // dance floor and jukebox
   { const g = new THREE.InstancedMesh(new THREE.BoxGeometry(1.14, .06, 1.14), new THREE.MeshBasicMaterial(), 15), m = new THREE.Matrix4(); for (let i = 0; i < 15; i++) { g.setMatrixAt(i, m.makeTranslation(O - 1.6 + (i % 5) * 1.2, .05, 4.6 + (i / 5 | 0) * 1.2)); g.setColorAt(i, new THREE.Color(POP[i % 7])); } S.g.add(g); tiles = g; S.b(.8, 0, 8.3, 0, 0, 0, W); S.bs(5.9, 0, 6.6, 1.1, 1.7, 1.3, '#c2307a'); S.o(5.9, 1.7, 6.6, .62, '#c2307a', .9, 1, 1); S.glow(5.33, .4, 6.6, .04, .7, .9, '#ffd23f'); S.glow(5.33, 1.3, 6.6, .04, .3, .9, '#7ff0e0'); S.act(4.6, 6.6, 1.2, 'Put a song on for everybody', () => { const n = floor(random() * 4); startJam(n); sendJam(n); }); S.act(.8, 5.8, 2, 'Dance', () => { settle({ k: 'dance', x: P.x, z: P.z, y: P.y, h: P.h }); }); }
   // the wall of fame

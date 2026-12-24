@@ -32,6 +32,7 @@ import { liftTop, skiActs, skiStep, skiTick, skiPose, chairStep, hopOff, takeOff
 import { openCo, coKey } from './co.js';
 import { handKey, holding } from './hand.js';
 import { groundActs, groundTick } from './bag.js';
+import { decoKey, decorating } from './decor.js';
 import { crew, crewActs, crewTick, crewSlap, rideStep, rideDraw, hopOut, speak } from './crew.js';
 import { landH } from './terrain.js';
 export { leaveRoom };
@@ -281,7 +282,7 @@ function swipe(c) {
 }
 /* ---------- Willie ---------- */
 export function key(k) {
-  if (handKey(k)) return;
+  if (decoKey(k) || handKey(k)) return;
   if (crew.net && /^Digit[1-6]$/.test(k)) return speak(+k[5] - 1);
   if (k === 'KeyE') { if (G.act) perform(G.act); else if (P.doing) P.doing.T = 0; } if (k === 'KeyF') carKey(); if (k === 'KeyQ') { if (G.golf) endGolf(); else whip(); } if ((k === 'KeyC' || k === 'ControlLeft') && !P.car) { P.sneak = !P.sneak; SFX.ui(); } if (k === 'KeyR') eatOne(); if (k === 'KeyV') snap(); if (k === 'KeyB') peel(); if (k === 'KeyG') throwBall(); if (k === 'Space' && !P.car) P.jb = .14;
   if (k === 'KeyN') { openGps(); return; } if (k === 'KeyJ') { garage(); return; } if (k === 'KeyO') { openCo(); return; } if (k === 'KeyU') { coKey(); return; } if (k === 'KeyH' && P.car) { P.car.own?.u?.moo ? SFX.moo() : SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
@@ -341,7 +342,7 @@ export function drawGator(dt) {
 const ridePose = () => { if (!P.doing) poseNow(); return P.lamp ? poseAt('lamp', G.t, 0) : G.slide ? slidePose() : P.crawl ? poseAt('crawl', P.crT || 0, 0) : null; };
 /* ---------- things you can do ---------- */
 const LINES = ['"Yes, I too enjoy taxes."', '"Greetings, fellow mammal."', '"This is my normal human nose."', '"Boy, these knees, am I right?"', '"I also pay rent."', '"How about that local sports team?"', '"I am 100 percent not wet."'];
-function findAct() { // what a story wants you to do beats whatever happens to be lying next to it
+function findAct() { if (decorating()) return null; // what a story wants you to do beats whatever happens to be lying next to it
   const act = findAct0(); if (!G.acts || !G.acts.length || P.net > 0 || P.ride || P.hide || G.golf) return act; let b = null, bd = 99, soft = null; for (const a of G.acts) { if (P.in === 'room' ? (a.fl || 0) !== (G.room.fl || 0) : P.in) continue; if ((P.car || G.ski) && !a.car) continue; const d = hypot(P.x - a.x, P.z - a.z); if (d > (a.r || 2.4)) continue; if (a.soft) { soft = a; continue; } if (d < bd) { bd = d; b = a; } } if (!b && !act) b = soft; return b ? { label: b.label, fn: b.fn, x: b.x, z: b.z, now: 1 } : act;
 }
 function findAct0() {
