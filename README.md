@@ -32,6 +32,8 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Offices full of people at desks, and computers you can use: mail, Swamp Sweeper, paint, search, a printer, and a boss who walks by
 - Talk to anyone indoors, or type in the chat box and see how people nearby react
 - Play together with a five-letter crew code: see each other, ride along, share the leader's safe, chat, spring each other from jail. Crew chat takes out rude words, links and phone numbers, and the leader can limit it to set phrases
+- Critter Control and the police follow you indoors: hide in the furniture, climb out a window, ride the elevator, or act like a lamp
+- Goggle, a working search engine (office computers, the lair, the menu): searches the whole game with map directions, does sums, and looks things up in Simple English Wikipedia
 - Day and night, touch controls, gamepad support, autosave in the browser
 
 ## Where things live
@@ -41,6 +43,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - `js/work.js` indoor jobs, `js/games.js` video games, `js/lair.js` the kitchen and den
 - `js/goods.js` products and what each shop stocks, `js/stores.js` the shopping screen and shelves, `js/cafe.js` menus and drinks, `js/pc.js` the office computers, `js/folk.js` the people indoors, `js/chat.js` speech balloons and chat
 - `js/biz.js` every business, office and house floor plan
+- `js/raid.js` chases that come indoors, `js/goggle.js` the search engine
 - `js/net.js` how players connect (the live room inside Claude; on any other website PeerJS, with an encrypted public web relay as backup). `check.html` tests a connection, `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it
 - `js/world.js` country traffic, crimes, police routing, jail; `js/jobs.js` the jobs; `js/safe.js` the home safe

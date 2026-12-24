@@ -3,6 +3,7 @@
 const { sin, cos, abs, max, min, PI, floor } = Math, S = (t, r, o = 0) => sin(t * r + o), ez = u => { u = max(0, min(1, u)); return u * u * (3 - 2 * u); }, up = (u, a, b) => ez((u - a) / (b - a)), hump = (u, a, b) => sin(PI * max(0, min(1, (u - a) / (b - a)))), D = [.05, .16, -.25];
 const talk = (t, k = 1) => ({ l: [-.55 - S(t, 5) * .35 * k, .25, -1.1 - S(t, 6.3) * .35], r: [-.7 + S(t, 4.4) * .45 * k, .3, -1 + S(t, 5.6) * .4], ty: S(t, 2.2) * .18, hy: S(t, 3.1) * .15, jaw: 1 });
 export const POSE = {
+  lamp: t => ({ l: [.02, .06, -.04], r: [.02, .06, -.04], tx: 0, hx: -.06, hy: S(t, 1.3) * .03 }),
   reach: (t, u) => { const o = up(u, 0, .4) - up(u, .5, .85); return { l: [.1, .2, -.5], r: [-.35 - o * 1.2, .05 - o * .1, -.9 + o * .75], tx: .08 + o * .42, hx: -o * .2, ty: -.25 * o }; },
   low: (t, u) => { const o = up(u, 0, .4) - up(u, .55, .95); return { l: [-.4 * o, .3, -.6], r: [-.5 - o * .7, 0, -.5 + o * .4], tx: .15 + o * .75, hx: -.3 * o, legs: o > .3 ? 'squat' : 0 }; },
   show: (t, u) => ({ l: [-.4, .5, -1.1], r: [-2.75 + S(t, 9) * .06, .05, -.25], tx: -.08, hx: -.35, jaw: .5, hop: abs(S(t, 8)) * .05 }),
