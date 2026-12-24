@@ -1,5 +1,5 @@
 // The far away lands: the snowy north, Coconut Island in the south, Cape Banana in the east, and the moon.
-const { min, max, sin, cos, abs, hypot, floor, exp, PI } = Math, cl = (v, a, b) => max(a, min(b, v)), sm = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, mix = (a, b, t) => a + (b - a) * t;
+const { min, max, sin, cos, abs, hypot, floor, exp, PI, atan2 } = Math, cl = (v, a, b) => max(a, min(b, v)), sm = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, mix = (a, b, t) => a + (b - a) * t;
 const hs = (i, j) => { const q = sin(i * 127.1 + j * 311.7) * 43758.5; return q - floor(q); }, ns = (x, z) => { const i = floor(x), j = floor(z), u = sm(0, 1, x - i), v = sm(0, 1, z - j); return mix(mix(hs(i, j), hs(i + 1, j), u), mix(hs(i, j + 1), hs(i + 1, j + 1), u), v); };
 const flat = (h, x, z, [cx, cz, a, b, y], f = 16) => { const d = max(abs(x - cx) - a, abs(z - cz) - b); return mix(y, h, sm(0, f, d)); };
 const roadD = (p, x, z) => { let b = 1e9, y = 0; for (let i = 0; i < p.length - 1; i++) { const [ax, az, ay] = p[i], [bx, bz, by] = p[i + 1], dx = bx - ax, dz = bz - az, t = cl(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = hypot(x - ax - dx * t, z - az - dz * t); if (d < b) { b = d; y = ay + (by - ay) * t; } } return [b, y]; };
@@ -8,6 +8,8 @@ export function grid0(L) { if (!L.H) { L.H = new Float32Array(L.W * L.D); for (l
 export const landAt = (x, z) => { for (const L of LANDS) if (x > L.x0 && x < L.x1 - L.s && z > L.z0 && z < L.z1 - L.s) return L; return null; };
 export function gridH(L, x, z) { const { H, W } = grid0(L), u = (x - L.x0) / L.s, v = (z - L.z0) / L.s, i = floor(u), j = floor(v), a = u - i, b = v - j, k = j * W + i, h00 = H[k], h10 = H[k + 1], h01 = H[k + W], h11 = H[k + W + 1]; return a + b < 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b); }
 
+// a coast that wanders: how far inside the shore you are, with rounded corners, bays and headlands. ex and ez are distances to the nearest sides
+const coast = (ex, ez, R) => { const a = max(0, R - ex), b = max(0, R - ez); return a > 0 && b > 0 ? R - hypot(a, b) : min(ex, ez); }, wob = (t, s, big, small) => (ns(t / 95, s) - .42) * big + (ns(t / 34, s + 7) - .5) * small + (ns(t / 13, s + 3) - .5) * 7;
 /* ================= Mount Yep, across the water to the north =================
    u runs from 0 at the village to 1 at the top. Downhill is toward the city. */
 export const YEP = { zb: -650, zt: -1190, base: 10 };
@@ -32,24 +34,24 @@ function north(x, z) {
   if (u > .955 && u < 1.055) { const w = sm(74, 46, abs(x)) * sm(.955, .985, u); h = mix(h, YEP.base + (332 - YEP.base) * .985, w); const w2 = sm(44, 26, abs(x + 300)) * sm(.94, .97, u); h = mix(h, hill(-300, .965), w2); }
   if (u > .4 && u < .5) h = mix(h, hill(232, .437), sm(48, 26, abs(x - 236)) * sm(.415, .435, u) * sm(.5, .47, u));
   for (const f of NFLAT) h = flat(h, x, z, f, u > 0 ? 6 : 22); { const [d, y] = roadD(NROAD, x, z); h = mix(y, h, sm(5, 17, d)); }
-  const e = min(x + 446, 366 - x, -432 - z, z + 1262) + ns(x / 26, z / 26) * 14 - 6; const br = sm(16, 7, abs(x)) * sm(-430, -436, z); return mix(-4.6, h, max(sm(0, 30, e), br * sm(-430, -438, z)));
+  const mid = sm(34, 80, abs(x)), e = coast(min(x + 456 + wob(z, 5, 120, 34), 372 - x + wob(z, 21, 130, 34)), min(-434 - z - mid * (26 + max(0, wob(x, 33, 150, 40))), z + 1268 + wob(x, 47, 90, 30)), 120) + ns(x / 26, z / 26) * 10 - 5; const br = sm(16, 7, abs(x)) * sm(-430, -436, z); return mix(-4.6, h, max(sm(0, 30, e), br * sm(-430, -438, z)));
 }
-export const NORTH = land('north', -456, 376, -1272, -424, 4, north, (h, st, z) => h < .5 ? '#e8eef6' : st > 1.45 ? '#8a86a4' : st > 1.05 ? '#b0aec6' : '#ffffff');
-export const snowW = (x, z) => z > -424 || z < -1272 || x < -456 || x > 376 ? 0 : sm(1.2, 3, gridH(NORTH, cl(x, -452, 368), cl(z, -1268, -430)));
+export const NORTH = land('north', -560, 480, -1340, -424, 4, north, (h, st, z) => h < .5 ? '#e8eef6' : st > 1.45 ? '#8a86a4' : st > 1.05 ? '#b0aec6' : '#ffffff');
+export const snowW = (x, z) => z > -424 || z < -1340 || x < -560 || x > 480 ? 0 : sm(1.2, 3, gridH(NORTH, cl(x, -556, 472), cl(z, -1336, -430)));
 export const nroad = NROAD;
 /* ================= Coconut Island ================= */
-export const VOLC = [30, 640], ISLE_FLAT = [[-70, 560, 42, 26, 2.2], [104, 566, 26, 20, 2.4], [-104, 662, 22, 20, 6]];
-export const ISLE = land('isle', -230, 210, 470, 800, 4, (x, z) => {
-  const d = hypot((x + 10) / 178, (z - 636) / 132) + (ns(x / 40, z / 40) - .5) * .2; let h = mix(9, -4.6, sm(.5, 1, d)) + ns(x / 24, z / 24) * 3 * sm(.95, .6, d); const v = hypot(x - VOLC[0], z - VOLC[1]), k = 92 * exp(-((v / 44) ** 1.5)); h += k + (v > 14 ? (1 - abs(ns(x / 17, z / 17) * 2 - 1)) * k * .16 : 0); if (v < 17) h = mix(56, h, sm(8, 17, v)); for (const f of ISLE_FLAT) h = flat(h, x, z, f, 18); const [q, y] = roadD([[-60, 580, 3], [-88, 640, 5.4], [-104, 662, 6]], x, z); return mix(y, h, sm(2, 9, q));
+export const ISLETS = [[214, 540, 26], [-226, 742, 30], [176, 796, 22]], VOLC = [30, 640], ISLE_FLAT = [[-70, 560, 42, 26, 2.2], [104, 566, 26, 20, 2.4], [-104, 662, 22, 20, 6]];
+export const ISLE = land('isle', -300, 290, 452, 852, 4, (x, z) => {
+  const a0 = atan2((x + 10) / 178, (z - 636) / 132), d = min(hypot((x + 10) / 178, (z - 636) / 132) + (ns(x / 40, z / 40) - .5) * .2 - .13 * sin(3 * a0 + 8.55) - .09 * sin(5 * a0 + 14.25), ...ISLETS.map(([a, b, r]) => hypot(x - a, z - b) / r * .82 + (ns(x / 12, z / 12) - .5) * .3)); let h = mix(9, -4.6, sm(.5, 1, d)) + ns(x / 24, z / 24) * 3 * sm(.95, .6, d); const v = hypot(x - VOLC[0], z - VOLC[1]), k = 92 * exp(-((v / 44) ** 1.5)); h += k + (v > 14 ? (1 - abs(ns(x / 17, z / 17) * 2 - 1)) * k * .16 : 0); if (v < 17) h = mix(56, h, sm(8, 17, v)); for (const f of ISLE_FLAT) h = flat(h, x, z, f, 18); const [q, y] = roadD([[-60, 580, 3], [-88, 640, 5.4], [-104, 662, 6]], x, z); return mix(y, h, sm(2, 9, q));
 }, (h, st) => h < 1.7 ? '#ffe2a0' : h > 44 ? '#6a4a52' : st > .8 ? '#8a6a5e' : h > 26 ? '#7a8a4e' : '#6fc454');
 /* ================= Cape Banana ================= */
-export const PAD = [548, -36];
-export const CAPE = land('cape', 318, 716, -236, 236, 4, (x, z) => { const e = min(x - 326, 706 - x, z + 226, 226 - z) + ns(x / 28, z / 28) * 16 - 6; let h = 2.4 + ns(x / 40, z / 40) * 2.4 + ns(x / 16, z / 16) * .5; h += 11 * exp(-(((x - 660) / 34) ** 2) - ((z - 150) / 50) ** 2); for (const f of [[548, -36, 40, 40, 3], [420, 10, 54, 46, 3], [470, -64, 120, 10, 3]]) h = flat(h, x, z, f, 14); const b = sm(14, 7, abs(z + 64)) * sm(334, 326, x); return mix(-4.6, mix(h, 3, b), max(sm(0, 26, e), b)); }, h => h < 1.4 ? '#ffe2a0' : '#93c653');
+export const PAD = [548, -36], LAGOON = [530, 190], LIGHT = [728, 108];
+export const CAPE = land('cape', 288, 812, -190, 412, 4, (x, z) => { const a = atan2(x - LAGOON[0], LAGOON[1] - z), e = 104 * Math.sqrt(max(0, 1 - (a / (a < 0 ? 1.34 : 2.4)) ** 2)) - (a < -1.34 || a > 2.4 ? 60 : 0) + wob(a * 235, 61, 34, 22) - abs(hypot(x - LAGOON[0], z - LAGOON[1]) - 235) + ns(x / 24, z / 24) * 8 - 4; let h = 2.4 + ns(x / 40, z / 40) * 2.4 + ns(x / 16, z / 16) * .5; h += 17 * exp(-(((x - LIGHT[0]) / 34) ** 2) - ((z - LIGHT[1]) / 40) ** 2) + 5 * exp(-(((x - 640) / 40) ** 2) - ((z + 60) / 36) ** 2); for (const f of [[548, -36, 40, 40, 3], [420, 10, 54, 46, 3], [470, -64, 120, 10, 3], [LIGHT[0], LIGHT[1], 7, 7, 19]]) h = flat(h, x, z, f, 14); const b = sm(15, 8, abs(z + 64)) * sm(384, 366, x); return mix(-4.6, mix(h, 3, b), max(sm(0, 26, e), b)); }, h => h < 1.4 ? '#ffe2a0' : '#93c653');
 /* ================= the moon ================= */
 const CR = [[-60, 1780, 34, 9], [70, 1720, 26, 7], [30, 1890, 44, 12], [-120, 1880, 22, 6], [130, 1840, 30, 8], [-20, 1660, 18, 5], [-150, 1720, 26, 7], [150, 1660, 20, 5], [-60, 1950, 24, 6], [100, 1950, 20, 5]];
 export const MOON = land('moon', -260, 260, 1540, 2060, 4, (x, z) => { let h = 8 + ns(x / 60, z / 60) * 9 + ns(x / 17, z / 17) * 1.6; for (const [cx, cz, r, d] of CR) { const q = hypot(x - cx, z - cz) / r; if (q < 1.6) h += q < 1 ? -d * (1 - q * q) + d * .34 * sm(.7, 1, q) : d * .34 * (1 - sm(1, 1.6, q)); } h = flat(h, x, z, [0, 1800, 16, 16, 11], 12); const e = hypot(x, z - 1800); return h + sm(205, 250, e) * 50 * (.6 + ns(x / 20, z / 20)); }, (h, st) => st > .7 ? '#a7a3ba' : '#d8d4e4');
 export const onMoon = z => z > 1400;
 export const wild = (x, z) => x < -312 || !!landAt(x, z);
 /* how far you can go before the world ends */
-export function keepIn(p) { if (onMoon(p.z)) { const d = hypot(p.x, p.z - 1800); if (d > 226) { p.x *= 226 / d; p.z = 1800 + (p.z - 1800) * 226 / d; } return; } p.x = cl(p.x, -915, 722); p.z = cl(p.z, p.x < -470 ? -432 : -1252, p.x < -300 ? 450 : 812); }
-export const farName = (x, z, y) => onMoon(z) ? 'The Moon' : z < -424 && x > -456 && x < 376 ? y > 60 ? x < -170 ? 'The Big Nope' : x > 160 ? 'Baby Steps' : 'Mount Yep' : 'Yep Village' : z > 470 && landAt(x, z) ? hypot(x - VOLC[0], z - VOLC[1]) < 60 ? 'Mount Hiccup' : 'Coconut Island' : x > 318 && landAt(x, z) ? 'Cape Banana' : null;
+export function keepIn(p) { if (onMoon(p.z)) { const d = hypot(p.x, p.z - 1800); if (d > 226) { p.x *= 226 / d; p.z = 1800 + (p.z - 1800) * 226 / d; } return; } p.x = cl(p.x, -915, 805); p.z = cl(p.z, p.x < -552 ? -432 : -1332, p.x < -300 ? 450 : 848); }
+export const farName = (x, z, y) => onMoon(z) ? 'The Moon' : z < -424 && x > -560 && x < 480 ? y > 60 ? x < -170 ? 'The Big Nope' : x > 160 ? 'Baby Steps' : 'Mount Yep' : 'Yep Village' : z > 470 && landAt(x, z) ? hypot(x - VOLC[0], z - VOLC[1]) < 60 ? 'Mount Hiccup' : 'Coconut Island' : x > 288 && landAt(x, z) ? hypot(x - LIGHT[0], z - LIGHT[1]) < 34 ? 'Peel Point Light' : hypot(x - LAGOON[0], z - LAGOON[1]) < 150 ? 'Banana Lagoon' : 'Cape Banana' : null;

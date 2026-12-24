@@ -16,7 +16,8 @@ function raw(x, z) {
   let h = 1.1 + ns(x / 60, z / 60) * 4 + ns(x / 22 + 9, z / 22) * 1.1; const m = sm(-610, -800, x) * sm(420, 250, abs(z + 20)) + sm(-520, -720, x) * sm(-190, -330, z) * .7 + sm(-660, -800, x) * sm(150, 300, z) * .6, rd = 1 - abs(ns(x / 85 + 4, z / 85 + 2) * 2 - 1); h += min(1.15, m) * (22 + rd * 62 + ns(x / 26, z / 26) * 13);
   for (const [cx, cz, a, b] of LAKES) { const d = hypot((x - cx) / a, (z - cz) / b) + (ns(x / 24, z / 24) - .5) * .18; h = mix(-5.5, h, sm(.78, 1.12, d)); if (d > 1 && d < 1.6) h = mix(min(h, cz < 0 ? 5 : 2.4), h, sm(1, 1.6, d)); }
   { const d = abs(z - 238 - sin(x / 26) * 7); if (x > -470) h = mix(-4.2, h, sm(9, 24, d)); }                      // the river mouth, so boats can reach the lake
-  const e = min(x + 916 + ns(z / 30, 3) * 14, 438 - abs(z) - ns(x / 30, 7) * 14, -314 - x + 3); return mix(-4.5, h, sm(0, x > -345 ? 12 : 34, e));
+  // bays along the west and north, a rounded corner or two, and a proper beach in the south
+  const nw = sm(-545, -600, x), sw = sm(-505, -530, x) * sm(-650, -610, x), west = x + 916 - sm(-330, -290, z) * sm(175, 130, z) * ns(z / 70, 3) * 46 - ns(z / 26, 5) * 12, so = 438 - abs(z) - (z < 0 ? nw * ns(x / 75, 17) * 84 : sw * 46 * ns(x / 40, 23)) - ns(x / 26, 7) * 15, R = z < 0 ? 130 : 46, a = max(0, R - west), b = max(0, R - so), e = min(a > 0 && b > 0 ? R - hypot(a, b) : min(west, so), -311 - x); return mix(-4.5, h, sm(0, x > -345 ? 12 : 34, e));
 }
 // Splash Canyon: a smooth hill that runs down to the east, made for water slides
 export const HILL = { x0: -868, x1: -664, z: 290, top: 104, base: 9 };

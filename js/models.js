@@ -52,6 +52,8 @@ Object.assign(CARS, {
   heli: { n: 'Chop Suey', L: 4.6, W: 2, hb: 1.3, hr: 2.3, top: 38, acc: 14, grip: 3, wr: .4, fly: 1, cols: ['#ff5b4a', '#ffc21f', '#36b6a8'] }
 }); CARS.police = { ...CARS.sedan, n: 'Police Cruiser', top: 36, acc: 19, cols: ['#27396f'], police: 1 };
 CARS.kart = { n: 'Go-kart', L: 2.1, W: 1.3, hb: .5, hr: .5, top: 31, acc: 23, grip: 8.8, wr: .3, kart: 1, cols: ['#ff3d2e', '#1fb7ff', '#a4e22b', '#8a4bff', '#ff7a1a', '#ff8fb4'] };
+CARS.limo = { ...CARS.sedan, n: 'Stretch Goal', L: 7.4, cl: 5.2, zc: -.4, hr: 1.72, top: 36, acc: 14, cols: ['#23262e'] };
+CARS.monster = { ...CARS.pickup, n: 'Big Dumb Truck', geo: 'pickup', lift: .85, W: 2.7, hb: 2, hr: 2.81, wr: .95, top: 36, acc: 19, grip: 8, cols: ['#a4e22b'] };
 CARS.taxi = { ...CARS.sedan, n: 'Taxi', top: 33, acc: 15, cols: ['#ffc21f'], taxi: 1 };
 const wheelGeo = {};
 function wheel(r, w) {
@@ -102,10 +104,10 @@ function carGeo(type) {
   }
   const t = sculpt(T); if (X.p.length) { const a = new Geo(); a.add(t, 0, 0, 0, null).add(X.build(), 0, 0, 0, null); return bodyCache[type] = [sculpt([P]), a.build(), sculpt(E)]; } return bodyCache[type] = [sculpt([P]), t, E.length ? sculpt(E) : new THREE.BufferGeometry()];
 }
-export const warmCars = () => { for (const t in CARS) carGeo(t); };
+export const warmCars = () => { for (const t in CARS) if (!CARS[t].geo) carGeo(t); wheel(.95, .55); };
 export function makeCar(type, c) {
-  const S = CARS[type], g = new THREE.Group(), body = grp(g), [p, t, e] = carGeo(type); c ||= S.cols[Math.floor(Math.random() * S.cols.length)]; const pm = mesh(p, paint(c)); body.add(pm, mesh(t, M.trim)); if (e.attributes.position) body.add(new THREE.Mesh(e, M.glow)); const wz = S.L * .31, wh = [];
-  if (!S.boat && !S.fly) for (const [x, z] of S.bike ? [[0, 1.05], [0, -.98]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = grp(g, x * (S.W / 2 - .17), S.wr, z * wz), w = mesh(wheel(S.wr, S.bike ? .16 : .3), M.trim); h.add(w); wh.push([h, w, z > 0]); }
+  const S = CARS[type], g = new THREE.Group(), body = grp(g), [p, t, e] = carGeo(S.geo || type); if (S.lift) body.position.y = S.lift; c ||= S.cols[Math.floor(Math.random() * S.cols.length)]; const pm = mesh(p, paint(c)); body.add(pm, mesh(t, M.trim)); if (e.attributes.position) body.add(new THREE.Mesh(e, M.glow)); const wz = S.L * .31, wh = [];
+  if (!S.boat && !S.fly) for (const [x, z] of S.bike ? [[0, 1.05], [0, -.98]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = grp(g, x * (S.W / 2 - .17), S.wr, z * wz), w = mesh(wheel(S.wr, S.bike ? .16 : S.lift ? .55 : .3), M.trim); h.add(w); wh.push([h, w, z > 0]); }
   if (S.fly) { const r = grp(body, 0, 2.78, .1), a = new Geo(); for (let i = 0; i < 4; i++) a.add(new THREE.BoxGeometry(.26, .05, 3.7).translate(0, 0, 1.85), 0, 0, 0, i % 2 ? '#fff' : '#3a3f4a', 1, 1, 1, i * PI2); a.add(new THREE.CylinderGeometry(.18, .2, .2, 14), 0, 0, 0, '#2b2d35'); r.add(mesh(a.build(), M.trim)); const t = grp(body, .16, 1.95, -3.72), b = new Geo(); for (let i = 0; i < 3; i++) b.add(new THREE.BoxGeometry(.04, .13, .62).translate(0, 0, .3), 0, 0, 0, i ? '#fff' : '#ff5b3a', 1, 1, 1, 0, i * 2.094); t.add(mesh(b.build(), M.trim)); g.userData.rotor = r; g.userData.tail = t; }
   if (S.cc || S.police) { const q = [-.33, .33].map(x => { const m = new THREE.Mesh(sirenGeo ||= sculpt([{ h: .035, P: [rb([0, 0, 0], [.27, .12, .16], .1)] }]), new THREE.MeshBasicMaterial({ color: '#ff8a1f' })); m.position.set(x, S.hr + .06, S.police ? S.zc : .2); body.add(m); return m; }); g.userData.siren = q; }
   g.userData.body = body; g.userData.wheels = wh; g.userData.col = c; g.userData.setPaint = q => { pm.material = paint(q); g.userData.col = q; }; return g;

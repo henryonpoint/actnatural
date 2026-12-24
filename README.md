@@ -34,7 +34,12 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Play together with a five-letter crew code: see each other, ride along, share the leader's safe, chat, spring each other from jail. Crew chat takes out rude words, links and phone numbers, and the leader can limit it to set phrases
 - Critter Control and the police follow you indoors: hide in the furniture, climb out a window, ride the elevator, or act like a lamp
 - Goggle, a working search engine (office computers, the lair, the menu): searches the whole game with map directions, does sums, and looks things up in Simple English Wikipedia
-- Day and night, touch controls, gamepad support, autosave in the browser
+- Wheel Good Deals, a car dealership: buy up to a whole garage of cars, pick the color and extras, and call your car to wherever you are
+- A GPS that finds any place in the game and draws the route on the ground, with turn directions, bridges and the ferry
+- First person view, on or off (X, the menu, or the View button on a phone)
+- Coconut Island, Cape Banana and Mount Yep: surfing, a turtle ride, a shipwreck cannon, crab races, pearls, a lighthouse zip line, the Big Peel slide, a stunt park, model rockets, a suspicious weather balloon, snowball wars, dog sleds and a hot spring
+- Phone controls: a thumb stick anywhere on the left, look on the right, and one big button for whatever is in front of you
+- Day and night, gamepad support, autosave in the browser
 
 ## Where things live
 
@@ -43,6 +48,8 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - `js/work.js` indoor jobs, `js/games.js` video games, `js/lair.js` the kitchen and den
 - `js/goods.js` products and what each shop stocks, `js/stores.js` the shopping screen and shelves, `js/cafe.js` menus and drinks, `js/pc.js` the office computers, `js/folk.js` the people indoors, `js/chat.js` speech balloons and chat
 - `js/biz.js` every business, office and house floor plan
+- `js/touch.js` phone controls, `js/view.js` first person, `js/gps.js` the navigator, `js/dealer.js` the dealership and your garage
+- `js/lands.js` shape of the far places, `js/far.js` what stands there, `js/isles.js` the activities
 - `js/raid.js` chases that come indoors, `js/goggle.js` the search engine
 - `js/net.js` how players connect (the live room inside Claude; on any other website PeerJS, with an encrypted public web relay as backup). `check.html` tests a connection, `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it

@@ -1,13 +1,13 @@
 // Playing with friends: who is in the crew, drawing them, riding together, the shared safe, quick phrases and jail rescues.
 import * as THREE from 'three';
 import { connect, inClaude } from './net.js';
-import { spots } from './city.js';
+import { spots, groundH, pushOut } from './city.js';
 import { tidyDress } from './clothes.js';
 import { CARS, FITS, makeCar, makeHero, animGator } from './models.js';
 import { HEROES, heroName } from './heroes.js';
 import { S as SFX } from './audio.js';
-import { G, $, P, scene, cars, toast, banner, save, openSheet, clamp, wrap, damp } from './main.js';
-import { mkCar, delCar, warp } from './play.js';
+import { G, $, P, scene, cars, toast, banner, save, openSheet, closeSheets, clamp, wrap, damp } from './main.js';
+import { mkCar, delCar, warp, exitCar, leaveRoom } from './play.js';
 import { FOOD } from './fun.js';
 import { onSafe, applySafe } from './safe.js';
 import { poseAt } from './doing.js';
@@ -34,6 +34,7 @@ function clean(q) {
 function hear(M) {
   for (const [id, p] of crew.peers) if (!M.has(id)) { toast(`${p.s.n} left the crew`); drop(p); crew.peers.delete(id); if (P.ride === id) hopOut(); }
   for (const [id, raw] of M) { let p = crew.peers.get(id); const s = clean(raw); if (!p) { if (crew.peers.size > 10) continue; p = { id, s, x: s.x, y: s.y, z: s.z, h: s.h, t: 0, last: s.en, jl: '' }; crew.peers.set(id, p); toast(`${s.n} the ${HEROES[s.k].n.toLowerCase().replace(/^./, c => c + '\u2060')} joined the crew!`); SFX.win(); } const js = s.safe && JSON.stringify(s.safe); p.s = s; p.at = performance.now(); if (js && js !== p.jl) { p.jl = js; onSafe(); } for (const e of s.e) if (e && e.i > p.last) { p.last = e.i; if (!e.to || e.to === crew.net?.id) act(p, e); } }
+  if (meet && G.state === 'play' && crew.net) { const L = leader(); if (L && !L.s.a[8] && !G.cell) { meet = 0; if (!P.in && !L.s.l && !L.s.c) beside(L); } }
   if (crew.net && !crew.lead) { const L = leader(); if (L) crew.lost = 0; else if (!crew.lost) crew.lost = performance.now(); if (L && !G.mission && L.s.day && abs(L.s.day - G.day) > .03) G.day = L.s.day; } if (!$('#crew').classList.contains('hide')) paint();
 }
 const NC = ['#ffc93d', '#ff9ac0', '#8fd8ff', '#c9a8ff', '#ffb27a', '#7ff0c8']; function hearChat(p, t) { if (G.chat === 'off' || muted.has(p.id)) return; bubble(p, t); SFX.blip(1.3); logChat(p.s.n, t, NC[[...crew.peers.keys()].indexOf(p.id) % 6]); }
@@ -53,7 +54,7 @@ function label(t, big) { const c = document.createElement('canvas'), g = c.getCo
 const kill = s => { if (!s) return; s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); };
 function bubble(p, t) { popB(p.b); p.b = balloon(t); p.bt = Math.min(7, 2.6 + t.length * .06); }
 function drop(p) { p.R?.root.removeFromParent(); p.car?.g.removeFromParent(); kill(p.nm); popB(p.b); }
-const SEAT = S => [0, S.kart ? -.34 : S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - 1, S.bike || S.ski || S.kart ? -.32 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc], openTop = S => !!(S.bike || S.kart || S.boat || S.fly);
+const SEAT = S => [0, S.kart ? -.34 : S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - (S.lift || 0) - 1, S.bike || S.ski || S.kart ? -.32 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc], openTop = S => !!(S.bike || S.kart || S.boat || S.fly);
 const near = (p, t) => cars.filter(c => c !== P.car && c.type === t && c.mode !== 'cop' && c.mode !== 'ai' && hypot(c.x - p.x, c.z - p.z) < 15).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
 export function crewDraw(dt) {
   if (me.b) { me.bt -= dt; const s = me.b; if (me.bt <= 0) { popB(s); me.b = null; } else { place(s, P.x, P.y + 2.4, P.z); } } if (!crew.net) return; const L = loc(), cam = G.cam.position;
@@ -87,26 +88,38 @@ function sendChat(t, i) { bubble(me, t); SFX.blip(1.1); if (!crew.net) return; i
 wireChat({ say: sendChat, on: () => !!crew.net, locked: () => { const L = leader(); return !!(L && L.s.cm); } });
 /* ---------- the crew screen ---------- */
 const newCode = () => { let c = ''; for (let i = 0; i < 5; i++) c += ABC[crypto.getRandomValues(new Uint32Array(1))[0] % ABC.length]; return c; }, KEY = 'act-natural-crew';
-function stop(t) { if (crew.net) crew.net.leave(); crew.net = null; clearInterval(timer); if (P.ride) hopOut(); for (const p of crew.peers.values()) drop(p); crew.peers.clear(); for (const w of wait.values()) { clearTimeout(w.t); w.f(null); } wait.clear(); if (t) toast(t, 1); onSafe(); paint(); }
-async function go(code, lead) {
+/* ---------- phones drop out all the time: a text arrives, somebody checks the code. Come straight back ---------- */
+let again = null, hid = 0, lockW = null; const awake = async () => { try { if (G.touch && crew.net && !document.hidden) lockW = await navigator.wakeLock?.request('screen'); } catch { } };
+async function comeBack(lead, why) {
+  if (again) return; const code = crew.code; stop('', 1); again = { code }; toast('Getting your crew back...'); const mine = again;
+  for (let i = 0; i < 10 && again === mine; i++) { if (i) await new Promise(r => setTimeout(r, 2500)); if (again !== mine) return; if (document.hidden) { i--; continue; } crew.busy = ''; await go(code, lead, 1); if (crew.net) { again = null; return; } }
+  if (again === mine) { again = null; crew.err = ''; toast(why || 'The crew is gone. You can start a new one from the menu.', 1); onSafe(); paint(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = performance.now(); return; } awake(); if (crew.net && !inClaude() && hid && performance.now() - hid > 5000) { if (crew.lead) comeBack(true); else setTimeout(() => { if (crew.net && [...crew.peers.values()].every(p => performance.now() - p.at > 1800)) comeBack(false); }, 2200); } });
+// the first time you see your friend, you turn up right beside them
+let meet = 0; function beside(p) { const a = random() * 6.28; for (let i = 0; i < 12; i++) { const x = p.s.x + sin(a + i * .8) * 2.4, z = p.s.z + cos(a + i * .8) * 2.4, y = groundH(x, z, p.s.y + .6); if (abs(y - p.s.y) < 1.2 && !pushOut({ x, z }, .5, y + .5, y + 1.6)) { warp(x, z, y); P.h = Math.atan2(p.s.x - x, p.s.z - z); G.setCam(P.h, .22); return true; } } return false; }
+export const goTo = p => { if (G.heat || G.mission || G.cell || G.state !== 'play') { toast('Not right now.', 1); return; } if (p.s.l || p.s.c?.on && CARS[p.s.c.t].fly) { toast(`${p.s.n} is ${p.s.l === 'L' ? 'in the lair. Any manhole will take you there.' : p.s.l ? 'indoors right now.' : 'flying. Good luck.'}`); return; } if (P.car) exitCar(true); if (P.in) { leaveRoom(); P.in = false; G.room = null; } if (beside(p)) { SFX.whip(); toast(`There is ${p.s.n}!`); } };
+function stop(t, quiet) { if (crew.net) crew.net.leave(); crew.net = null; clearInterval(timer); if (P.ride) hopOut(); for (const p of crew.peers.values()) drop(p); crew.peers.clear(); for (const w of wait.values()) { clearTimeout(w.t); w.f(null); } wait.clear(); if (!quiet) again = null; if (t) toast(t, 1); onSafe(); if (!quiet) paint(); }
+async function go(code, lead, back) {
   if (crew.busy) return; crew.err = ''; crew.busy = lead ? 'Starting your crew...' : 'Finding the crew...'; paint();
-  try { let n; for (let i = 0; ; i++) try { crew.lead = lead; since = Date.now(); n = await connect(code, lead, M => { if (crew.net) hear(M); else first = M; }, w => { stop(w); }); break; } catch (e) { if (!e.taken || i > 2) throw e; code = newCode(); } crew.net = n; crew.code = code; ev = []; if (lead) try { localStorage.setItem(KEY, code); } catch { } clearInterval(timer); crew.lost = 0; timer = setInterval(() => { if (!crew.lead && crew.lost && performance.now() - crew.lost > 5000) return stop('The leader closed the crew.'); send(); }, 80); send(); if (first) hear(first); first = null; onSafe(); toast(lead ? `Your crew code is ${code}` : 'You are in! The safe is shared now.'); }
+  try { let n; for (let i = 0; ; i++) try { crew.lead = lead; since = Date.now(); n = await connect(code, lead, M => { if (crew.net) hear(M); else first = M; }, w => { if (crew.net && !inClaude()) comeBack(lead, w); else stop(w); }); break; } catch (e) { if (!e.taken || i > (back ? 5 : 2)) throw e; if (back) await new Promise(r => setTimeout(r, 2500)); else code = newCode(); } crew.net = n; crew.code = code; ev = []; if (lead) try { localStorage.setItem(KEY, code); } catch { } clearInterval(timer); crew.lost = 0; timer = setInterval(() => { if (!crew.lead && crew.lost && performance.now() - crew.lost > 5000) return inClaude() ? stop('The leader closed the crew.') : comeBack(false, 'The leader closed the crew.'); send(); }, 80); send(); if (first) hear(first); first = null; onSafe(); toast(back ? 'Your crew is back.' : lead ? `Your crew code is ${code}` : 'You are in! The safe is shared now.'); awake(); if (!back) { meet = lead ? 0 : 1; if (!lead) setTimeout(startNow, 500); } }
   catch (e) { crew.err = e.message && e.message.length < 140 ? e.message : 'Could not connect. Try again.'; } crew.busy = ''; paint();
 }
 let first = null; const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; };
 function paint() {
   const b = $('#crewb'), foc = document.activeElement?.id === 'ccode', val = $('#ccode')?.value || ''; b.textContent = ''; const btn = (t, f, c) => { const q = el('button', t, c); q.onclick = f; return q; };
-  if (crew.busy) { b.append(el('p', crew.busy, 'cbig')); return; }
+  if (again) { b.append(el('p', 'Getting your crew back...', 'cbig'), btn('Never mind', () => { again = null; paint(); })); return; } if (crew.busy) { b.append(el('p', crew.busy, 'cbig')); return; }
   if (!crew.net) {
     if (inClaude()) { const W = el('div', '', 'cweb'), a = el('a', 'Open the web version', 'big'); a.href = WEB; a.target = '_blank'; a.rel = 'noopener'; W.append(el('h3', 'Playing with friends?'), el('p', 'Everyone opens the game at the same web address, then uses a code there. No account needed. Your saved game here does not move over.'), a, el('p', WEB.replace('https://', ''), 'curl')); b.append(W, el('p', 'The codes below only work between people playing inside Claude.', 'cnote')); }
     const A = el('div'), B = el('div'); A.append(el('h3', 'Start a crew'), el('p', 'You get a code. Friends type it in and land in your city.')); let my = ''; try { my = localStorage.getItem(KEY) || ''; } catch { } A.append(btn('Start', () => go(/^[A-Z]{5}$/.test(my) ? my : newCode(), true), 'big'));
     const i = el('input'); i.id = 'ccode'; i.maxLength = 5; i.placeholder = 'CODE'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Crew code'); i.value = val || (new URLSearchParams(location.search).get('crew') || '').toUpperCase().slice(0, 5); i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z]/g, ''); }; const join = () => i.value.length === 5 ? go(i.value, false) : (crew.err = 'The code is five letters.', paint()); i.onkeydown = e => { if (e.key === 'Enter') join(); }; B.append(el('h3', 'Join a crew'), el('p', 'Ask your friend for their code.'), i, btn('Join', join, 'big')); const w = el('div', '', 'c2'); w.append(A, B); b.append(w); if (foc) i.focus(); if (crew.err) b.append(el('p', crew.err, 'cerr'));
     b.append(el('p', 'Together you see each other, ride in the same car or helicopter, share the leader\'s safe and spring each other from jail. Missions, townspeople and police stay your own.', 'cnote')); return;
   }
-  b.append(el('p', crew.lead ? 'Your crew code' : 'Crew code', 'cl'), el('div', crew.code, 'ccode')); if (!inClaude()) b.append(btn('Copy invite link', async e => { const u = location.origin + location.pathname + '?crew=' + crew.code; try { await navigator.clipboard.writeText(u); e.target.textContent = 'Copied'; } catch { e.target.textContent = u; } }));
-  const u = el('ul', '', 'cls'), row = (n, k, x) => { const l = el('li'); l.append(el('b', n), el('span', `${HEROES[k].n}${x ? ', ' + x : ''}`)); u.append(l); }; row(heroName() + ' (you)', G.hero || G.look, crew.lead ? 'leader' : ''); for (const p of crew.peers.values()) { row(p.s.n, p.s.k, p.s.lead ? 'leader' : p.s.j ? 'in jail' : ''); const m = btn(muted.has(p.id) ? 'Unmute' : 'Mute', () => { muted.has(p.id) ? muted.delete(p.id) : muted.add(p.id); paint(); }); m.style.minHeight = '34px'; u.lastChild.append(m); } b.append(u); { const T = { on: 'Chat: everyone can type', phrases: 'Chat: set phrases only', off: 'Chat: off for you' }, m = btn(T[G.chat || 'on'], () => { G.chat = { on: 'phrases', phrases: 'off', off: 'on' }[G.chat || 'on']; G.chatShow?.(); save(); paint(); }); m.style.background = '#ffe6c2'; m.style.padding = '6px 18px'; b.append(m, el('p', crew.lead ? 'You lead this crew. If you pick set phrases only, nobody in it can type.' : 'Rude words, links and phone numbers are taken out for everyone.', 'cnote')); }
-  if (crew.lead) b.append(el('p', 'Keep this page open. If you leave, the crew ends.', 'cnote')); b.append(btn('Leave crew', () => stop('You left the crew'), 'alt'));
+  b.append(el('p', crew.lead ? 'Your crew code' : 'Crew code', 'cl'), el('div', crew.code, 'ccode')); if (G.back === 'title') b.append(btn('Start playing', startNow, 'jump')); if (!inClaude()) b.append(btn(G.touch && navigator.share ? 'Send an invite' : 'Copy invite link', async e => { const u = location.origin + location.pathname + '?crew=' + crew.code; if (G.touch && navigator.share) { try { await navigator.share({ title: 'Act Natural', text: `Join my crew in Act Natural. The code is ${crew.code}`, url: u }); } catch { } return; } try { await navigator.clipboard.writeText(u); e.target.textContent = 'Copied'; } catch { e.target.textContent = u; } }));
+  const u = el('ul', '', 'cls'), row = (n, k, x) => { const l = el('li'); l.append(el('b', n), el('span', `${HEROES[k].n}${x ? ', ' + x : ''}`)); u.append(l); }; row(heroName() + ' (you)', G.hero || G.look, crew.lead ? 'leader' : ''); for (const p of crew.peers.values()) { row(p.s.n, p.s.k, p.s.lead ? 'leader' : p.s.j ? 'in jail' : ''); const m = btn(muted.has(p.id) ? 'Unmute' : 'Mute', () => { muted.has(p.id) ? muted.delete(p.id) : muted.add(p.id); paint(); }); m.style.minHeight = '34px'; if (G.back !== 'title') { const q = btn('Go to', () => { closeSheets(); goTo(p); }); q.style.minHeight = '34px'; u.lastChild.append(q); } u.lastChild.append(m); } b.append(u); { const T = { on: 'Chat: everyone can type', phrases: 'Chat: set phrases only', off: 'Chat: off for you' }, m = btn(T[G.chat || 'on'], () => { G.chat = { on: 'phrases', phrases: 'off', off: 'on' }[G.chat || 'on']; G.chatShow?.(); save(); paint(); }); m.style.background = '#ffe6c2'; m.style.padding = '6px 18px'; b.append(m, el('p', crew.lead ? 'You lead this crew. If you pick set phrases only, nobody in it can type.' : 'Rude words, links and phone numbers are taken out for everyone.', 'cnote')); }
+  if (crew.lead) b.append(el('p', 'If you switch apps for a moment, your crew waits and joins back up by itself.', 'cnote')); b.append(btn('Leave crew', () => stop('You left the crew'), 'alt'));
 }
 const WEB = 'https://henryonpoint.github.io/actnatural/';
-export function openCrew(title) { paint(); if (title) G.back = 'title'; openSheet('crew'); }
+const startNow = () => { if (G.state !== 'menu' || $('#crew').classList.contains('hide')) return; const t = G.back === 'title'; closeSheets(); if (t) $('#go').click(); };
+export function openCrew(title) { if (title) G.back = 'title'; paint(); openSheet('crew'); }
 if (new URLSearchParams(location.search).get('crew')) crew.invited = 1;
