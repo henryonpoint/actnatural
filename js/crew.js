@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { connect, inClaude } from './net.js';
 import { spots, groundH, pushOut } from './city.js';
 import { tidyDress } from './clothes.js';
-import { CARS, FITS, makeCar, makeHero, animGator } from './models.js';
+import { CARS, FITS, makeCar, makeHero, animGator, SEAT } from './models.js';
 import { HEROES, heroName } from './heroes.js';
 import { S as SFX } from './audio.js';
 import { G, $, P, scene, cars, toast, banner, save, openSheet, closeSheets, clamp, wrap, damp } from './main.js';
@@ -54,7 +54,7 @@ function label(t, big) { const c = document.createElement('canvas'), g = c.getCo
 const kill = s => { if (!s) return; s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); };
 function bubble(p, t) { popB(p.b); p.b = balloon(t); p.bt = Math.min(7, 2.6 + t.length * .06); }
 function drop(p) { p.R?.root.removeFromParent(); p.car?.g.removeFromParent(); kill(p.nm); popB(p.b); }
-const SEAT = S => [0, S.kart ? -.34 : S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - (S.lift || 0) - 1, S.bike || S.ski || S.kart ? -.32 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc], openTop = S => !!(S.bike || S.kart || S.boat || S.fly);
+const openTop = S => !!(S.bike || S.kart || S.boat || S.fly);
 const near = (p, t) => cars.filter(c => c !== P.car && c.type === t && c.mode !== 'cop' && c.mode !== 'ai' && hypot(c.x - p.x, c.z - p.z) < 15).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
 export function crewDraw(dt) {
   if (me.b) { me.bt -= dt; const s = me.b; if (me.bt <= 0) { popB(s); me.b = null; } else { place(s, P.x, P.y + 2.4, P.z); } } if (!crew.net) return; const L = loc(), cam = G.cam.position;
@@ -69,7 +69,7 @@ export function crewDraw(dt) {
     const top = p.y + (p.car ? p.car.S.hr + 1.1 : 2.55), d = hypot(p.x - cam.x, p.z - cam.z), z = clamp(d / 9, 1, 9), A = p.nm, on = vis && !s.rd && !(s.a[8] && !p.car); A.visible = on && d < 260; A.position.set(p.x, top + z * .1, p.z); A.scale.set(A.userData.k[0] * z, A.userData.k[1] * z, 1); if (p.b) { p.bt -= dt; if (p.bt <= 0) { popB(p.b); p.b = null; } else { place(p.b, p.x, top + z * .3, p.z, vis); } }
   }
 }
-function sit(R, c, side, dt, vis) { const r = R.root, S = c.S, b = c.g.userData.body, [x, y, z] = SEAT(S); if (r.parent !== b) b.add(r); r.position.set(side && !S.bike && !S.ski ? .62 : x, y, z - (side ? (S.bike || S.ski ? .5 : S.fly ? .1 : .25) : 0)); r.rotation.set(0, 0, 0); r.scale.set(...R.HX.size).multiplyScalar(.82); r.visible = vis && openTop(S); if (r.visible) animGator(R, { drive: 1, v: 0, t: 0, look: 0, scared: 0 }, dt); }
+function sit(R, c, side, dt, vis) { const r = R.root, S = c.S, b = c.g.userData.body, [x, y, z] = SEAT(S); if (r.parent !== b) b.add(r); r.position.set(side && !S.bike && !S.ski ? .62 : x, y, z - (side ? (S.bike || S.ski ? .5 : S.fly ? .1 : .25) : 0)); r.rotation.set(0, 0, 0); r.scale.set(...R.HX.size).multiplyScalar(.82); r.visible = vis && openTop(S); if (r.visible) animGator(R, { drive: !side && S.pose || 1, v: 0, t: 0, look: 0, scared: 0 }, dt); }
 /* ---------- playing together ---------- */
 export const rideCar = () => P.ride ? crew.peers.get(P.ride)?.car || null : null;
 export function hopOut() { const c = rideCar(); P.ride = null; P.hide = null; if (c) warp(c.x + cos(c.h) * (c.S.W / 2 + .8), c.z - sin(c.h) * (c.S.W / 2 + .8), c.y + .3); else { P.vx = P.vz = 0; P.on = false; } }

@@ -3,7 +3,7 @@ import { homeLabel } from './homes.js';
 import { gooseActs } from './tales.js';
 import * as THREE from 'three';
 import { P as PITCH, N, X, WATER, edgeOK, grid, baseH, groundH, pushOut, losClear, spots } from './city.js';
-import { CARS, makeCar, animGator, FITS } from './models.js';
+import { CARS, makeCar, animGator, FITS, SEAT } from './models.js';
 import { S as SFX, engine, siren } from './audio.js';
 import { MISSIONS, STORIES } from './missions.js';
 import { petTick, petActs, has, maybeDog, throwBall } from './pets.js';
@@ -79,11 +79,14 @@ function updLoose(dt) {
 }
 
 /* ---------- vehicles ---------- */
-const TYPES = ['compact', 'sedan', 'taxi', 'sedan', 'compact', 'pickup', 'sport', 'taxi', 'icecream', 'bus'];
+const TYPES = ['compact', 'sedan', 'taxi', 'sedan', 'compact', 'pickup', 'sport', 'taxi', 'icecream', 'bus', 'pickup', 'chopper', 'racer', 'bus', 'compact'];
+// somebody has to be driving that motorcycle
+function rider(c) { const S = c.S, race = S.pose === 'race', p = crowd.list.length < 78 && crowd.add({ role: 'npc', st: 'ride', x: c.x, z: c.z, y: c.y, kid: 0, s: 1, wd: 1, hs: 3, hair: race ? c.g.userData.col : '#23262e', shirt: race ? c.g.userData.col : '#2b2d35', pant: race ? '#23262e' : '#3a5080', shoe: '#22262b' }); if (p) { p.rd = race ? 2 : 1; c.rd = p; } }
+function ride(c) { const p = c.rd, [, y, z] = SEAT(c.S), f = sin(c.h), k = cos(c.h); if (c.mode !== 'traffic') { Object.assign(p, { rd: 0, role: undefined, st: 'flee', tm: 5, fa: c.h + PI / 2, y: baseH(c.x, c.z), x: c.x + k * 1.1, z: c.z - f * 1.1 }); c.rd = null; return; } Object.assign(p, { x: c.x + f * z, z: c.z + k * z, y: c.y + y - .02, h: c.h, v: 0 }); }
 export function mkCar(type, x, z, h, mode) { const g = makeCar(type), S = CARS[type], c = { g, S, type, x, y: max(baseH(x, z), S.fly ? groundH(x, z, 60) : -99), z, h, vx: 0, vz: 0, vy: 0, w: 0, st: 0, mode, on: true, roll: 0, pitch: 0, rp: 0, spin: 0, v: 0, slip: 0, airT: 0, slot: null, r: S.W / 2 + .05, tm: 0 }; scene.add(g); cars.push(c); place(c, 0); return c; }
-export function delCar(c) { scene.remove(c.g); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); if (c.slot) c.slot.car = null; }
+export function delCar(c) { if (c.rd) { crowd.remove(c.rd); c.rd = null; } scene.remove(c.g); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); if (c.slot) c.slot.car = null; }
 function place(c, dt) {
-  const g = c.g, u = g.userData; g.position.set(c.x, c.y, c.z); g.rotation.set(c.rp, c.h, c.tz || 0, 'YXZ'); if (u.rotor) { u.rotor.rotation.y = c.rot || 0; u.tail.rotation.x = (c.rot || 0) * 1.7; } u.body.rotation.set(c.pitch, 0, c.roll); c.spin += c.v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; });
+  const g = c.g, u = g.userData; g.position.set(c.x, c.y, c.z); g.rotation.set(c.rp, c.h, c.tz || 0, 'YXZ'); if (u.rotor) { u.rotor.rotation.y = c.rot || 0; u.tail.rotation.x = (c.rot || 0) * 1.7; } u.body.rotation.set(c.pitch - (c.wh || 0), 0, c.roll); if (c.S.wh) { const a = -(c.wh || 0), z = c.S.zr; u.body.position.set(0, sin(a) * z, z - cos(a) * z); } c.spin += c.v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; });
   if (u.siren) { const on = c.mode === 'cop' || c.mode === 'copstop', o = G.t * 5 % 2 < 1; if (c.S.police) { u.siren[0].material.color.set(on && o ? '#ff4a5a' : '#a8283a'); u.siren[1].material.color.set(on && !o ? '#5fb0ff' : '#2a4fa8'); } else { u.siren[0].material.color.set(!on ? '#c9661f' : o ? '#ffcf5a' : '#8a3a0a'); u.siren[1].material.color.set(!on || o ? '#b8c4c9' : '#ffffff'); } }
 }
 function crashFx(c, v, x, z) { if (v < 3) return; const near1 = hypot(x - P.x, z - P.z); if (near1 < 60) SFX.crash(v / 22 * (c === P.car ? 1 : .4)); burst(x, c.y + .6, z, min(14, v | 0), ['#fff', '#ffd23f', '#9aa4aa'], .07, 6); if (c === P.car) G.shake = min(.5, v * .025); }
@@ -101,6 +104,7 @@ function stepHeli(c, dt, th, st, up) {
   if (c.on && west(c.x)) tilt(c, dt); else { c.rp = damp(c.rp, c.v * .011, 3, dt); c.tz = damp(c.tz || 0, -c.w * .16, 3, dt); } if (w && c.y - g < 7 && random() < dt * 40) { const a = random() * 6.28; puff(c.x + cos(a) * 3.4, g + .2, c.z + sin(a) * 3.4, g < 0 ? '#e8fbff' : '#e9e2cc', .25); } c.roll = c.pitch = 0; c.slip = 0;
 }
 function stepCar(c, dt, th, st, hb) {
+  if (c.S.wh) c.wh = damp(c.wh || 0, c === P.car && c.on && th > .5 && !hb && c.v > .8 && c.v < c.S.top * .5 ? c.S.wh * (1 - c.v / c.S.top) * (c.boost > 1 ? 1.3 : 1) : 0, 4, dt); // pop a wheelie off the line
   if (c.S.fly) return stepHeli(c, dt, th, st, c === P.car ? (K.Space ? 1 : 0) - (K.KeyC || K.ControlLeft || K.ShiftLeft ? 1 : 0) : 0);
   if (c.S.boat) return stepBoat(c, dt, th, st);
   const S = c.S; let f = sin(c.h), k = cos(c.h), vf = c.vx * f + c.vz * k; const sv = abs(vf); c.st += (st - c.st) * min(1, dt * (abs(st) > abs(c.st) ? 6 : 10));
@@ -146,8 +150,8 @@ function route(c) {
 }
 const ahead = (x, z) => { const dx = x - cam.position.x, dz = z - cam.position.z; return dx * sin(yaw()) + dz * cos(yaw()) > hypot(dx, dz) * .5; };
 export function spawnTraffic(any) {
-  if (P.x < -230) { if (cars.filter(c => c.gn).length < 9) countryCar(TYPES.filter(t => t !== 'bus'), any, ahead); if (west(P.x)) return; }
-  for (let t = 0; t < 12; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(12, 48)), D = hypot(x - P.x, z - P.z); if (D > 190 || (!any && (D < 60 || (D < 130 && ahead(x, z)))) || cars.some(c => hypot(c.x - x, c.z - z) < 11)) continue; const c = mkCar(PK(TYPES), x, z, atan2(...d), 'traffic'); Object.assign(c, { i, j, d, sp: rr(8.5, 12.5) }); c.v = c.sp; route(c); return c; }
+  if (P.x < -230) { if (cars.filter(c => c.gn).length < 9) countryCar(TYPES.filter(t => t !== 'bus' && !CARS[t].bike), any, ahead); if (west(P.x)) return; }
+  for (let t = 0; t < 12; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(12, 48)), D = hypot(x - P.x, z - P.z); if (D > 190 || (!any && (D < 60 || (D < 130 && ahead(x, z)))) || cars.some(c => hypot(c.x - x, c.z - z) < 11)) continue; const c = mkCar(PK(TYPES), x, z, atan2(...d), 'traffic'); Object.assign(c, { i, j, d, sp: rr(8.5, 12.5) }); if (c.S.bike) rider(c); c.v = c.sp; route(c); return c; }
 }
 function traffic(c, dt) {
   if (c.gn) return countryDrive(c, dt);
@@ -176,14 +180,14 @@ function cop(c, dt) {
 function spawnCop() { const type = G.law ? 'police' : 'van'; if (west(P.x)) { const s = copSpot(ahead); return s && mkCar(type, ...s, 'cop'); } for (let t = 0; t < 40; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(14, 48)), D = hypot(x - P.x, z - P.z); if (D < 55 || D > 125 || (D < 90 && ahead(x, z)) || cars.some(c => hypot(c.x - x, c.z - z) < 8)) continue; return mkCar(type, x, z, atan2(...d), 'cop'); } }
 function updCars(dt) {
   if ((G.ck = (G.ck || 0) - dt) < 0) {
-    G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'moped', 'taxi', 'sport', 'moped']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }
+    G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'moped', 'taxi', 'sport', 'chopper', 'racer', 'pickup']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }
     if (cars.filter(c => c.mode === 'traffic').length < 24) spawnTraffic(); if (G.heat && cars.filter(c => c.mode === 'cop' || c.mode === 'copstop').length < min(4, G.heat)) spawnCop();
     for (const c of [...cars]) { const D = hypot(c.x - P.x, c.z - P.z); if (c === P.car || c.keep && !c.sunk || c.S.boat || c.S.fly) continue; if (c.sunk || (['traffic', 'loose'].includes(c.mode) && D > 200) || (!G.heat && c.mode === 'copstop' && D > 60) || (!G.heat && c.mode === 'cop' && D > 50)) delCar(c); }
   }
-  for (const c of [...cars]) { if (c === P.car) continue; const m = c.mode; if (m === 'traffic') traffic(c, dt); else if (m === 'cop' && G.heat) cop(c, dt); else if (m === 'ai') c.brain(c, dt); else if (m !== 'parked') { const q = exp(-1.6 * dt); c.vx *= q; c.vz *= q; c.w *= exp(-2 * dt); if (hypot(c.vx, c.vz) > .05 || !c.on || abs(c.w) > .05 || (c.rs || 0) > .3) stepCar(c, dt, 0, 0, 0); } place(c, dt); if (hypot(c.vx, c.vz) > 4) for (const p of crowd.list) dodge(p, c); } carPairs();
+  for (const c of [...cars]) { if (c === P.car) continue; const m = c.mode; if (m === 'traffic') traffic(c, dt); else if (m === 'cop' && G.heat) cop(c, dt); else if (m === 'ai') c.brain(c, dt); else if (m !== 'parked') { if (c.wh) c.wh = damp(c.wh, 0, 5, dt); const q = exp(-1.6 * dt); c.vx *= q; c.vz *= q; c.w *= exp(-2 * dt); if (hypot(c.vx, c.vz) > .05 || !c.on || abs(c.w) > .05 || (c.rs || 0) > .3) stepCar(c, dt, 0, 0, 0); } place(c, dt); if (c.rd) ride(c); if (hypot(c.vx, c.vz) > 4) for (const p of crowd.list) dodge(p, c); } carPairs();
 }
 function dodge(p, c) { // nobody ever gets hit: they leap out of the way
-  const sp = hypot(c.vx, c.vz); if (['dive', 'dizzy'].includes(p.st) || p.role === 'vendor' || abs(p.y - c.y) > 2) return; const f = c.vx / sp, k = c.vz / sp, a = (p.x - c.x) * f + (p.z - c.z) * k, b = (p.x - c.x) * k - (p.z - c.z) * f, hl = c.S.L / 2; if (a < -hl || a > hl + sp * .5 || abs(b) > c.S.W / 2 + .75 || (c.mode === 'traffic' && a > hl + 1)) return;
+  const sp = hypot(c.vx, c.vz); if (p.rd || ['dive', 'dizzy'].includes(p.st) || p.role === 'vendor' || abs(p.y - c.y) > 2) return; const f = c.vx / sp, k = c.vz / sp, a = (p.x - c.x) * f + (p.z - c.z) * k, b = (p.x - c.x) * k - (p.z - c.z) * f, hl = c.S.L / 2; if (a < -hl || a > hl + sp * .5 || abs(b) > c.S.W / 2 + .75 || (c.mode === 'traffic' && a > hl + 1)) return;
   const s = b >= 0 ? 1 : -1, q = max(6, sp * .5); Object.assign(p, { st: 'dive', tm: 0, dvx: k * s * q, dvz: -f * s * q, hv: 3.6 }); p.h = atan2(p.dvx, p.dvz); if (hypot(p.x - P.x, p.z - P.z) < 40) SFX.scream(rr(.8, 1.3)); emote(p.x, 2.4, p.z, '!');
 }
 /* ---------- getting in, getting out, driving ---------- */
@@ -193,7 +197,7 @@ function nearCar(r = 3.6) {
 function carKey() { if (G.slide) return hopOffRide(); if (G.chair) return hopOff(); if (G.wheel) return wheelOff(); if (P.ride) return hopOut(); if (G.ski) { if (hypot(P.vx, P.vz) < 5) takeOff(); return; } if (P.car) { if (P.car.S.fly && !P.car.on && !(gator.kind === 'pigeon' || G.owned.includes('umb'))) { toast('Land first. Hold C to go down.', 1); return; } exitCar(); return; } if (P.in || P.net || G.golf) return; const b = nearCar(); if (b) enter(b); }
 export function enter(c) {
   if (c.mode === 'cop') { toast(c.S.police ? 'There is an officer in there.' : 'Nice try. That van has a crew in it.', 1); return; } if (c.mode === 'parked' && !G.mission) crime(1, '"Hey! That is my CAR!"'); if (c.S.police && c.mode === 'copstop') { toast('You stole a POLICE CAR.'); addHeat(1, 1); }
-  if (c.mode === 'traffic') { const p = crowd.add({ x: c.x + cos(c.h) * 1.9, z: c.z - sin(c.h) * 1.9 }); if (p) { p.st = 'flee'; p.tm = 5; p.fa = c.h + PI / 2; } SFX.scream(); toast(PK(['"Take it! It\'s a GATOR!"', '"Keep the change?!"', '"I was walking anyway!"', '"My podcast was almost over!"'])); addHeat(1, G.mission ? 0 : 1); }
+  if (c.mode === 'traffic') { if (c.rd) { crowd.remove(c.rd); c.rd = null; } const p = crowd.add({ x: c.x + cos(c.h) * 1.9, z: c.z - sin(c.h) * 1.9 }); if (p) { p.st = 'flee'; p.tm = 5; p.fa = c.h + PI / 2; } SFX.scream(); toast(PK(['"Take it! It\'s a GATOR!"', '"Keep the change?!"', '"I was walking anyway!"', '"My podcast was almost over!"'])); addHeat(1, G.mission ? 0 : 1); }
   unslot(c); c.mode = 'player'; if (!G.drove) { G.drove = 1; toast('W to go, S to brake, Space to drift, F to get out'); } if (c.S.fly) toast('Hold Space to take off, C to come down, W A S D to steer'); P.car = c; P.sneak = false; P.hide = null; P.swim = false; SFX.grab(); banner('', c.S.n, 1500);
 }
 export function exitCar(force) {
@@ -201,7 +205,7 @@ export function exitCar(force) {
   if (c.S.boat) for (let r = 2; r < 8 && !q; r += 1.5) for (let a = 0; a < 6.3 && !q; a += .5) { const p = { x: c.x + cos(a) * r, z: c.z + sin(a) * r }; if (groundH(p.x, p.z, 1.2) > -.6 && !pushOut({ ...p }, .4, .8, 1.8)) q = p; } if (!q) for (const [a, b] of [[0, w], [0, -w], [-l, 0], [l, 0]]) { const p = { x: c.x + f * a + k * b, z: c.z + k * a - f * b }; if (!pushOut({ ...p }, .4, c.y + .5, c.y + 1.6)) { q = p; break; } } q ||= { x: c.x, z: c.z }; Object.assign(P, { x: q.x, z: q.z, y: max(c.y, groundH(q.x, q.z, c.y + .5)), vx: 0, vz: 0, vy: 0, h: c.h, on: true, drift: 0 }); engine(false, 0, 0, 0);
 }
 function drive(dt) {
-  const c = P.car, [x, y] = axis(), pd = G.pad; const th = pd ? clamp(y + pd.rt - pd.lt, -1, 1) : y; c.boost = (P.zoom > G.t ? 1.35 : 1) * (c.turbo || 1); stepCar(c, dt, th, -x, K.Space ? 1 : 0); place(c, dt); Object.assign(P, { x: c.x, y: c.y, z: c.z, h: c.h, vx: c.vx, vz: c.vz }); const sp = hypot(c.vx, c.vz), sk = c.on ? clamp((c.slip - 2.5) / 7, 0, 1) : 0, q = sp / c.S.top; engine(true, .25 + q * 4 % 1 * .7 + min(.5, q * .4), abs(th), sk);
+  const c = P.car, [x, y] = axis(), pd = G.pad; const th = pd ? clamp(y + pd.rt - pd.lt, -1, 1) : y; c.boost = (P.zoom > G.t ? 1.35 : 1) * (c.turbo || 1); stepCar(c, dt, th, -x, K.Space ? 1 : 0); place(c, dt); Object.assign(P, { x: c.x, y: c.y, z: c.z, h: c.h, vx: c.vx, vz: c.vz }); const sp = hypot(c.vx, c.vz), sk = c.on ? clamp((c.slip - 2.5) / 7, 0, 1) : 0, q = sp / c.S.top; engine(true, .25 + q * 4 % 1 * .7 + min(.5, q * .4), abs(th), sk, c.S.snd || 1);
   const f = sin(c.h), k = cos(c.h); if (sk > .1) for (const s of [-1, 1]) puff(c.x - f * c.S.L * .35 + k * s * .7, c.y + .15, c.z - k * c.S.L * .35 - f * s * .7, '#eef0f0', .1 + sk * .14); if (sk > .35 && sp > 9) P.drift = (P.drift || 0) + dt; else if (P.drift) { if (P.drift > 1.2) { const n = Math.round(P.drift * 6); G.coins += n; toast(`Drift +$${n}`); SFX.coin(); } P.drift = 0; } if (sp > 4) for (const p of crowd.list) dodge(p, c); if (c.sunk) { exitCar(true); toast('Cars do not swim. You do.'); }
 }
 /* ---------- attention ---------- */
@@ -326,7 +330,7 @@ function walk(dt) {
 }
 export function drawGator(dt) {
   if (P.eatT > 0) P.eatT -= dt; P.bagT = max(0, (P.bagT || 0) - dt); if (G.snacks.length > (P.bn ?? 99)) P.bagT = .55; P.bn = G.snacks.length; gator.setBag(G.snacks.length / G.cap, G.snacks.slice(-2)); gator.setBite(P.eatT > .25 ? P.eatK : null);
-  const c = P.car, r = gator.root; if (P.ride && rideDraw(gator, dt)) { gfx.umb.visible = gfx.blob.visible = false; return; } if (c) { const S = c.S, b = c.g.userData.body; if (r.parent !== b) b.add(r); r.position.set(0, S.kart ? -.34 : S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - (S.lift || 0) - 1.0, S.bike || S.ski || S.kart ? -.32 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc); r.rotation.set(0, 0, 0); r.scale.set(...gator.HX.size).multiplyScalar(.82); animGator(gator, { drive: 1, v: 0, t: 0, look: -axis()[0] * .4, scared: G.heat > 0 }, dt); r.visible = !!(S.bike || S.kart || S.boat || S.fly); }
+  const c = P.car, r = gator.root; if (P.ride && rideDraw(gator, dt)) { gfx.umb.visible = gfx.blob.visible = false; return; } if (c) { const S = c.S, b = c.g.userData.body; if (r.parent !== b) b.add(r); r.position.set(...SEAT(S)); r.rotation.set(0, 0, 0); r.scale.set(...gator.HX.size).multiplyScalar(.82); animGator(gator, { drive: S.pose || 1, v: 0, t: 0, look: -axis()[0] * .4, scared: G.heat > 0 }, dt); r.visible = !!(S.bike || S.kart || S.boat || S.fly); }
   else { if (r.parent !== scene) { scene.add(r); r.scale.set(...gator.HX.size); r.rotation.set(0, 0, 0); } r.visible = !P.hide && !G.slide?.inside; r.position.set(P.x, P.y, P.z); r.rotation.x = 0; r.rotation.y = P.h; r.rotation.z = P.net ? sin(G.t * 20) * .05 : 0; lampDraw(1.62 * gator.HX.size[1]); const sp = hypot(P.vx, P.vz), ps = P.doing ? poseNow() : ridePose(); skiPose(r); if (ps?.run) { r.userData.rt = (r.userData.rt || 0) + dt * 14; } animGator(gator, ps && (ps.run || ps.dance) ? { v: ps.run ? 9 : 0, run: !!ps.run, dance: !!ps.dance, t: r.userData.rt || 0 } : { act: ps, ski: G.ski && !G.chair ? G.ski : null, drive: G.chair || G.wheel ? 1 : 0, carry: !!G.shift?.has, eat: P.eatT, bag: P.bagT, v: sp, run: P.run && P.on, sneak: P.sneak && P.on, air: !P.on && !P.swim, swim: P.swim, whip: P.whip, glide: P.glide, flap: P.flap, dead: P.dead, dance: P.dance > 0, t: P.t, scared: G.heat > 0 || P.net > 0, talk: cur && cur.w === 'me' && cur.n < cur.t.length }, dt); }
   gfx.umb.visible = P.glide && !c && gator.kind !== 'pigeon'; if (P.glide) gfx.umb.position.set(P.x, P.y + 2.75, P.z); const g = c || P.in || P.on || P.swim ? -99 : groundH(P.x, P.z, P.y); gfx.blob.visible = g > -5; if (g > -5) { gfx.blob.position.set(P.x, g + .03, P.z); gfx.blob.scale.setScalar(clamp(.9 - (P.y - g) * .05, .3, .9)); }
 }
