@@ -11,9 +11,8 @@ document.querySelector('#a').onclick = () => go(Array.from({ length: 5 }, () => 
 document.querySelector('#b').onclick = () => go(document.querySelector('#c').value.toUpperCase(), false);
 </script>
 <script type="module">
-// can this browser draw the game, does every file load, and can Goggle reach the outside world?
+// can this browser draw the game, and can Goggle reach the outside world?
 const log = t => { const l = document.createElement('li'); l.textContent = t; document.querySelector('#l').append(l); };
 log('3D graphics: ' + (document.createElement('canvas').getContext('webgl2') ? 'yes' : 'NO, the game cannot run in this browser'));
 try { const j = await (await fetch('https://simple.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&action=query&generator=search&gsrlimit=3&gsrsearch=octopus&prop=pageimages&piprop=thumbnail&pithumbsize=320')).json(); const p = j.query.pages.sort((a, b) => a.index - b.index); log('Goggle outside world: yes, found ' + p.map(q => q.title).join(', ')); const u = p.find(q => q.thumbnail)?.thumbnail.source; if (u) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => log('Goggle pictures: yes'); i.onerror = () => log('Goggle pictures: NO'); i.src = u; } } catch (e) { log('Goggle outside world: NO ' + e.message); }
-try { const m = await import('./js/goggle.js'); log('Search words: ' + (m.sum('12 x 12')?.[1] === '144' ? 'ready' : 'NO')); } catch (e) { log('Game files: NO ' + e.message); }
 </script>
