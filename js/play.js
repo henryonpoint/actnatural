@@ -10,6 +10,7 @@ import { west, countryCar, countryDrive, countryPed, nextNode, chaseTo, copSpot,
 import { jobActs, endJob } from './jobs.js';
 import { openSafe } from './safe.js';
 import { shiftAct, shiftTick } from './work.js';
+import { folkActs } from './folk.js';
 import { crew, crewActs, crewTick, crewSlap, rideStep, rideDraw, hopOut, speak } from './crew.js';
 import { landH } from './terrain.js';
 export { leaveRoom };
@@ -307,7 +308,7 @@ export function drawGator(dt) {
 const LINES = ['"Yes, I too enjoy taxes."', '"Greetings, fellow mammal."', '"This is my normal human nose."', '"Boy, these knees, am I right?"', '"I also pay rent."', '"How about that local sports team?"', '"I am 100 percent not wet."'];
 function findAct() {
   let act = null, bd = 99; const o = (x, z, r, label, fn, y) => { const d = hypot(P.x - x, P.z - z); if (d < r && d < bd && (y === undefined || abs(P.y - y) < 2)) { bd = d; act = { label, fn }; } }, of = G.offer; if (P.net > 0) return null; if (P.ride) return { label: 'Hop out', fn: hopOut }; crewActs(o);
-  if (P.in === 'room') { if (P.hold > 0) return null; { const w = shiftAct(); if (w) return w; } roomActs(o); if (!G.room.fl) for (const a of G.acts || []) o(a.x, a.z, a.r || 2, a.label, a.fn); if (!act) petActs(o); return act; }
+  if (P.in === 'room') { if (P.hold > 0) return null; { const w = shiftAct(); if (w) return w; } roomActs(o); folkActs(o); if (!G.room.fl) for (const a of G.acts || []) o(a.x, a.z, a.r || 2, a.label, a.fn); if (!act) petActs(o); return act; }
   if (P.in) { for (const a of G.lairActs || []) o(a.x, a.z, a.r, a.label, a.fn); o(mo.position.x, mo.position.z, 2.8, G.snacks.length && !(moT === G.snacks.length && of && of.lair) ? 'Sell things to Mo' : of && of.lair ? 'Talk to Mo' : 'Chat with Mo', talkMo); o(LX - 10.3, 3.6, 2.2, 'Open the safe', openSafe); o(LX + 10, 2.5, 3, 'Change outfit', () => openShop(false)); o(LX - 9, -7.6, 1.9, 'Climb out', () => openMap(true)); o(LX + 9.8, -4, 3, 'Nap', () => { const n = nightV > .4 || G.day > .76; G.day = n ? .34 : .86; SFX.clear(); toast(n ? 'Good morning, city' : 'Night shift'); }); if (!act) petActs(o); return act; }
   if (P.car) {
     if (near(spots.paint.x, spots.paint.z, 9)) act = { label: 'Fresh coat of paint ($20)', fn: () => { if (G.coins < 20) { toast('Paint costs $20', 1); return; } G.coins -= 20; P.car.g.userData.setPaint(PK(['#ff5b4a', '#36b6a8', '#ffd04a', '#8a4bff', '#ff8fb4', '#1fb7ff', '#a4e22b', '#f7f3ea', '#22303a'])); SFX.spray(); burst(P.x, 1, P.z, 50, ['#ff5b4a', '#36b6a8', '#ffd04a', '#8a4bff'], .25, 6, 4, 2); if (!G.lockHeat) clearHeat('New paint, who dis?'); } };

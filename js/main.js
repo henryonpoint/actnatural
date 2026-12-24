@@ -4,7 +4,7 @@ import { landGrid, LAND, ROADS } from './terrain.js';
 import { setupWorld } from './world.js';
 import { JOBS } from './jobs.js';
 import { PLACE, setupPlaces } from './biz.js';
-import { crew, crewInit, crewDraw, openCrew, rideCar } from './crew.js';
+import { crew, crewDraw, openCrew, rideCar } from './crew.js';
 import { X, WATER, MAP, DNAME, addBox, baseH, groundH, grid, Geo, buildCity, makeMats, mats, spots } from './city.js';
 import { G } from './state.js';
 import { HEROES, hero, heroName, tr } from './heroes.js';
@@ -15,6 +15,9 @@ import { Crowd, CAST } from './people.js';
 import { STORIES } from './missions.js';
 import * as play from './play.js';
 import { openPack } from './items.js';
+import { chatInit, chatDraw, openChat, closeChat } from './chat.js';
+import { folkClosed, talkKey } from './folk.js';
+import { pcTick, pcKey, pcInit } from './pc.js';
 import { buildFronts, drawFronts } from './fronts.js';
 import { lairWings } from './lair.js';
 import * as fun from './fun.js';
@@ -29,7 +32,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 export { G };
 export const P = G.P = { x: -64, y: .2, z: 88, vx: 0, vz: 0, vy: 0, h: 0, t: 0, energy: 1, whip: 0, on: true, car: null, air: 0, stun: 0, net: 0 };
 const KEY = 'slappy-save-1';
-export const save = G.save = () => { if (G.wiped) return; try { localStorage.setItem(KEY, JSON.stringify({ coins: G.coins, en: +P.energy.toFixed(2), fridge: G.fridge, ate: G.ate, rode: G.rode, hi2: G.hi2, snacks: G.snacks, owned: G.owned, fit: G.fit, ducks: G.ducks, done: G.done, peels: G.peels, safe: G.safe, shoes: G.shoes, mail: G.mail, loan: G.loan, shifts: G.shifts, earned: G.earned, escaped: G.escaped, arrests: G.arrests, flown: G.flown, peak: G.peak, cap: G.cap, home: G.home, fish: G.fish, holes: G.holes, dug: G.dug, fares: G.fares, best: G.best, visited: G.visited, dig: G.dig, drove: G.drove, prog: G.prog, told: G.told, hero: G.hero, names: G.names, pets: G.pets, pet: G.pet, hats: G.hats, barked: G.barked, fetched: G.fetched })); } catch { } };
+export const save = G.save = () => { if (G.wiped) return; try { localStorage.setItem(KEY, JSON.stringify({ coins: G.coins, en: +P.energy.toFixed(2), fridge: G.fridge, ate: G.ate, rode: G.rode, hi2: G.hi2, snacks: G.snacks, owned: G.owned, fit: G.fit, ducks: G.ducks, done: G.done, peels: G.peels, safe: G.safe, shoes: G.shoes, mail: G.mail, loan: G.loan, shifts: G.shifts, earned: G.earned, escaped: G.escaped, arrests: G.arrests, flown: G.flown, peak: G.peak, cap: G.cap, home: G.home, fish: G.fish, holes: G.holes, dug: G.dug, fares: G.fares, best: G.best, visited: G.visited, dig: G.dig, drove: G.drove, prog: G.prog, told: G.told, hero: G.hero, names: G.names, bar: G.bar, usual: G.usual, punch: G.punch, chat: G.chat, pets: G.pets, pet: G.pet, hats: G.hats, barked: G.barked, fetched: G.fetched })); } catch { } };
 const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { Object.assign(G, s); if (s.en !== undefined) P.energy = s.en; if (G.cap < 10) G.cap = 10; else if (G.cap === 12) G.cap = 20; } } catch { } };
 
 /* ---------- renderer ---------- */
@@ -80,7 +83,7 @@ export let gator, crowd, water, lair, mo, marker, city, wheelG; export const por
 export const cars = G.cars = [], carts = G.carts = [], props = G.props = [], ducks = [];
 const step1 = (p, t) => { $('#lt').textContent = t; $('#bar i').style.width = p + '%'; return tick(); };
 async function boot() {
-  loadSave(); resize(); crewInit();
+  loadSave(); resize(); chatInit(); pcInit();
   await Promise.race([Promise.all([document.fonts.load('60px Shrikhand'), document.fonts.load('600 40px Lexend')]).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
   await step1(15, 'Painting storefronts'); makeMats(); initMats();
   await step1(40, 'Stacking skyscrapers'); city = buildCity(scene);
@@ -174,9 +177,10 @@ const clearK = () => { for (const k in K) K[k] = 0; };
 export function press(k) {
   if (G.state === 'mini') { fun.miniKey(k); return; }
   if (G.state === 'dialog') { const n = /^(?:Digit|Numpad)([1-4])$/.exec(k); if (n && cur && cur.o) { choose(+n[1] - 1); return; } if (['KeyE', 'Space', 'Enter'].includes(k)) nextLine(); return; }
+  if (G.state === 'menu' && k !== 'Escape' && (talkKey(k) || pcKey(k))) return; if (G.state === 'play' && ['Enter', 'NumpadEnter', 'KeyT'].includes(k)) { openChat(); return; }
   if (k === 'Escape' || k === 'KeyP') { G.state === 'play' ? openSheet('pause') : closeSheets(); return; } if (k === 'KeyM') { G.state === 'play' ? openMap() : closeSheets(); return; } if (k === 'KeyI' || k === 'Tab') { if (G.state === 'play') openPack(); else if (!$('#pack').classList.contains('hide')) closeSheets(); return; } if (G.state !== 'play') return; play.key(k);
 }
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') e.target.blur(); return; } if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code) && ['play', 'mini'].includes(G.state)) e.preventDefault(); if (e.repeat) return; if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code) && G.state !== 'play') return; K[e.code] = 1; press(e.code); }); addEventListener('keyup', e => { if (e.target.tagName === 'INPUT') return; K[e.code] = 0; }); addEventListener('blur', clearK);
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') e.target.blur(); return; } if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code) && ['play', 'mini'].includes(G.state)) e.preventDefault(); if (G.state === 'play' && ['Enter', 'NumpadEnter', 'KeyT'].includes(e.code) && !e.ctrlKey && !e.metaKey) e.preventDefault(); if (e.repeat) return; if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code) && G.state !== 'play') return; K[e.code] = 1; press(e.code); }); addEventListener('keyup', e => { if (e.target.tagName === 'INPUT') return; K[e.code] = 0; }); addEventListener('blur', clearK);
 let drag = null; const cvs = $('#c'), look = (dx, dy) => { camYaw -= dx * .0034; camPitch = clamp(camPitch + dy * .0026, -.35, 1.15); camT = G.t + 1.6; };
 cvs.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } if (G.state !== 'play') return; document.activeElement?.blur?.();
@@ -208,8 +212,8 @@ function choose(i) { if (!cur || !cur.o || i >= cur.o.length) return; const f = 
 export function nextLine() { if (cur && cur.n < cur.t.length) { cur.n = cur.t.length; dq('p').textContent = cur.t; showOpts(); return; } if (cur && cur.o) { showOpts(); return; } dq('.op').textContent = ''; const l = lines.shift(); if (!l) { cur = null; el.dlg.classList.add('hide'); G.state = 'play'; clearK(); return; } const [w, t0, o0, f] = l, t = tr(t0), o = o0 && o0.map(tr); cur = { w, t, n: 0, o, f }; dq('em').textContent = o ? 'Pick one' : 'Click or press E'; el.dlg.classList.remove('hide'); if (w === 'me') portraits.make(G.fit); dq('img').src = portraits[w === 'me' ? 'h_' + G.fit : w === 'mo' ? 'mo' : 'npc_' + w]; dq('b').textContent = w === 'me' ? heroName() : WHO[w]; dq('p').textContent = ''; }
 function typeLine(dt) { if (cur && cur.o && cur.n >= cur.t.length) showOpts(); if (!cur || cur.n >= cur.t.length) return; cur.n = min(cur.t.length, cur.n + dt * 55); dq('p').textContent = cur.t.slice(0, floor(cur.n)); if (floor(G.t * 14) !== floor((G.t - dt) * 14)) SFX.blip(cur.w === 'mo' ? 1.7 : cur.w === 'me' ? .6 : 1); }
 el.dlg.addEventListener('pointerdown', nextLine);
-export function openSheet(id) { document.exitPointerLock?.(); G.state = 'menu'; $('#' + id).classList.remove('hide'); SFX.ui(); if (id === 'pause') fun.todo(); }
-export function closeSheets() { if (G.state !== 'menu') return; for (const s of ['pause', 'shop', 'bigmap', 'heroes', 'safe', 'crew', 'pack', 'choice']) $('#' + s).classList.add('hide'); G.state = G.back || 'play'; G.back = null; clearK(); save(); } document.querySelectorAll('.sheet:not(#mini) .x').forEach(b => { b.onclick = closeSheets; });
+export function openSheet(id) { closeChat(); document.exitPointerLock?.(); G.state = 'menu'; $('#' + id).classList.remove('hide'); SFX.ui(); if (id === 'pause') fun.todo(); }
+export function closeSheets() { if (G.state !== 'menu') return; for (const s of ['pause', 'shop', 'bigmap', 'heroes', 'safe', 'crew', 'pack', 'choice', 'store', 'cafe', 'pc', 'talk']) $('#' + s).classList.add('hide'); G.state = G.back || 'play'; G.back = null; clearK(); folkClosed(); save(); } document.querySelectorAll('.sheet:not(#mini) .x').forEach(b => { b.onclick = closeSheets; });
 $('#petb').onclick = () => { if (G.back === 'title') return; closeSheets(); pets.openPets(); };
 $('#bagb').onclick = () => { if (G.state === 'play') openPack(); };
 $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
@@ -287,13 +291,13 @@ const countryName = () => { const x = P.x, z = P.z; return P.y < -.9 ? 'Lake Sog
 export function sim(dt) {
   G.t += dt; const S = G.state;
   if (S === 'play') { G.day = (G.day + dt / 780 * (nightV > .5 ? 2 : 1)) % 1; gamepad(dt); play.update(dt); snd.mode = G.heat ? 'chase' : P.car ? 'drive' : 'walk'; }
-  else { siren(0); engine(false, 0, 0, 0); if (S === 'title' || G.back === 'title') play.ambient(dt); if (S === 'dialog') typeLine(dt); if (S === 'mini') fun.miniStep(dt); }
+  else { siren(0); engine(false, 0, 0, 0); if (S === 'title' || G.back === 'title') play.ambient(dt); if (S === 'dialog') typeLine(dt); if (S === 'mini') fun.miniStep(dt); if (S === 'menu') pcTick(dt); }
   play.updParts(dt);
 }
 G.sim = sim;
 export function draw(dt) {
   lair.visible = P.in === true; city.visible = !P.in; sky.visible = !P.in; for (const f of gfx.fars) f.visible = !P.in; scene.background = P.in ? dark : null; water.visible = !P.in; mo.userData.b.position.y = abs(sin(G.t * 2.4)) * .03; mo.userData.head.rotation.y = P.in ? clamp(wrap(atan2(P.x - mo.position.x, P.z - mo.position.z) - mo.rotation.y), -.9, .9) : 0; mo.userData.head.rotation.x = cur && cur.w === 'mo' ? sin(G.t * 14) * .06 : 0;
-  play.drawGator(dt); crewDraw(dt); camera(dt); crowd.draw(dt, cam.position, sin(camYaw), cos(camYaw)); drawProps(dt); if (!P.in) drawFronts(dt, cam.position.x, cam.position.z);
+  play.drawGator(dt); crewDraw(dt); camera(dt); chatDraw(dt); crowd.draw(dt, cam.position, sin(camYaw), cos(camYaw)); drawProps(dt); if (!P.in) drawFronts(dt, cam.position.x, cam.position.z);
   if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const rx = P.in === true ? LX : 1300; sun.position.set(rx + 60, 170, 110); sun.target.position.set(rx, 0, 0); sun.color.set('#ffe6c0'); sun.intensity = 2.2; hemi.intensity = 2; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); }
   else { const k = G.state === 'title' ? 0 : 28; setSky(cam.position.x + sin(camYaw) * k, cam.position.z + cos(camYaw) * k); }
   sky.position.copy(cam.position); if (G.state !== 'title') hud(dt); if (!G.noRender) ink.render(scene, cam);

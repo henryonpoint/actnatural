@@ -27,7 +27,11 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - 5 playable characters to pick and name: gator, rat, possum, pigeon and penguin
 - 10 kinds of pets to adopt, name, dress up and play fetch with
 - Side activities: fishing (8 catches), 3 holes of mini golf, treasure maps, taxi shifts, an office job, an arcade game, and an apartment to buy and furnish
-- Play together with a five-letter crew code: see each other, ride along, share the leader's safe, talk with quick phrases, spring each other from jail
+- Shops stock over 160 different products on real shelves. Browse, haggle, try things out, or buy
+- 18 cafes with full menus, drinks built to order, and staff with opinions. They will spell your name wrong
+- Offices full of people at desks, and computers you can use: mail, Swamp Sweeper, paint, search, a printer, and a boss who walks by
+- Talk to anyone indoors, or type in the chat box and see how people nearby react
+- Play together with a five-letter crew code: see each other, ride along, share the leader's safe, chat, spring each other from jail. Crew chat takes out rude words, links and phone numbers, and the leader can limit it to set phrases
 - Day and night, touch controls, gamepad support, autosave in the browser
 
 ## Where things live
@@ -35,6 +39,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - `js/food.js` every item: name, price and how filling it is. `js/items.js` item models, the backpack screen, eating and using things
 - `js/floors.js` the upper floors and basements, `js/things.js` interactive furniture and the room decorator, `js/fronts.js` shop windows
 - `js/work.js` indoor jobs, `js/games.js` video games, `js/lair.js` the kitchen and den
+- `js/goods.js` products and what each shop stocks, `js/stores.js` the shopping screen and shelves, `js/cafe.js` menus and drinks, `js/pc.js` the office computers, `js/folk.js` the people indoors, `js/chat.js` speech balloons and chat
 - `js/biz.js` every business, office and house floor plan
 - `js/net.js` how players connect (the live room inside Claude; on any other website PeerJS, with an encrypted public web relay as backup). `check.html` tests a connection, `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it

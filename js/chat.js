@@ -1,0 +1,48 @@
+// Talking: speech balloons over anybody, the chat box, what bystanders answer, and the rules that keep crew chat fit for kids.
+import * as THREE from 'three';
+import { S as SFX } from './audio.js';
+import { G, P, K, $, crowd, save, PK, clamp } from './main.js';
+import { tr, heroName } from './heroes.js';
+
+/* ---------- balloons ---------- */
+const V = new THREE.Vector3(), all = new Set();
+export function balloon(t, warm) { const e = document.createElement('div'), b = { e, x: 0, y: 0, z: 0, on: false }; e.className = 'balloon' + (warm ? ' w' : ''); e.textContent = t; e.style.visibility = 'hidden'; $('#balloons').append(e); all.add(b); return b; }
+export const place = (b, x, y, z, on = true) => { b.x = x; b.y = y; b.z = z; b.on = on; };
+function layout() { // keep them on screen and out of each other's way
+  const W = innerWidth, H = innerHeight, L = [], c = G.cam; for (const b of all) { const d = Math.hypot(b.x - c.position.x, b.y - c.position.y, b.z - c.position.z); V.set(b.x, b.y, b.z).project(c); const on = b.on && V.z < 1 && Math.abs(V.x) < 1.15 && Math.abs(V.y) < 1.3 && d < 60; b.e.style.visibility = on ? 'visible' : 'hidden'; if (!on) continue; b.w ||= b.e.offsetWidth; b.h ||= b.e.offsetHeight; L.push({ b, d, x: clamp((V.x + 1) / 2 * W, b.w / 2 + 8, W - b.w / 2 - 8), y: Math.max(b.h + 70, (1 - V.y) / 2 * H - 6) }); }
+  L.sort((p, q) => p.d - q.d); L.forEach((p, i) => { for (let k = 0; k < 4; k++) for (let j = 0; j < i; j++) { const q = L[j]; if (Math.abs(p.x - q.x) < (p.b.w + q.b.w) / 2 + 4 && p.y - p.b.h < q.y + 10 && p.y > q.y - q.b.h - 4) p.y = q.y - q.b.h - 12; } p.b.e.style.transform = `translate(${Math.round(p.x - p.b.w / 2)}px,${Math.round(p.y - p.b.h - 10)}px)`; });
+}
+export const popB = b => { if (!b) return; b.e.remove(); all.delete(b); };
+const fly = []; // balloons over townspeople
+export function npcSay(p, t, d) { t = tr(t.replace(/^"|"$/g, '')); for (let i = fly.length - 1; i >= 0; i--) if (fly[i].p === p) { popB(fly[i].s); fly.splice(i, 1); } if (fly.length > 3) popB(fly.shift().s); fly.push({ p, s: balloon(t, 1), t: d || clamp(1.6 + t.length * .055, 2.4, 6) }); p.talk = 1; SFX.blip(.8 + (p.s || 1) * .3); }
+export function chatDraw(dt) {
+  for (let i = fly.length - 1; i >= 0; i--) { const f = fly[i], p = f.p; if ((f.t -= dt) < 0 || !crowd.list.includes(p)) { popB(f.s); p.talk = 0; fly.splice(i, 1); continue; } place(f.s, p.x, p.y + 1.02 + 1.02 * p.s - (p.st === 'sit' || p.st === 'type' ? .28 : 0), p.z); if (f.t < .6) p.talk = 0; }
+  layout();
+}
+/* ---------- keeping it friendly ---------- */
+const rot = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)), IN = 'shpx fuvg ovgpu phag avttn avttr sntt juber fyhg cbea cravf intvan ergneq nffubyr onfgneq jnax uvgyre obbovr wrex bss qvyqb unaqwbo oybjwbo cvff zbgureshp'.split(' ').filter(w => !['wrex', 'bss'].includes(w)).map(rot), AT = '^qvpx(f|urnq)?$ ^pbpx(f)?$ ^nff(rf|ung)?$ ^encr ^encvf ^frk(l|hny)?$ ^gvg(f|gvrf)?$ ^obbo(f)?$ ^anmv ^uber?$ ^unro ^shx ^fug$ ^nahf$ ^phz$ ^xlf$ ^jgs$ ^fgsh$'.split(' ').map(w => new RegExp(rot(w)));
+const flat = w => w.toLowerCase().normalize('NFKD').replace(/[0134578@$!+|]/g, c => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '+': 't', '|': 'i' })[c]).replace(/[^a-z]/g, '').replace(/(.)\1{2,}/g, '$1$1'), bad = w => { const a = flat(w), b = a.replace(/(.)\1+/g, '$1'); return a && (IN.some(q => a.includes(q) || !/(.)\1/.test(q) && b.includes(q)) || AT.some(q => q.test(a))); };
+export function clean(t) { // used on the way out and again on the way in
+  t = String(t || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+  t = t.replace(/\S*(https?:|www\.)\S*|\S+\.(com|net|org|io|gg|me|co|tv|app)\b\S*|\S+@\S+/gi, '[no links]').replace(/(\d[\s().-]*){6,}/g, '[no numbers] ').replace(/\b(snap ?chat|insta(gram)?|discord|whats ?app|tik ?tok|telegram|phone number|(my|your|ur) (home )?address|where (do|does) (you|u) live)\b/gi, '[keep that private]').replace(/\bkill (yo)?ur ?self\b/gi, 'have a snack');
+  t = t.replace(/\b(\w\W{1,2}){3,}\w\b/g, m => bad(m) ? 'quack' : m); return t.split(' ').map(w => bad(w) ? 'quack' : w).join(' ').trim();
+}
+/* ---------- the chat box ---------- */
+export const PHRASES = ['Hi!', 'Follow me!', 'Run!', 'Wait up!', 'Ha ha!', 'Help!', 'Meet at the lair!', 'Get in!', 'Cops!', 'Snack time!', 'Nice one!', 'Oops.', 'Look at this!', 'My treat!', 'Be right back', 'Bye!'], EMO = ['😂', '😎', '😱', '❤️', '👍', '👀', '🍩', '🐊', '🚓', '💃'];
+const link = { say: null, on: () => false, locked: () => false }; export const wireChat = o => Object.assign(link, o); let last = 0; const recent = [];
+export const typing = () => !$('#chatp').classList.contains('hide'), canType = () => (G.chat || 'on') === 'on' && !link.locked();
+export function logChat(n, t, c) { const u = $('#chatl'), d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = n; b.style.color = c || '#ffc93d'; s.textContent = t; d.append(b, s); u.append(d); while (u.children.length > 30) u.firstChild.remove(); d.dataset.t = 1; setTimeout(() => { d.dataset.t = 0; }, 9000); u.scrollTop = 1e6; }
+export function openChat() {
+  if (G.state !== 'play' || typing()) return; document.exitPointerLock?.(); for (const k in K) K[k] = 0; $('#chatp').classList.remove('hide'); document.body.classList.add('chatting'); const f = canType(), i = $('#chati'); $('#chatf').classList.toggle('hide', !f); $('#chatn').textContent = link.on() ? f ? 'Your crew can see this' : link.locked() ? 'The leader has set this crew to phrases only' : 'Phrases only. Change it in the menu.' : 'Nobody in your crew yet. People nearby will hear you.'; i.value = ''; if (f && !G.touch) i.focus(); $('#chatl').scrollTop = 1e6;
+}
+export function closeChat() { $('#chatp').classList.add('hide'); document.body.classList.remove('chatting'); $('#chati').blur(); }
+export function sayIt(t, ph) { // ph: the number of a set phrase
+  const now = performance.now(); if (now - last < 600) return false; if (ph === undefined) { if (!canType()) return false; t = clean(t); if (!t) return false; } last = now; link.say(t, ph); logChat(heroName(), t, '#8fe05a'); hearsay(t); return true;
+}
+const ANS = [[/\b(hi|hello|hey|yo|howdy)\b/i, ['"Hello, tall sir."', '"Oh! Hi. Do I know you?"', '"Hey yourself."']], [/gator|alligator|reptile|lizard|croc/i, ['"A GATOR? Where?!"', '"There are no gators in this city. The news said so."', '"My cousin saw one once. In a hoodie."'], 1], [/food|hungry|snack|eat|pizza|donut|taco|burger|coffee/i, ['"The donuts on the corner are unreal."', '"I could eat."', '"You want coffee? Ask for Sage. She will be mean to you. It is worth it."']], [/help/i, ['"Sorry, I am late for a thing."', '"Have you tried turning it off and on?"']], [/\b(bye|later|goodnight)\b/i, ['"See you later!" They do not finish the phrase.', '"Bye bye, big guy."']], [/\b(love|like you|friend)\b/i, ['"Aw. That is sweet. And sudden."', '"We just met."']], [/police|cop|steal|stole/i, ['"I did not hear that."', '"The police station is right over there, you know."'], 1], [/dance|music|sing/i, ['"No. ...Okay, a little."'], 2], [/\b(ha|haha|lol|lmao)\b|😂/i, ['"What is so funny?"', '"Ha ha! ...What?"']], [/\?$/, ['"Good question. No idea."', '"I just work here. Actually I do not even work here."', '"Yes. No. What was the question?"']], [/m+r+g+h+/i, ['"Bless you."', '"Gesundheit."', '"Is he okay?"']], [/./, ['"Uh huh."', '"He talks!"', '"Interesting voice."', '"I was JUST saying that."', '"You should write that down."', '"Weather, huh."']]];
+function hearsay(t) { const p = crowd.list.filter(p => Math.hypot(p.x - P.x, p.z - P.z) < 7.5 && !p.law && !['flee', 'dive', 'dizzy', 'net'].includes(p.st) && p.role !== 'agent').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (!p) return; const [, L, k] = ANS.find(q => q[0].test(t)); setTimeout(() => { if (!crowd.list.includes(p)) return; npcSay(p, PK(L)); if (!p.role) { p.st = 'photo'; p.tm = 2.4; } if (k === 1) G.sus = Math.min(.8, (G.sus || 0) + .12); if (k === 2 && !p.path) { p.st = 'dance'; setTimeout(() => { if (p.st === 'dance') p.st = p.role ? 'post' : 'walk'; }, 4000); } }, 850); }
+export function chatInit() {
+  const i = $('#chati'), send = () => { const v = i.value; i.value = ''; if (v.trim() && !sayIt(v)) { if (clean(v)) i.value = v; } if (!G.touch) closeChat(); }; i.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); send(); } if (e.code === 'Escape') closeChat(); if (e.code === 'ArrowUp' && recent.length) i.value = recent[recent.length - 1]; }); i.addEventListener('keyup', e => e.stopPropagation()); i.addEventListener('input', () => { if (i.value) recent[0] = i.value; }); $('#chats').onclick = send; $('#chatx').onclick = closeChat; $('#cb').onclick = e => { e.currentTarget.blur(); typing() ? closeChat() : openChat(); };
+  for (const [q, L] of [['#chatq', PHRASES], ['#chate', EMO]]) L.forEach((t, n) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { b.blur(); if (q === '#chatq') { sayIt(t, n); if (!G.touch) closeChat(); } else if (canType()) sayIt(t); }; $(q).append(b); });
+  const m = $('#chatm'), T = { on: 'Chat: typing on', phrases: 'Chat: phrases only', off: 'Chat: off' }, show = () => { m.textContent = T[G.chat || 'on']; }; m.onclick = () => { G.chat = { on: 'phrases', phrases: 'off', off: 'on' }[G.chat || 'on']; show(); save(); }; show(); G.chatShow = show;
+}

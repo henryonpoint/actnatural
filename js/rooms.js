@@ -8,13 +8,17 @@ import * as fun from './fun.js';
 import { tr } from './heroes.js';
 import { openSafe } from './safe.js';
 import { crime, release } from './world.js';
-import { themeOf } from './biz.js';
+import { themeOf, deskAct } from './biz.js';
 import { floorsOf } from './floors.js';
 import { dress } from './things.js';
+import { stockOf } from './stores.js';
+import { STOCK } from './goods.js';
+import { MENU, cafeTick, dropOrder } from './cafe.js';
+import { populate, folkTick } from './folk.js';
 import { rest, chew, full, choices, itemGeo } from './items.js';
 import { Pet, PETS, addPet, openPets, active } from './pets.js';
 
-export const RX = 1300;
+export const RX = 1300; const PI = Math.PI;
 const cool = {}; // door + thing -> when it is restocked
 const boxG = {};
 function rbox(w, h, d, r = .08) { // soft-edged box
@@ -29,7 +33,7 @@ function textSign(t, w, h, bg, fg, font = 'Lexend') { const c = document.createE
 
 function build(door, fl = 0) {
   const FL = floorsOf(door), at = FL ? FL.g + fl : 0, up = fl ? FL.l[at] : null;
-  const g = new THREE.Group(), a = new Geo(), n = new Geo(), R = { door, fl, FL, kind: door.kind, name: door.name, g, acts: [], npcs: [], tick: [], W: 15, D: 11, bx: [], walls: [], gaps: [], paths: [], rug: [], fn: FL ? FL.l[at].n : '' }; const T = up || themeOf(door), fx = T && door.i % 4 > 1 && !T.at && !up ? -1 : 1, S = { a, n, g, R, fx, ox: RX, mute: 1, pa: new Geo(), pf: new Geo() };
+  const g = new THREE.Group(), a = new Geo(), n = new Geo(), R = { door, fl, FL, kind: door.kind, name: door.name, g, acts: [], npcs: [], tick: [], W: 15, D: 11, bx: [], walls: [], gaps: [], paths: [], rug: [], fn: FL ? FL.l[at].n : '', k: up ? up.k : '', desks: [], chairs: [] }; R.st = R.kind === 'museum' ? (fl === 3 ? STOCK.gift : null) : !fl || R.k === 'shop' ? stockOf(door) : null; R.host = R.kind === 'cafe' ? MENU[R.name]?.who : R.st?.clerk; const T = up || themeOf(door), fx = T && door.i % 4 > 1 && !T.at && !up ? -1 : 1, S = { a, n, g, R, fx, ox: RX, mute: 1, pa: new Geo(), pf: new Geo() };
   S.rec = (x, y, z, w, h, d) => { if (!S.mute) y + h < .09 ? R.rug.push([x, z, w, d]) : R.bx.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, y, y + h]); };
   S.b = (x, y, z, w, h, d, c, r = .07) => S.rec(x, y, z, w, h, d) || a.add(rbox(w, h, d, r), RX + x * fx, y + h / 2, z, c);
   S.s = (x, z, w, d, h, y = 0) => addBox(RX + x * fx, z, w, d, y, h, { room: 1 });
@@ -44,7 +48,7 @@ function build(door, fl = 0) {
   // something you can swipe: fine if nobody is looking
   S.loot = (id, x, z, label, item, k = 1, r = 1.9) => { const key = door.i + (fl ? 'f' + fl : '') + id, o = S.act(x, z, r, label, () => { if (full(k)) return; const seen = R.npcs.some(p => p.cone && inCone(p, 7, P.x, P.z) && losClear(p.x, 1.4, p.z, P.x, 1.3, P.z)); cool[key] = G.t + 150; for (let i = 0; i < k; i++) G.snacks.push(item); SFX.grab(); const F = fun.FOOD[item]; toast(`Swiped ${k > 1 ? k + ' x ' : 'a '}${F[0]} `); burst(P.x, 1.6, P.z, 8, ['#fff', '#ffd23f']); if (seen) { toast(R.kind === 'home' ? '"GATOR IN THE KITCHEN!"' : '"STOP! LIZARD THIEF!"', 1); addHeat(1, 1); } else G.clean = (G.clean || 0) + 1; }); o.ok = () => !(cool[key] > G.t); };
   R.mx = fx; S.mute = 0; const kinds = { pets, cafe, shop, costume, home, office, arcade, museum, ware, mine, jail }; R.W = { museum: 22, ware: 20, office: 19, arcade: 17, home: 16, pets: 18 }[R.kind] || 15; R.D = { museum: 14, ware: 13, home: 12, pets: 12 }[R.kind] || 11; if (T) [R.W, R.D] = T.size; S.mute = 1; shell(S, T); S.mute = 0; T ? T.build(S) : kinds[R.kind](S);
-  let ok = flood(R); if (FL) S.mute = 1, lift(S, ok), S.mute = 0; S.mute = 1; walls(S); paper(S); if (!['jail', 'pets', 'mine'].includes(R.kind)) { S.mute = 0; dress(S, up ? up.k : { cafe: 'food', home: 'home', shop: 'shop', museum: 'museum', arcade: 'fun', ware: 'stock', costume: 'shop', hotel: 'hotel', gym: 'gym', toys: 'fun', radio: 'fun', market: 'shop', bank: 'exec', fire: 'home', laundry: 'home' }[R.kind] || 'office', ok); }
+  let ok = flood(R); if (FL) S.mute = 1, lift(S, ok), S.mute = 0, ok = flood(R); S.mute = 1; walls(S); paper(S); if (!['jail', 'pets', 'mine'].includes(R.kind)) { S.mute = 0; dress(S, up ? up.k : { cafe: 'food', home: 'home', shop: 'shop', museum: 'museum', arcade: 'fun', ware: 'stock', costume: 'shop', hotel: 'hotel', gym: 'gym', toys: 'fun', radio: 'fun', market: 'shop', bank: 'exec', fire: 'home', laundry: 'home' }[R.kind] || 'office', ok); } populate(S);
   const m = new THREE.Mesh(a.build(), mats.plain); m.castShadow = m.receiveShadow = true; g.add(m); const pm = new THREE.Mesh(S.pa.build(), mats.plain); pm.receiveShadow = true; g.add(pm, new THREE.Mesh(S.pf.build(), mats.neon)); if (n.p.length) g.add(new THREE.Mesh(n.build(), mats.neon)); return R;
 }
 const PAL = { cafe: [['#ffd98a', '#d9543f', '#fff4e0'], ['#a7dfd6', '#2f8f86', '#fff4e0'], ['#ffc2ab', '#c2487f', '#ffe9b8']], shop: [['#cfe3ff', '#4a78c8', '#f3e4d3'], ['#ffd9ec', '#c2487f', '#f3e4d3'], ['#d9efb5', '#5b9f3f', '#fff4e0']], home: [['#ffd7a8', '#a86c48', '#e8b98a'], ['#cde6c4', '#7a5bd0', '#d9a878'], ['#ffd0d8', '#2f8f86', '#e8c39a'], ['#c9dcf5', '#c96a58', '#d9b48a']], office: [['#dfe6ee', '#5b7fa8', '#b9c4d2']], arcade: [['#4b2f86', '#ff4f9a', '#2f2358']], museum: [['#f3e4c8', '#a8553f', '#e8d2b0']], ware: [['#b9b4cc', '#6a6488', '#a9a4bc']], pets: [['#ffe1ee', '#ff7ab0', '#fff4e0']], costume: [['#ffc6dd', '#c2307a', '#fff0d8']], jail: [['#c3cbd8', '#4a5f8a', '#a9b0bd']], mine: [['#ffe0a8', '#ff6b4a', '#e8b98a']] };
@@ -79,7 +83,7 @@ function paper({ pa, pf, R, fx }) {
 }
 // which bits of floor can be walked to from the way in
 export function flood(R) {
-  const { W, D } = R, q = .3, nx = Math.ceil(W / q), nz = Math.ceil(D / q), seen = new Uint8Array(nx * nz), free = (i, j) => { let hit = 0; const x = RX - W / 2 + (i + .5) * q, z = -D / 2 + (j + .5) * q; grid.near(x, z, .42, b => { if (hit || b.y1 <= .46 || b.y0 >= 1.6) return; const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)); if ((x - cx) ** 2 + (z - cz) ** 2 < .1764) hit = 1; }); return !hit && x > RX - W / 2 + .4 && x < RX + W / 2 - .4 && z > -D / 2 + .4; }, st = [[nx >> 1, Math.floor((D - 1.3) / q)]]; if (R.fl) { st.length = 0; for (let i = 0; i < nx; i++) for (let j = nz - 6; j < nz - 3; j++) st.push([i, j]); }
+  const { W, D } = R, q = .3, nx = Math.ceil(W / q), nz = Math.ceil(D / q), seen = new Uint8Array(nx * nz), free = (i, j) => { let hit = 0; const x = RX - W / 2 + (i + .5) * q, z = -D / 2 + (j + .5) * q; grid.near(x, z, .42, b => { if (hit || b.y1 <= .46 || b.y0 >= 1.6) return; const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)); if ((x - cx) ** 2 + (z - cz) ** 2 < .1764) hit = 1; }); return !hit && x > RX - W / 2 + .4 && x < RX + W / 2 - .4 && z > -D / 2 + .4; }, st = [[nx >> 1, Math.floor((D - 1.3) / q)]]; if (R.fl && R.lf) st[0] = [Math.floor((R.lf.s * R.mx * (W / 2 - 1) + W / 2) / q), Math.floor((R.lf.z + D / 2) / q)]; else if (R.fl) { st.length = 0; for (let i = 0; i < nx; i++) for (let j = nz - 6; j < nz - 3; j++) st.push([i, j]); }
   while (st.length) { const [i, j] = st.pop(); if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const k = j * nx + i; if (seen[k] || !free(i, j)) continue; seen[k] = 1; st.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
   return (x, z) => { const i = Math.floor((x * R.mx + W / 2) / q), j = Math.floor((z + D / 2) / q); return i >= 0 && j >= 0 && i < nx && j < nz && !!seen[j * nx + i]; };
 }
@@ -103,10 +107,10 @@ function ride(R, i) { // doors shut, a short trip, and the next floor is there
   R.tick.push(dt => { if ((t -= dt) > 0) { if (!st) G.shake = Math.max(G.shake, .05); return; } if (cur === R) { t = 9e9; G.pend = [R.door, i - R.FL.g]; } });
 }
 export function toFloor(d, fl) { drop(); cur = G.room = build(d, fl); scene.add(cur.g); const L = cur.lf; P.hold = .1; if (L) { warp(RX + L.s * cur.mx * (cur.W / 2 - (cur.FL.stairs ? .9 : .6)), L.z, 0); P.h = -L.s * cur.mx * Math.PI / 2; G.setCam(Math.PI + L.s * cur.mx * .5, .34); } else warp(RX, cur.D / 2 - 1.3, 0); if (!cur.FL.stairs) SFX.ding(); G.sus = 0; (G.rode ||= {})[d.kind + fl] = 1; }
-export const chair = ({ b }, x, z, c, r = 0) => { b(x, .45, z, .52, .12, .52, c, .05); for (const i of [-1, 1]) for (const j of [-1, 1]) b(x + i * .19, 0, z + j * .19, .07, .46, .07, '#5a4438', .02); const dx = Math.sin(r), dz = Math.cos(r); b(x + dx * .23, .5, z + dz * .23, Math.abs(dz) * .5 + .08, .7, Math.abs(dx) * .5 + .08, c, .05); };
+export const chair = (S, x, z, c, r = 0) => { const { b } = S; S.R.chairs.push({ x, z, r, desk: S.deskC }); b(x, .45, z, .52, .12, .52, c, .05); for (const i of [-1, 1]) for (const j of [-1, 1]) b(x + i * .19, 0, z + j * .19, .07, .46, .07, '#5a4438', .02); const dx = Math.sin(r), dz = Math.cos(r); b(x + dx * .23, .5, z + dz * .23, Math.abs(dz) * .5 + .08, .7, Math.abs(dx) * .5 + .08, c, .05); };
 export const table = ({ c, s }, x, z, col = '#fff4e0') => { c(x, 0, z, .3, .06, '#5a4438'); c(x, 0, z, .07, .8, '#5a4438'); c(x, .78, z, .72, .09, col); s(x, z, 1, 1, .87); };
 export const plant = ({ c, o }, x, z) => { c(x, 0, z, .22, .5, '#e2694c', .3); o(x, .95, z, .42, '#4fae4a', 1, 1.2, 1); o(x + .2, 1.3, z, .25, '#6fc454'); };
-export const shelf = (S, x, z, w, cols, side = 0) => { S.bs(x, 0, z, w, 2.1, .6, '#c98d5a'); for (let y = 0; y < 3; y++) { S.b(x, .18 + y * .64, z + (side ? 0 : .06), w - .16, .54, side ? .7 : .6, '#8a5a3c', .03); for (let i = 0; i < w / .32 - 1; i++) { const px = x - w / 2 + .3 + i * .32, h = rr(.2, .42); S.b(px, .2 + y * .64, z + .31, .22, h, .2, PK(cols), .05); if (side) S.b(px, .2 + y * .64, z - .31, .22, h, .2, PK(cols), .05); } } };
+export const shelf = (S, x, z, w, cols, side = 0) => { S.bs(x, 0, z, w, 2.1, .6, '#c98d5a'); for (let y = 0; y < 3; y++) { S.b(x, .18 + y * .64, z + (side ? 0 : .06), w - .16, .54, side ? .7 : .6, '#8a5a3c', .03); if (S.R.st) { const K = S.R.st.l, n = Math.floor((w - .1) / .46), o = Math.floor(Math.abs(x * 3 + z) + y * 3); for (let i = 0; i < n; i++) for (const s of side ? [.36, -.36] : [.38]) S.item(K[(o + (i >> 1)) % K.length][0], x - (n - 1) * .23 + i * .46, .2 + y * .64, z + s, 1.2, s < 0 ? PI : 0); continue; } for (let i = 0; i < w / .32 - 1; i++) { const px = x - w / 2 + .3 + i * .32, h = rr(.2, .42); S.b(px, .2 + y * .64, z + .31, .22, h, .2, PK(cols), .05); if (side) S.b(px, .2 + y * .64, z - .31, .22, h, .2, PK(cols), .05); } } };
 export const POP = ['#ff7a5c', '#5fc4b8', '#ffc53d', '#ff8fb4', '#7aa8f0', '#8fcf62', '#fff4e0'];
 
 function cafe(S) {
@@ -141,7 +145,7 @@ function home(S) {
   npc(0, -2, { path: [[-5, 1.4], [0, 1.6], [6, 0], [.4, -3.2], [-5.3, -2.9], [-1.4, -3.2]], post: 1, home: 1 }); loot('fr', -6.6, -3.6, 'Raid the fridge', 'sandwich', 2, 1.8); loot('ck', -2.6, -4, 'Empty the cookie jar', 'cookie', 1, 1.5); act(3.4, 1.8, 1.6, 'Watch TV', () => { toast(PK(['Tonight: sewer gators, fact or fiction?', 'It is a cooking show. You drool a bit.', 'Weather: damp. Perfect.'])); rest(.12); }); act(6.4, -2.3, 1.4, 'Try the bed', () => { rest(.12); SFX.clear(); toast('Someone has been sleeping in this bed. You. Just now.'); });
 }
 function office(S) {
-  const { bs, b, c, o, npc, loot, act, sign, R } = S; for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const x = -7 + i * 3.6, z = -1.6 + r * 3.8; bs(x, .68, z, 2.4, .1, 1.1, '#e8c39a'); for (const s of [-1.1, 1.1]) b(x + s, 0, z, .1, .7, 1, '#8a96a0', .02); b(x, .78, z - .25, .9, .62, .12, '#3b4456'); S.glow(x, .86, z - .17, .76, .46, .02, PK(['#9fe6ff', '#c8f5b0', '#ffe9a8'])); b(x, .78, z + .2, .6, .05, .22, '#dfe6ee', .02); c(x + .85, .78, z, .08, .15, PK(POP)); bs(x, 0, z - .66, 2.6, 1.5, .08, '#8fb0d8', .03); chair(S, x, z + .95, '#4a78c8', 0); }
+  const { bs, b, c, o, npc, loot, act, sign, R } = S; for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const x = -7 + i * 3.6, z = -1.6 + r * 3.8; bs(x, .68, z, 2.4, .1, 1.1, '#e8c39a'); for (const s of [-1.1, 1.1]) b(x + s, 0, z, .1, .7, 1, '#8a96a0', .02); b(x, .78, z - .25, .9, .62, .12, '#3b4456'); S.glow(x, .86, z - .17, .76, .46, .02, PK(['#9fe6ff', '#c8f5b0', '#ffe9a8'])); b(x, .78, z + .2, .6, .05, .22, '#dfe6ee', .02); c(x + .85, .78, z, .08, .15, PK(POP)); bs(x, 0, z - .66, 2.6, 1.5, .08, '#8fb0d8', .03); S.deskC = 1; chair(S, x, z + .95, '#4a78c8', 0); S.deskC = 0; deskAct(S, x, z, 1); }
   bs(7.6, 0, -4.6, 3, 1, 1, '#fff4e0'); b(7.2, 1, -4.6, .6, .7, .5, '#4a4458'); for (let i = 0; i < 3; i++) o(8 + i * .3, 1.1, -4.4, .13, '#ff8fb4', 1, .6, 1); bs(8.6, 0, -1, .7, 1.1, .7, '#dfe8ee'); c(8.6, 1.1, -1, .28, .6, '#9fd8f0'); sign(R.name, -1, 3.05, -5.42, 7, 1, '#5b7fa8', '#fff'); plant(S, -8.8, 4.6); plant(S, 8.8, 4.6);
   for (const [i, r] of [[1, 0], [3, 0], [2, 1]]) { const p = npc(-7 + i * 3.6, -1.6 + r * 3.8 + .8, { h: Math.PI, shirt: PK(['#fff6ea', '#cfe0f2']), pant: '#424956', slv: 1 }); if (p) p.fixed = 1; } npc(5, 4, { path: [[-8, 4.4], [6.4, 4.4], [6.4, -3], [-8, -4]], post: 1, calm: 1, shirt: '#3b4a5c', slv: 1, pant: '#3b4a5c', wd: 1.35 }); loot('dn', 8, -3.5, 'Swipe a break room donut', 'donut', 1);
   act(-7, 3.2, 1.6, 'Do some business', () => fun.officeJob());
@@ -184,10 +188,10 @@ function mine(S) {
 }
 
 /* ---------- coming and going ---------- */
-function drop() { if (!cur) return; (cur.pets || []).forEach(p => p.drop()); scene.remove(cur.g); cur.g.traverse(m => { if (m.isMesh) { if (!m.isSkinnedMesh) m.geometry.dispose(); m.material.map?.dispose(); } }); for (const p of cur.npcs) { freeCone(p.cone); p.cone = null; crowd.remove(p); } for (const [k, l] of [...grid.m]) if (l.some(b => b.room)) grid.m.delete(k); cur = null; }
+function drop() { dropOrder(cur); if (!cur) return; (cur.pets || []).forEach(p => p.drop()); scene.remove(cur.g); cur.g.traverse(m => { if (m.isMesh) { if (!m.isSkinnedMesh) m.geometry.dispose(); m.material.map?.dispose(); } }); for (const p of cur.npcs) { freeCone(p.cone); p.cone = null; crowd.remove(p); } for (const [k, l] of [...grid.m]) if (l.some(b => b.room)) grid.m.delete(k); cur = null; }
 function redo() { const x = P.x, z = P.z, d = cur.door, f = cur.fl; drop(); cur = G.room = build(d, f); scene.add(cur.g); }
 export function enter(d) { drop(); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); SFX.door(); (G.visited ||= {})[d.kind] = 1; }
 export const dropRoom = () => { drop(); G.room = null; P.in = false; };
 export function leave() { if (G.cell) return; const d = cur.door; drop(); G.room = null; P.in = false; popOut(d); SFX.door(); }
 export const roomActs = o => { for (const a of cur.acts) if (!a.ok || a.ok()) o(a.x, a.z, a.r, a.label, a.fn); if (!G.cell && !cur.fl) o(RX, cur.D / 2 - .5, 1.5, 'Go outside', leave); };
-export function roomTick(dt) { if (cur) for (const f of cur.tick) f(dt); if (G.pend) { const [d, f] = G.pend; G.pend = null; if (cur && cur.door === d) toFloor(d, f); } if (cur && !cur.fl && !cur.going && P.z > cur.D / 2 - .25 && Math.abs(P.x - RX) < cur.W / 2) leave(); }
+export function roomTick(dt) { if (cur) for (const f of cur.tick) f(dt); cafeTick(dt); folkTick(dt); if (G.pend) { const [d, f] = G.pend; G.pend = null; if (cur && cur.door === d) toFloor(d, f); } if (cur && !cur.fl && !cur.going && P.z > cur.D / 2 - .25 && Math.abs(P.x - RX) < cur.W / 2) leave(); }
