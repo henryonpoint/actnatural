@@ -62,10 +62,11 @@ export function takeOff(quiet) { if (!G.ski) return; for (const m in gear) gear[
 export const yetiMesh = () => yeti && yeti.clone();
 export const offSnow = () => { if (G.ski && (P.in || P.car || G.heat && P.net)) takeOff(1); if (G.chair && (P.in || P.car || P.net)) G.chair = null; };
 function race() { G.race = { i: 0, t: 0, miss: 0, go: 0 }; const g0 = GATES[0]; P.z = Zu(.965); P.x = RUNS[1].x(.965); P.y = landH(P.x, P.z); Object.assign(G.ski, { h: 0, vx: 0, vz: 0, on: true, sy: undefined, spin: 0, flip: 0 }); G.setCam(0, .3); banner('Slalom', 'Between the flags, red then blue', 1500); SFX.ding(); }
+export function skiCo(idx, cb) { warp(RUNS[1].x(.965), Zu(.965)); putOn('skis'); race(); P.x += (idx % 2 ? 1 : -1) * (1 + (idx >> 1)) * 1.7; P.z -= idx * .6; P.y = landH(P.x, P.z); G.race.co = cb; }
 function raceTick(dt) {
   const r = G.race; r.go += dt; if (r.go < 1.5) { G.ski.vx = G.ski.vz = 0; G.obj = { title: 'Slalom', t: r.go < .75 ? 'Ready...' : 'Set...', ski: 1 }; return; } r.t += dt;
   while (r.i < GATES.length && P.z > GATES[r.i].z) { const ok = abs(P.x - GATES[r.i].x) < 3.8; if (ok) SFX.ding(); else { r.miss++; SFX.blip(.5); toast('Missed a gate  +2 seconds', 1); } r.i++; }
-  const T = r.t + r.miss * 2; if (r.i >= GATES.length && P.z > Zu(.06)) { const b = G.slalom2, md = T < 30 ? 'Gold' : T < 36 ? 'Silver' : T < 46 ? 'Bronze' : null, pay = { Gold: 40, Silver: 25, Bronze: 12 }[md] || 4; G.slalom2 = b ? min(b, +T.toFixed(1)) : +T.toFixed(1); G.coins += pay; G.race = null; G.obj = null; banner(md ? `${md} medal!` : 'You finished!', `${T.toFixed(1)} seconds${r.miss ? `, ${r.miss} missed` : ''}  +$${pay}${b && T < b ? '  New best!' : ''}`, 3200); SFX.win(); save(); return; }
+  const T = r.t + r.miss * 2; if (r.i >= GATES.length && P.z > Zu(.06)) { if (r.co) { G.race = null; G.obj = null; SFX.win(); r.co(T); return; } const b = G.slalom2, md = T < 30 ? 'Gold' : T < 36 ? 'Silver' : T < 46 ? 'Bronze' : null, pay = { Gold: 40, Silver: 25, Bronze: 12 }[md] || 4; G.slalom2 = b ? min(b, +T.toFixed(1)) : +T.toFixed(1); G.coins += pay; G.race = null; G.obj = null; banner(md ? `${md} medal!` : 'You finished!', `${T.toFixed(1)} seconds${r.miss ? `, ${r.miss} missed` : ''}  +$${pay}${b && T < b ? '  New best!' : ''}`, 3200); SFX.win(); save(); return; }
   const n = GATES[r.i]; G.obj = { title: `Slalom  ${T.toFixed(1)}s`, t: n ? `Gate ${r.i + 1} of ${GATES.length}` : 'To the finish!', x: n ? n.x : RUNS[1].x(.04), z: n ? n.z : Zu(.04), r: 2.4, ski: 1 };
 }
 

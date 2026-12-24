@@ -67,7 +67,7 @@ export function startFlush(done) {
       for (const p of plun) { if (!p.hit && Q.h < 1 && hit(p, .85)) { p.hit = 1; p.fly = .01; Q.v *= .6; run = 0; G.shake = .5; SFX.boing(); SFX.slap(); toast(PK(['Plunged!', 'BONK. Who leaves a plunger there?', 'Hop over those!'])); } if (p.fly) { p.fly += dt; p.m.position.addScaledVector(o.U, dt * 14); p.m.rotation.x += dt * 12; if (p.fly > 1.2) { p.m.visible = false; p.fly = 0; } } }
       Q.kick = max(0, Q.kick - dt * 1.3); at(Q.s); spot(A, Q.th, R - .06 - Q.h, rp); ru.subVectors(A.p, rp).normalize(); Object.assign(P, { x: rp.x, y: rp.y, z: rp.z, h: Math.atan2(A.T.x, A.T.z), vx: 0, vy: 0, vz: 0, on: true, mv: true, run: false, swim: false, air: 0, glide: false }); Q.up = ru; Q.pit = 0; Q.b = clamp(Q.w * .14, -.8, .8);
       if (Q.h <= 0 && random() < dt * Q.v * .9) puff(rp.x + ru.x * .15 - A.T.x, rp.y + ru.y * .15 - A.T.y, rp.z + ru.z * .15 - A.T.z, PK(['#fff', '#bff2ff']), rr(.14, .3)); tex.offset.y -= dt * .35;
-      if (!G.mission) G.obj = { title: `The Big Flush  ${round(Q.v * 2.6)} mph`, t: `Diamonds ${n}${run > 4 ? `   x${run} in a row!` : ''}`, sew: 1 };
+      Q.n = n; if (!G.mission || G.mission.co) G.obj = { title: `The Big Flush  ${round(Q.v * 2.6)} mph`, t: `Diamonds ${n}${run > 4 ? `   x${run} in a row!` : ''}`, sew: 1 };
       if (Q.s >= L.len - 1) { G.slide = null; clr(); P.mv = false; const t = +Q.time.toFixed(1), nb = n > (G.gems || 0), all = gems.reduce((a, q) => a + (q.big ? 10 : 1), 0); G.gems = max(G.gems || 0, n); G.flushT = min(G.flushT || 999, t); const $ = round(n / 4); G.coins += $; done({ n, all, t, best, nb, $ }); }
     },
     view(Q, dt) { // the chase camera leans, dives and goes over the top with you
