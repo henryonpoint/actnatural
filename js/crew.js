@@ -48,7 +48,7 @@ function label(t, big) { const c = document.createElement('canvas'), g = c.getCo
 const kill = s => { if (!s) return; s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); };
 function bubble(p, t) { popB(p.b); p.b = balloon(t); p.bt = Math.min(7, 2.6 + t.length * .06); }
 function drop(p) { p.R?.root.removeFromParent(); p.car?.g.removeFromParent(); kill(p.nm); popB(p.b); }
-const SEAT = S => [0, S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - 1, S.bike || S.ski ? -.35 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc], openTop = S => !!(S.bike || S.boat || S.fly);
+const SEAT = S => [0, S.kart ? -.34 : S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - 1, S.bike || S.ski || S.kart ? -.32 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc], openTop = S => !!(S.bike || S.kart || S.boat || S.fly);
 const near = (p, t) => cars.filter(c => c !== P.car && c.type === t && c.mode !== 'cop' && c.mode !== 'ai' && hypot(c.x - p.x, c.z - p.z) < 15).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
 export function crewDraw(dt) {
   if (me.b) { me.bt -= dt; const s = me.b; if (me.bt <= 0) { popB(s); me.b = null; } else { place(s, P.x, P.y + 2.4, P.z); } } if (!crew.net) return; const L = loc(), cam = G.cam.position;

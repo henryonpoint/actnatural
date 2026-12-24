@@ -67,7 +67,7 @@ export function groundH(x, z, y, step = .45, info) {
   for (const r of ramps) {
     const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > (r.R || 120)) continue;
     const f = dx * r.sx + dz * r.sz, s = dx * r.sz - dz * r.sx;
-    if (Math.abs(s) < r.w / 2 && Math.abs(f) < r.l / 2) { const q = (f / r.l + .5) * r.h; if (q <= y + .9 && q > h) { h = q; if (info) { info.ramp = r; info.b = null; } } }
+    if (Math.abs(s) < r.w / 2 && Math.abs(f) < r.l / 2) { const q = (f / r.l + .5) * r.h + (r.y || 0); if (q <= y + .9 && q > h) { h = q; if (info) { info.ramp = r; info.b = null; } } }
   }
   return h;
 }
@@ -175,6 +175,7 @@ function ground(kind) {
   if (kind === 'asphalt') for (let i = 0; i < 12; i++) { const x = rnd() * 470, y = rnd() * 490; if (i < 4) blobRect(g, x, y, rr(40, 90), rr(24, 50), 16, '#eeeaf2'); else { g.strokeStyle = '#dcd6e4'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rr(12, 34), y); g.stroke(); } }
   return tex(a);
 }
+function snowy() { const S = 512, [a, g] = cv(S); let s = 91; const r = () => (s = (s * 211 + 1663) % 7875) / 7875; g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.lineCap = 'round'; for (let i = 0; i < 15; i++) { const x = r() * 420, y = r() * S, w = 26 + r() * 60; g.strokeStyle = r() < .5 ? '#dcecfb' : '#e8f2fd'; g.lineWidth = 7 + r() * 6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 11, x + w, y); g.stroke(); } return tex(a); }
 const SHOPS = ['Bagel Lagoon', 'Pho Real', 'Wok This Way', 'Slurp City', 'Dim Sum & Then Sum', 'Lettuce Eat', 'Pizza the Action', 'Brew Ha Ha', 'Sole Mates', 'Shear Madness', 'Sock Exchange', 'Thai Tanic', 'Nacho Average', 'Curl Up & Dye', 'Frying Nemo', 'Bread Zeppelin', 'Kicks & Giggles', 'Vinyl Frontier', 'Pane in the Glass', 'Tale Waggers Books', 'Juice Almighty', 'Sock It To Me', 'Lawn & Order', 'Spex in the City', 'Surelock Homes', 'Jean Therapy', 'Pawn Shrimp', 'Game Over Arcade', 'Bean Me Up', 'Tan Talize', 'Knead to Know', 'Board Silly',
   'DISGUISE THE LIMIT', 'NOODLE KING', 'FRESH COAT', 'DONUT PLANET', 'CITY MUSEUM', 'CRITTER CONTROL', 'Boardwalk Arcade'];
 function signs() {
@@ -202,7 +203,7 @@ function facadeMat(cs) { return toon({ map: tex(cs[0]), mask: tex(cs[1], false),
 export function makeMats() {
   for (const k of ['brick', 'stucco', 'office', 'glass']) mats[k] = facadeMat(facade(k)); mats.shop = facadeMat(shopfront());
   for (const k of ['asphalt', 'walk', 'grass', 'sand', 'paver']) mats[k] = toon({ map: ground(k), vertexColors: true });
-  mats.road = toon({ map: mats.asphalt.map, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); mats.plain = toon({ vertexColors: true }); mats.metal = toon({ vertexColors: true, gloss: .5 }); mats.mark = toon({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  mats.snow = toon({ map: snowy(), vertexColors: true, color: '#eef6ff' }); mats.road = toon({ map: mats.asphalt.map, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); mats.plain = toon({ vertexColors: true }); mats.metal = toon({ vertexColors: true, gloss: .5 }); mats.mark = toon({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const sg = signs(); mats.sign = toon({ map: sg, emissiveMap: sg, emissive: '#fff', emissiveIntensity: .12 }); const bb = billboards(); mats.bill = toon({ map: bb, emissiveMap: bb, emissive: '#fff', emissiveIntensity: .12 }); mats.neon = new THREE.MeshBasicMaterial({ vertexColors: true });
 }
 /* ---------- build ---------- */
@@ -469,7 +470,7 @@ export function buildCity(scene) {
   // tidy ducks: keep 20
   while (spots.ducks.length > 20) spots.ducks.splice(Math.floor(rnd() * spots.ducks.length), 1);
 
-  buildCountry(g0); spots.manholes.push({ n: 'Maple Hollow', x: -404, z: -72 });
+  buildCountry(g0); spots.manholes.push({ n: 'Maple Hollow', x: -404, z: -72 }, { n: 'Mount Yep', x: -640, z: 262 }, { n: 'The Raceway', x: -446, z: -284 });
   late.forEach((f, k) => f(k));
   for (const [k, q] of chunks) { const m = k.split('|')[0], me = new THREE.Mesh(q.build(), mats[m]); me.receiveShadow = true; me.castShadow = !['road', 'asphalt', 'walk', 'grass', 'sand', 'paver', 'mark', 'neon'].includes(m); g0.add(me); }
   chunks.clear();

@@ -1,6 +1,7 @@
 // Characters and vehicles. Each one is sculpted as a single blended skin (see toon.js). Forward is +z.
 import * as THREE from 'three';
 import { Geo } from './city.js';
+import { kartGeo } from './kartgeo.js';
 import { toon, sculpt, rc, el, rb, cy, to, mir } from './toon.js';
 import { HEROES, browPart, footParts, headParts, jawParts, handParts, tailParts } from './heroes.js';
 
@@ -48,6 +49,7 @@ Object.assign(CARS, {
   sailboat: { n: 'Wind Breaker', L: 6, W: 2.2, hb: .8, hr: .8, top: 17, acc: 6, grip: 2.8, wr: .5, boat: 1, sail: 1, cols: ['#fff1d8', '#5fc4dc', '#f2b56b'] },
   heli: { n: 'Chop Suey', L: 4.6, W: 2, hb: 1.3, hr: 2.3, top: 38, acc: 14, grip: 3, wr: .4, fly: 1, cols: ['#ff5b4a', '#ffc21f', '#36b6a8'] }
 }); CARS.police = { ...CARS.sedan, n: 'Police Cruiser', top: 36, acc: 19, cols: ['#27396f'], police: 1 };
+CARS.kart = { n: 'Go-kart', L: 2.1, W: 1.3, hb: .5, hr: .5, top: 31, acc: 23, grip: 8.8, wr: .3, kart: 1, cols: ['#ff3d2e', '#1fb7ff', '#a4e22b', '#8a4bff', '#ff7a1a', '#ff8fb4'] };
 CARS.taxi = { ...CARS.sedan, n: 'Taxi', top: 33, acc: 15, cols: ['#ffc21f'], taxi: 1 };
 const wheelGeo = {};
 function wheel(r, w) {
@@ -56,7 +58,7 @@ function wheel(r, w) {
 }
 const bodyCache = {};
 function carGeo(type) {
-  if (bodyCache[type]) return bodyCache[type]; const S = CARS[type], { L, W, hb, hr, wr } = S, hw = W / 2, hl = L / 2, wz = L * .31, g = .3, T = [], E = [], X = new Geo(), GL = '#23405c', cr = '#fff6e6'; let P, h = .05;
+  if (bodyCache[type]) return bodyCache[type]; if (type === 'kart') return bodyCache[type] = kartGeo(); const S = CARS[type], { L, W, hb, hr, wr } = S, hw = W / 2, hl = L / 2, wz = L * .31, g = .3, T = [], E = [], X = new Geo(), GL = '#23405c', cr = '#fff6e6'; let P, h = .05;
   if (S.bike) {
     P = { k: .09, h: .032, P: [rc([0, .3, -.5], [0, .3, .35], .1, .09), rc([0, .3, .35], [0, .85, .62], .09, .05), el([0, .62, .52], [.24, .34, .1], [-.35, 0, 0]), el([0, .5, -.45], [.2, .22, .38]), el([0, .42, .72], [.12, .13, .24]), rc([0, .3, .3], [0, .3, -.1], .16, .16)] };
     T.push({ col: '#5a3a2c', k: .05, h: .03, P: [rb([0, .74, -.42], [.17, .07, .36], .07)] }, { col: '#2b2d35', k: .03, h: .026, P: [rc([-.34, .98, .5], [.34, .98, .5], .035), rc([0, .8, .6], [0, .98, .5], .04)] }); E.push({ col: '#fffbe0', h: .03, P: [el([0, .82, .66], [.12, .12, .1])] }, { col: '#ff3b30', h: .03, P: [el([0, .55, -.84], [.1, .06, .05])] });
@@ -184,6 +186,7 @@ export function animGator(R, s, dt) {
   const { hips, torso, head, arms, legs, tail, body } = R, k = 1 - Math.exp(-14 * dt), L = (o, p, v) => { o[p] += (v - o[p]) * k; }; const t = s.t, S = Math.sin, C = Math.cos, mv = Math.min(1, s.v / 2.5);
   R.bt = (R.bt || 0) + dt; const id = S(R.bt * 2.2); const HY = .1 + .72 * R.HX.B.leg; let q = { hy: .82, bx: 0, tx: .03, hx: -.02, ty: 0 };
   if (s.drive) { legs.forEach(l => { L(l.a.rotation, 'x', -1.45); L(l.k.rotation, 'x', 1.25); L(l.f.rotation, 'x', 0); }); arms.forEach(a => { L(a.a.rotation, 'x', -1.15); L(a.a.rotation, 'z', a.s * -.05); L(a.e.rotation, 'x', -.35); }); q.hy = .55; }
+  else if (s.ski) { const K = s.ski, T = K.tuck && K.on, A = !K.on; q.hy = K.k === 'sled' ? .5 : T ? .58 : A ? .74 : .7; q.tx = K.k === 'sled' ? -.05 : T ? .75 : .32; q.hx = T ? -.6 : -.25; legs.forEach(l => { L(l.a.rotation, 'x', K.k === 'sled' ? -1.45 : T ? -1.05 : -.72); L(l.k.rotation, 'x', K.k === 'sled' ? .3 : T ? 1.5 : 1.05); L(l.f.rotation, 'x', K.k === 'sled' ? 0 : -.3); }); arms.forEach(a => { const w = Math.min(1, Math.hypot(K.vx, K.vz) / 14); L(a.a.rotation, 'x', T ? -1 : A ? -.5 : -.75 + S(t + a.s) * .1); L(a.a.rotation, 'z', a.s * (T ? .1 : A ? 1.25 : .45 + w * .3)); L(a.e.rotation, 'x', T ? -1.2 : -.5); }); }
   else if (s.swim) { q.bx = 1.35; q.hx = -1.1; q.hy = .5; legs.forEach(l => { L(l.a.rotation, 'x', .1 + S(t * 1.2 + (l.s > 0 ? 3.1 : 0)) * .4); L(l.k.rotation, 'x', .4); }); arms.forEach(a => { L(a.a.rotation, 'x', .3 + S(t * 1.2) * .5); L(a.a.rotation, 'z', a.s * .5); L(a.e.rotation, 'x', -.3); }); }
   else if (s.air) { legs.forEach(l => { L(l.a.rotation, 'x', l.s > 0 ? -1 : .35); L(l.k.rotation, 'x', l.s > 0 ? 1.3 : .7); }); arms.forEach(a => { L(a.a.rotation, 'x', s.glide ? -2.9 : -1.1); L(a.a.rotation, 'z', a.s * (s.glide ? .1 : 1.2)); L(a.e.rotation, 'x', -.4); }); q.tx = .1; if (R.kind === 'pigeon') { const f = s.flap > 0 ? 30 : s.glide ? 9 : 20; arms.forEach(a => { a.a.rotation.x = -.05; a.a.rotation.z = a.s * (1.45 + S(R.bt * f) * (s.glide ? .22 : .75)); a.e.rotation.x = 0; }); q.bx = .55; q.hx = -.5; } }
   else if (s.dead) { q.bx = -1.5; q.hy = .24; q.hx = -.1; legs.forEach(l => { L(l.a.rotation, 'x', -.75 + l.s * .12); L(l.k.rotation, 'x', 1.1); L(l.f.rotation, 'x', .3); }); arms.forEach(a => { L(a.a.rotation, 'x', -1.35); L(a.a.rotation, 'z', a.s * .35); L(a.e.rotation, 'x', -1.2); }); }
