@@ -90,7 +90,15 @@ export const CAST = {
   patty: { skin: '#f2b98c', hair: '#e0662c', hat: '#ffc93d', wr: ['curls', 'eyes', 'lash', 'browA', 'noseB', 'grin', 'blush', 'long', 'cuffs', 'apron', 'skirt', 'legs', 'bow'], shirt: '#d94f3a', acc: '#ffc93d', pant: '#7a3a22', shoe: '#7a3a22', s: 1, wd: 1.28 },
   mayor: { skin: '#8a5532', hair: '#d8d4d0', wr: ['topbun', 'specs', 'eyes', 'lash', 'browB', 'noseA', 'smile', 'jacket', 'skirt', 'legs', 'pearls'], shirt: '#2b8f8a', inn: '#fff6ea', acc: '#ffd04a', pant: '#2b6f7a', shoe: '#24222c', s: 1.02, wd: 1.08 },
   pickle: { skin: '#ffdfc8', hair: '#e8e4ea', wr: ['curls', 'specs', 'eyes', 'lids', 'browB', 'noseB', 'smile', 'blush', 'dress', 'arms', 'legs', 'pearls'], shirt: '#8d9ee8', acc: '#fff3e0', shoe: '#8a5a8a', s: .9, wd: 1.18 },
-  guest: { skin: '#d99a6c', hair: '#24222c', wr: ['quiff', 'eyes', 'browA', 'noseC', 'smirk', 'long', 'tie', 'pants'], shirt: '#2a2f44', acc: '#d94f5c', pant: '#2a2f44', shoe: '#24222c' }
+  guest: { skin: '#d99a6c', hair: '#24222c', wr: ['quiff', 'eyes', 'browA', 'noseC', 'smirk', 'long', 'tie', 'pants'], shirt: '#2a2f44', acc: '#d94f5c', pant: '#2a2f44', shoe: '#24222c' },
+  marm: { skin: '#f2b98c', hair: '#ff9a3d', hat: '#ffe27a', wr: ['sunhat', 'underLong', 'eyes', 'lash', 'browB', 'noseB', 'smile', 'blush', 'dress', 'arms', 'legs', 'pearls'], shirt: '#ff8a5c', acc: '#fff3e0', shoe: '#c2487f', s: .96, wd: 1.24 },
+  barn: { skin: '#e8a87e', hair: '#f0ecf0', hat: '#29408f', wr: ['police', 'under', 'beard', 'eyes', 'browA', 'noseB', 'grin', 'blush', 'long', 'stripes', 'pants'], shirt: '#fff4e0', acc: '#29408f', pant: '#29408f', shoe: '#5a3422', s: 1.04, wd: 1.34 },
+  vera: { skin: '#8a5532', hair: '#24222c', wr: ['bob', 'shades', 'browB', 'noseA', 'smirk', 'jacket', 'pants', 'scarf'], shirt: '#5a2a6a', inn: '#fff6ea', acc: '#e8384f', pant: '#2a2438', shoe: '#2a2438', s: 1.05, wd: .95 },
+  stan: { skin: '#ffd3b0', hair: '#7a4a2a', wr: ['balding', 'stache', 'eyes', 'browA', 'noseB', 'grin', 'blush', 'tee', 'arms', 'cuffs', 'pants'], shirt: '#39c6e0', acc: '#ffd23f', pant: '#5a4a3c', s: 1.08, wd: 1.36 },
+  melody: { skin: '#6b4028', hair: '#c2307a', wr: ['afro', 'eyes', 'lash', 'browB', 'noseA', 'grin', 'blush', 'dress', 'arms', 'legs', 'bow'], shirt: '#ffc93d', acc: '#ff5b9a', shoe: '#ff5b9a', s: 1, wd: 1.1 },
+  sensei: { skin: '#f2b98c', hair: '#e8e4ea', wr: ['topbun', 'eyes', 'lids', 'browA', 'noseB', 'beard', 'long', 'pants', 'belt'].filter(k => k !== 'belt'), shirt: '#fffdf4', acc: '#2a2438', pant: '#fffdf4', shoe: '#c98d5a', s: .92, wd: 1 },
+  hilda: { skin: '#ffd3b0', hair: '#ffd98a', hat: '#d5452f', wr: ['beanie', 'braids', 'eyes', 'lash', 'browA', 'noseB', 'grin', 'blush', 'long', 'scarf', 'pants'], shirt: '#2b8f8a', acc: '#fff3e0', pant: '#3a4468', shoe: '#7a4a34', s: 1.08, wd: 1.22 },
+  finn: { skin: '#b27448', hair: '#2f201c', wr: ['curls', 'specs', 'eyes', 'browB', 'noseC', 'smile', 'jacket', 'tie', 'pants'], shirt: '#eef6fa', inn: '#5fd0e8', acc: '#1f5fa8', pant: '#1f5fa8', shoe: '#2a2438', s: 1.02, wd: .92 }
 };
 function dress(p, o) {
   const r = p.role, kid = p.kid, fem = p.fem, u = R(), S = new Set(['head', 'hands', 'shoes']), add = (...a) => a.forEach(q => S.add(q)); if (o.wr) { add(...o.wr); return [...S]; }

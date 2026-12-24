@@ -3,21 +3,22 @@ import * as THREE from 'three';
 import { M, burgerGeo, crateGeo } from './models.js';
 import { Pet, addPet, active } from './pets.js';
 import { addBox, pushOut, WATER, X } from './city.js';
+import { TALES } from './tales.js';
 // Each run() is a generator: yield a condition, continue when it comes true.
-const talk = (a, ...l) => { a.say(...l); return () => a.G.state === 'play'; };
-const never = () => false;
+export const talk = (a, ...l) => { a.say(...l); return () => a.G.state === 'play'; };
+export const never = () => false;
 // a question with funny answers: pick(i) can return extra lines
-const ask = (a, who, t, o, pick) => { a.say([who, t, o, pick]); return () => a.G.state === 'play'; };
-const thing = (a, geo, x, y, z, s = 1, m = M.char) => { const q = new THREE.Mesh(geo, m); q.castShadow = true; q.position.set(x, y, z); q.scale.setScalar(s); a.scene.add(q); a.kill.push(() => a.scene.remove(q)); return q; };
-const pet = (a, k, x, z) => { const p = new Pet(k, x, z, a.groundH(x, z, 1)).into(a.scene); a.kill.push(() => { if (!p.gone) p.drop(); }); return p; };
+export const ask = (a, who, t, o, pick) => { a.say([who, t, o, pick]); return () => a.G.state === 'play'; };
+export const thing = (a, geo, x, y, z, s = 1, m = M.char) => { const q = new THREE.Mesh(geo, m); q.castShadow = true; q.position.set(x, y, z); q.scale.setScalar(s); a.scene.add(q); a.kill.push(() => a.scene.remove(q)); return q; };
+export const pet = (a, k, x, z) => { const p = new Pet(k, x, z, a.groundH(x, z, 1)).into(a.scene); a.kill.push(() => { if (!p.gone) p.drop(); }); return p; };
 const door = (a, f) => a.spots.doors.filter(f).sort((p, q) => a.hypot(p.x - a.P.x, p.z - a.P.z) - a.hypot(q.x - a.P.x, q.z - a.P.z))[0];
-const watched = a => a.G.room && a.G.room.npcs.some(p => p.cone && a.inCone(p, 7.4, a.P.x, a.P.z));
+export const watched = a => a.G.room && a.G.room.npcs.some(p => p.cone && a.inCone(p, 7.4, a.P.x, a.P.z));
 const PAW = new THREE.MeshBasicMaterial({ color: '#7a4a2a', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
 let pawG; const paws = (a, x, z, h) => { pawG ||= [[0, -.02, .13], [-.14, .13, .06], [-.05, .2, .065], [.05, .2, .065], [.14, .13, .06]]; for (let i = 0; i < 4; i++) for (const [px, pz, r] of pawG) { const s = i % 2 ? .22 : -.22, f = i * .62, lx = px + s, lz = pz + f, wx = x + lx * Math.cos(h) + lz * Math.sin(h), wz = z - lx * Math.sin(h) + lz * Math.cos(h), q = thing(a, new THREE.CircleGeometry(r, 14).rotateX(-Math.PI / 2), wx, a.groundH(wx, wz, 1) + .03, wz, 1, PAW); q.castShadow = false; } };
 // a line of animals trotting after the leader
-const parade = (a, L, dt, gap = .85, sp = 4.6) => { let t = a.P; L.forEach((p, i) => { const d = a.hypot(t.x - p.x, t.z - p.z); if (d > (i ? gap : 1.5)) p.go(t.x, t.z, Math.min(sp, (d - (i ? gap : 1.5)) * 4 + 1), dt); else p.v *= .8; p.ground(dt, a.P.y); p.pose(dt); t = p; }); };
-const ticker = a => { let l = a.G.t; return () => { const d = Math.min(.1, a.G.t - l); l = a.G.t; return d; }; };
-const guards = (a, paths, o) => paths.map(p => {
+export const parade = (a, L, dt, gap = .85, sp = 4.6) => { let t = a.P; L.forEach((p, i) => { const d = a.hypot(t.x - p.x, t.z - p.z); if (d > (i ? gap : 1.5)) p.go(t.x, t.z, Math.min(sp, (d - (i ? gap : 1.5)) * 4 + 1), dt); else p.v *= .8; p.ground(dt, a.P.y); p.pose(dt); t = p; }); };
+export const ticker = a => { let l = a.G.t; return () => { const d = Math.min(.1, a.G.t - l); l = a.G.t; return d; }; };
+export const guards = (a, paths, o) => paths.map(p => {
   const g = a.crowd.add({ role: 'guard', x: p[0][0], z: p[0][1], st: 'post', post: 1, path: p, wi: 1, ...o });
   a.kill.push(() => { if (!g) return; g.path = null; if (g.cone) { g.cone.u = false; g.cone.visible = false; g.cone = null; } a.crowd.remove(g); });
   return g;
@@ -259,5 +260,6 @@ const NOOD = [
 export const STORIES = [
   { id: 'main', n: 'The Myth', m: MISSIONS },
   { id: 'pets', n: 'Lost and Found', who: 'dot', whoN: 'Dot', need: 1, m: PETST },
-  { id: 'noodle', n: 'Noodle War', who: 'chef', whoN: 'Chef', need: 3, m: NOOD }
+  { id: 'noodle', n: 'Noodle War', who: 'chef', whoN: 'Chef', need: 3, m: NOOD },
+  ...TALES
 ];
