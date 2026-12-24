@@ -1,5 +1,6 @@
 // Interiors. Every door in the city leads to one of these. A room is built when you walk in and thrown away when you leave.
 import * as THREE from 'three';
+import { holRoom } from './holiday.js';
 import { losClear, Geo, grid, addBox, mats, spots } from './city.js';
 import { S as SFX } from './audio.js';
 import { G, P, scene, crowd, toast, say, openShop, save, PK, rr, burst } from './main.js';
@@ -193,7 +194,7 @@ function mine(S) {
 /* ---------- coming and going ---------- */
 function drop() { dropOrder(cur); if (!cur) return; (cur.pets || []).forEach(p => p.drop()); scene.remove(cur.g); cur.g.traverse(m => { if (m.isMesh) { if (!m.isSkinnedMesh) m.geometry.dispose(); m.material.map?.dispose(); } }); for (const p of cur.npcs) { freeCone(p.cone); p.cone = null; crowd.remove(p); } for (const [k, l] of [...grid.m]) if (l.some(b => b.room)) grid.m.delete(k); cur = null; }
 function redo() { const x = P.x, z = P.z, d = cur.door, f = cur.fl; drop(); cur = G.room = build(d, f); scene.add(cur.g); }
-export function enter(d) { G.lastDoor = d; drop(); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); SFX.door(); (G.visited ||= {})[d.kind] = 1; }
+export function enter(d) { G.lastDoor = d; drop(); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; holRoom(cur); warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); SFX.door(); (G.visited ||= {})[d.kind] = 1; }
 export const dropRoom = () => { drop(); G.room = null; P.in = false; };
 export function leave() { if (G.cell) return; const d = cur.door; drop(); G.room = null; P.in = false; popOut(d); SFX.door(); }
 export const roomActs = o => { for (const a of cur.acts) if (!a.ok || a.ok()) o(a.x, a.z, a.r, a.label, a.fn); if (!G.cell && !cur.fl) o(RX, cur.D / 2 - .5, 1.5, 'Go outside', leave); };

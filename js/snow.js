@@ -1,0 +1,3 @@
+// Snow that settles on anything facing up. SNOW.value goes from 0 (none) to 1 (lots).
+export const SNOW = { value: 0 };
+export function snowify(m, k = 1) { const f = m.onBeforeCompile, c = m.customProgramCacheKey; m.onBeforeCompile = s => { f && f(s); s.uniforms.uSnow = SNOW; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ float sn = smoothstep(.5, .78, inverseTransformDirection(normal, viewMatrix).y) * uSnow * ${k.toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .95, 1.), sn); }`); }; m.customProgramCacheKey = () => (c ? c.call(m) : '') + '|snow' + k; }

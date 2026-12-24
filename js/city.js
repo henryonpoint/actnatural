@@ -1,4 +1,5 @@
 // The city: layout, procedural textures, buildings, props and collision.
+import { snowify } from './snow.js';
 import * as THREE from 'three';
 import { toon, sculpt, rc, el } from './toon.js';
 import { landH } from './terrain.js';
@@ -129,7 +130,7 @@ class Geo {
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); return g;
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.userData.geo = 1; return g;
   }
 }
 export { Geo };
@@ -205,6 +206,7 @@ export function makeMats() {
   for (const k of ['asphalt', 'walk', 'grass', 'sand', 'paver']) mats[k] = toon({ map: ground(k), vertexColors: true });
   mats.snow = toon({ map: snowy(), vertexColors: true, color: '#eef6ff' }); mats.road = toon({ map: mats.asphalt.map, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); mats.plain = toon({ vertexColors: true }); mats.metal = toon({ vertexColors: true, gloss: .5 }); mats.mark = toon({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const sg = signs(); mats.sign = toon({ map: sg, emissiveMap: sg, emissive: '#fff', emissiveIntensity: .12 }); const bb = billboards(); mats.bill = toon({ map: bb, emissiveMap: bb, emissive: '#fff', emissiveIntensity: .12 }); mats.neon = new THREE.MeshBasicMaterial({ vertexColors: true });
+  for (const [k, v] of [['grass', .97], ['plain', .92], ['walk', .6], ['paver', .6], ['sand', .55], ['asphalt', .22], ['road', .22], ['metal', .7], ['brick', .92], ['stucco', .92], ['office', .92], ['glass', .9], ['shop', .92]]) snowify(mats[k], v);
 }
 /* ---------- build ---------- */
 const chunks = new Map();

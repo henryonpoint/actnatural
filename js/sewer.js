@@ -18,7 +18,7 @@ export const MAP = ['T...-..T', '.#|##.#.', '..GG-..S', '|#GG#|##', '.T.....T', 
 const N = 8, CW = 8, X0 = 972, Z0 = 60, DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]], cx = c => X0 + c * CW, cz = r => Z0 + r * CW, at = (c, r) => r < 0 || c < 0 || r >= N || c >= N ? '#' : MAP[r][c], pipe = t => t === '-' || t === '|';
 const link = (c, r, d) => { const [dx, dz] = DIR[d], a = at(c, r), b = at(c + dx, r + dz), ok = t => !pipe(t) || (t === '-') === !!dx; return b === '#' || !ok(a) || !ok(b) ? 0 : pipe(a) || pipe(b) ? 2 : 1; };
 const cellOf = (x, z) => [Math.round((x - X0) / CW), Math.round((z - Z0) / CW)], find = t => { const L = []; MAP.forEach((q, r) => [...q].forEach((k, c) => k === t && L.push([c, r]))); return L; };
-export const inSewer = () => P.in === 'sewer';
+export const duckAt = () => giant, inSewer = () => P.in === 'sewer';
 let root = null, water, swirl, giant, eyesL = [], lost = [], blobs = [], rats = [], T = null, gems = [], gemM, loosM = [], cool = {}, rainbow = 0;
 const _o = new THREE.Object3D(), mesh = (g, m = mats.plain) => { const q = new THREE.Mesh(g.build ? g.build() : g, m); q.castShadow = false; q.receiveShadow = false; return q; };
 const cyl = (r, h, r2 = r, n = 18) => new THREE.CylinderGeometry(r2, r, h, n), sph = (r, a = 18, b = 12) => new THREE.SphereGeometry(r, a, b);

@@ -13,7 +13,7 @@ export function rampTex() {
 export function toon({ gloss = 0, rim = 0, mask = null, ...o } = {}, extra) {
   const m = new THREE.MeshToonMaterial({ gradientMap: rampTex(), ...o });
   m.onBeforeCompile = s => {
-    if (mask) { s.uniforms.tMask = { value: mask }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask;').replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor, texture2D(tMask, vMapUv).r);'); }
+    if (mask) { s.uniforms.tMask = { value: mask }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask;').replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, texture2D(tMask, vMapUv).r);'); }
     if (gloss || rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 tv = normalize(vViewPosition); vec3 tl = normalize((viewMatrix * vec4(.45, .8, .4, 0.)).xyz); float tg = smoothstep(.93, .985, dot(normal, normalize(tv + tl))); float tr = smoothstep(.55, .9, 1. - dot(tv, normal)) * smoothstep(-.1, .5, normal.y);
       outgoingLight += (diffuseColor.rgb * .35 + .3) * tg * ${gloss.toFixed(2)} + diffuseColor.rgb * tr * ${rim.toFixed(2)};\n#include <opaque_fragment>`);
     if (extra) extra(s);

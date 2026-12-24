@@ -14,6 +14,7 @@ import { PETS } from './petmodels.js';
 import { RUNS } from './lands.js';
 import { homeList } from './homes.js';
 import { FUN } from './isles.js';
+import { holSpots, holN } from './holiday.js';
 import { inClaude } from './net.js';
 import { tr } from './heroes.js';
 const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; }, btn = (t, f, c) => { const b = el('button', t, c); b.onclick = f; return b; };
@@ -63,6 +64,7 @@ function build() {
   for (const k in JOBS) { const J = JOBS[k]; add(`Job: ${J.n}`, `${J.d} ${J.p}. Ask ${J.who}.`, 'Job', 'work job money earn ' + J.who, () => { const [x, z] = J.xy || J.at(); return { x, z, n: J.who }; }); } for (const k in JOB) { const J = JOB[k]; add(`Job: ${J.n}`, `${J.d} ${J.p}. Look for the board inside.`, 'Job', 'work job money earn', () => { const d = nearest(J.at); return d && { ...doorAt(d), n: d.name }; }); }
   for (const S of STORIES) add(`Story: ${S.n}`, S.id === 'main' ? 'Mo has this one. Find him in the lair.' : `${S.whoN} needs help. ${S.m.length} missions.${S.need ? ` Do ${S.need} of Mo's missions first.` : ''}`, 'Story', `story mission quest ${S.whoN || 'mo'} ` + S.m.map(m => m.n).join(' '));
   for (const [id, n, f] of SHOTS) add(n, 'A sight for your photo album. Press V to take the picture.', 'Sight', 'photo picture album see ' + id, () => { const p = f(); return p && { x: p[0], z: p[2], n }; }, .9);
+  for (const [t, d] of holSpots()) add(t, d, 'Holiday', 'holiday today christmas xmas santa sleigh tree present presents skating festive decorations ' + holN(), () => { const q = holSpots().find(q => q[0] === t); return q && { x: q[2], z: q[3], n: t }; }, 1.4);
   for (const [t, d, k, x, z] of FUN) add(t, d, 'Fun', 'fun things to do play ' + k, () => ({ x, z, n: t }), 1.15); for (const m of spots.manholes) add(m.n, 'There is a manhole here, so you can pop up any time you like.', 'Area', 'manhole travel area', () => ({ x: m.x, z: m.z, n: m.n }));
   for (const k in PETS) add(`Pet: ${PETS[k].n}`, `${PETS[k].perk || 'A very good pet'}. $${PETS[k].cost} at the pet shop.`, 'Pet', 'pet animal adopt ' + (PETS[k].say === 'bark' ? 'dog' : PETS[k].say === 'meow' ? 'cat' : ''), () => { const d = nearest(z => z.kind === 'pets'); return d && { ...doorAt(d), n: d.name }; }); for (const f of FISH) add(f.n, `Something you can catch when you go fishing. Worth $${f.v}.`, 'Fish', 'fish fishing catch', null, .9);
   for (const r of RUNS) add(`Ski run: ${r.n}`, `At Mount Yep. How hard: ${r.k}.`, 'Skiing', 'ski snow slope mountain run', () => ({ x: -20, z: -588, n: 'Mount Yep' }));

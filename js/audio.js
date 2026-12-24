@@ -1,6 +1,6 @@
 // Every sound is synthesised, no files.
 let A, master, mus, sfx, eng, noiseBuf, sir;
-export const snd = { on: true, mode: 'walk' };
+export const snd = { on: true, mode: 'walk', hol: '' };
 export function initAudio() {
   if (A) { A.resume(); return; }
   try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
@@ -31,9 +31,20 @@ export const S = {
 };
 export function engine(on, rpm, load, skid) { if (!A) return; const t = A.currentTime; eng.g.gain.setTargetAtTime(on ? .07 + load * .06 : 0, t, .08); eng.o.frequency.setTargetAtTime(42 + rpm * 120, t, .05); eng.o2.frequency.setTargetAtTime(21 + rpm * 60.5, t, .05); eng.f.frequency.setTargetAtTime(260 + rpm * 900 + load * 500, t, .05); eng.sg.gain.setTargetAtTime(on ? skid * .22 : 0, t, .05); }
 export function siren(v) { if (!A) return; const t = A.currentTime; sir.g.gain.setTargetAtTime(v * .12, t, .1); sir.s.frequency.setTargetAtTime(Math.sin(t * 5) > 0 ? 780 : 590, t, .03); }
+/* old songs everybody knows, one string per bar, one letter per eighth note (. holds) */
+const NT = { c: 60, d: 62, e: 64, f: 65, F: 66, g: 67, a: 69, h: 70, b: 71, C: 72, D: 74, E: 76, l: 59, k: 55 }, SONGS = {
+  xmas: [112, ['e.e.e...', 'e.e.e...', 'e.g.c..d', 'e.......', 'f.f.f..f', 'f.e.e.ee', 'e.d.d.e.', 'd...g...', 'e.e.e...', 'e.e.e...', 'e.g.c..d', 'e.......', 'f.f.f..f', 'f.e.e.ee', 'g.g.f.d.', 'c.......'], 'CCCCFCGGCCCCFCGC'],
+  deck: [126, ['g..fe.d.', 'c.d.e.c.', 'defde..d', 'c.l.c...', 'g..fe.d.', 'c.d.e.c.', 'defde..d', 'c.l.c...', 'd..ef.d.', 'e..fg.d.', 'eFg.abC.', 'b.a.g...', 'g..fe.d.', 'c.d.e.c.', 'aaaag..f', 'e.d.c...'], 'CCGCCCGCGCGGCCFC'],
+  silent: [84, ['g..ag.', 'e.....', 'g..ag.', 'e.....', 'D...D.', 'b.....', 'C...C.', 'g.....', 'a...a.', 'C..ba.', 'g..ag.', 'e.....', 'D...D.', 'F..Db.', 'C.....', 'E.....', 'C.g.e.', 'g..fd.', 'c.....', 'c.....'], 'CCCCGGCCFFCCGGCCCGCC'],
+  newyear: [96, ['......c.', 'f..ff.a.', 'g..fg.a.', 'f..fa.C.', 'D.....D.', 'C..aa.f.', 'g..fg.a.', 'f..dd.c.', 'f.......'], 'FFCFBFCBF']
+}, CHD = { C: [48, 52, 55, 60], G: [43, 50, 55, 59], F: [41, 53, 57, 60], B: [46, 50, 53, 58] };
+SONGS.newyear[2] = 'FFCFBFCDF'; CHD.D = [46, 50, 53, 58]; SONGS.silent[1][13] = 'z..Db.'; NT.z = 77;
+S.tune = k => { const [bpm, L, H] = SONGS[k], d = 30 / bpm; let t = .05; L.forEach((b, i) => { for (const n of CHD[H[i]]) tone(N(n), d * b.length * .95, { t, v: .05, a: .04 }); [...b].forEach((c, j) => { if (c === '.') return; let n = 1; while (b[j + n] === '.') n++; const f = N(NT[c]); tone(f * 2, d * n * .95, { t: t + j * d, v: .16, a: .01 }); tone(f, d * n * .95, { t: t + j * d, v: .1, type: 'square', lp: 1500, a: .02 }); }); t += b.length * d; }); return t; };
 /* music: little funk loops */
 let next = 0, st = 0; const N = m => 440 * 2 ** ((m - 69) / 12);
+const HC = k => ({ bpm: SONGS[k][0], sw: 0, tune: SONGS[k][1], ch: [...SONGS[k][2]].map(c => CHD[c].map(n => n + 12)), bass: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0], k: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], ep: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] });
 const TR = {
+  xmas: HC('xmas'), deck: HC('deck'), newyear: HC('newyear'),
   walk: { bpm: 92, sw: .16, ch: [[57, 60, 64, 67], [50, 57, 60, 65], [55, 59, 62, 65], [48, 55, 59, 64]], bass: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1], k: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0], ep: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0] },
   drive: { bpm: 112, sw: .06, ch: [[53, 57, 60, 64], [55, 59, 62, 64], [52, 55, 59, 62], [57, 60, 64, 67]], bass: [1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0], k: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], ep: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0] },
   chase: { bpm: 144, sw: 0, ch: [[52, 55, 59, 64], [52, 55, 59, 64], [48, 55, 60, 64], [50, 54, 57, 62]], bass: [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1], k: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0], ep: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0] }
@@ -41,10 +52,11 @@ const TR = {
 function sched() {
   if (!A || !snd.on) { if (A) next = A.currentTime + .1; return; } if (next < A.currentTime - .5) next = A.currentTime + .05;
   while (next < A.currentTime + .2) {
-    const T = TR[snd.mode], s = st % 16, bar = Math.floor(st / 16), c = T.ch[bar % 4], d = 15 / T.bpm, t = next - A.currentTime + (s % 2 ? T.sw * d : 0), o = { bus: mus, t };
+    const s = st % 16, bar = Math.floor(st / 16), HK = snd.mode === 'walk' && snd.hol && bar % 48 < 32 ? snd.hol === 'xmas' && bar % 48 > 15 ? 'deck' : snd.hol : '', T = TR[HK || snd.mode], c = T.ch[bar % T.ch.length], d = 15 / T.bpm, t = next - A.currentTime + (s % 2 ? T.sw * d : 0), o = { bus: mus, t };
     if (T.k[s]) { tone(130, .16, { ...o, to: 44, type: 'sine', v: 1 }); } if (s % 8 === 4) { hiss(.13, { ...o, f: 1900, v: .55 }); tone(200, .08, { ...o, v: .25 }); } hiss(s % 4 === 2 ? .09 : .03, { ...o, f: 8500, v: s % 2 ? .1 : .18, type: 'highpass' });
     if (T.bass[s]) tone(N(c[0] - 12 + (s % 5 === 1 ? 12 : s === 14 ? 7 : 0)), .17, { ...o, type: 'sawtooth', v: .5, lp: 520 }); if (T.ep[s]) for (const n of c) { tone(N(n + 12), .3, { ...o, v: .13, a: .01 }); }
-    if (bar % 8 > 3 && (st * 7 + bar * 3) % 5 < 2 && s % 2 === 0) { const sc = [0, 3, 5, 7, 10, 12], n = 69 + sc[(st * 5 + bar) % 6]; tone(N(n), .22, { ...o, type: 'square', v: .09, lp: 1700, a: .015 }); }
+    if (T.tune) { const L = T.tune[bar % T.tune.length], q = L[s >> 1]; if (s % 2 === 0 && q && q !== '.') { tone(N(NT[q] + 12), .5, { ...o, v: .3, a: .005 }); tone(N(NT[q] + 24), .3, { ...o, type: 'sine', v: .16 }); } if (s % 4 === 0) hiss(.05, { ...o, f: 9500, v: .22, type: 'highpass' }); }
+    else if (bar % 8 > 3 && (st * 7 + bar * 3) % 5 < 2 && s % 2 === 0) { const sc = [0, 3, 5, 7, 10, 12], n = 69 + sc[(st * 5 + bar) % 6]; tone(N(n), .22, { ...o, type: 'square', v: .09, lp: 1700, a: .015 }); }
     next += d; st++;
   }
 }

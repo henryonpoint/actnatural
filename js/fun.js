@@ -106,7 +106,7 @@ export function taxiStep(dt) {
 }
 /* ---------- things to do near you ---------- */
 export function funActs(o) {
-  spots.golf.forEach((h, i) => o(h.tx, h.tz, 1.8, `Putt: ${h.n}`, () => startGolf(i))); if (G.dig) o(G.dig.x, G.dig.z, 1.7, 'Dig here', dig); if (canFish()) o(P.x, P.z + 1.2, 2, 'Go fishing', fish);
+  spots.golf.forEach((h, i) => o(h.tx, h.tz, 1.8, `Putt: ${h.n}`, () => startGolf(i))); if (G.dig) o(G.dig.x, G.dig.z, 1.7, 'Dig here', dig); if (!G.ice && canFish()) o(P.x, P.z + 1.2, 2, 'Go fishing', fish);
 }
 export function funTick(dt) { if (G.dig && !xm) mark(); if (G.taxi) taxiStep(dt); if (gfx.blades) gfx.blades.rotation.z = G.t * 1.6; }
 /* ---------- to-do list ---------- */

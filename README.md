@@ -40,6 +40,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Coconut Island, Cape Banana and Mount Yep: surfing, a turtle ride, a shipwreck cannon, crab races, pearls, a lighthouse zip line, the Big Peel slide, a stunt park, model rockets, a suspicious weather balloon, snowball wars, dog sleds and a hot spring
 - Sewer tunnels under the lair: crawl through pipes, visit the Rat Bazaar, find eight lost things, and pop up out of a random toilet anywhere in the world. The Big Flush is a water slide that spits you out somewhere random. Any toilet takes you back down
 - Once in a while somebody works out what you are and yells it at the whole street. Nobody ever believes them
+- Holidays: the whole world decorates itself by today's date (Christmas, New Year, Valentine's Day, St. Patrick's Day, Easter, the Fourth of July, Halloween, Thanksgiving), or pick one in the menu. Christmas has snow, a giant tree, Santa, a sleigh ride over the rooftops, skating, carols, snowmen and hidden presents
 - Phone controls: a thumb stick anywhere on the left, look on the right, and one big button for whatever is in front of you
 - Day and night, gamepad support, autosave in the browser
 
@@ -53,6 +54,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - `js/touch.js` phone controls, `js/view.js` first person, `js/gps.js` the navigator, `js/dealer.js` the dealership and your garage
 - `js/lands.js` shape of the far places, `js/far.js` what stands there, `js/isles.js` the activities
 - `js/sewer.js` the sewers, the toilets and the Big Flush. Edit `MAP` to change the tunnels. `js/sus.js` the suspicious people
+- `js/holiday.js` holidays: dates, decorations and activities. `js/snow.js` the snow cover
 - `js/raid.js` chases that come indoors, `js/goggle.js` the search engine
 - `js/net.js` how players connect (the live room inside Claude; on any other website PeerJS, with an encrypted public web relay as backup). `check.html` tests a connection, `js/crew.js` everything about playing together
 - `js/terrain.js` shape of the countryside and its roads, `js/country.js` what stands on it
