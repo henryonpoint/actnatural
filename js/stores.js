@@ -1,6 +1,6 @@
 // Shopping: every shop has real products on real shelves, a browse screen, and somebody at the till to argue with.
 import { S as SFX } from './audio.js';
-import { G, P, $, toast, save, openSheet, closeSheets, PK, burst } from './main.js';
+import { G, P, $, toast, save, openSheet, closeSheets, PK, burst, openShop } from './main.js';
 import { STOCK, priceOf } from './goods.js';
 import { FOOD, EAT, edible } from './food.js';
 import { thumb, useOf, chew, full, stash } from './items.js';
@@ -10,6 +10,7 @@ import { tr } from './heroes.js';
 export const stockOf = d => !d ? null : STOCK[d.name] || STOCK[d.kind] || (d.kind === 'shop' ? STOCK['Juice Almighty'] : null);
 const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = tr(x); if (c) e.className = c; return e; }, btn = (t, f, c) => { const b = el('button', t, c); b.onclick = f; return b; }, cap = t => t[0].toUpperCase() + t.slice(1);
 const HELLO = ['"Looking for anything? Or just looking?"', '"Everything on that shelf is for sale. Almost everything over there is glued down."', '"Welcome in! Nice... coat."', '"If you lick it, you bought it."', '"Take your time. We close in 2041."'], THANKS = ['"Pleasure. Truly. I mean it. Mostly."', '"No returns. No refunds. No eye contact."', '"Great choice. I say that to everyone. This time I mean it."', '"Do you want a bag? You ARE a bag guy."', '"Receipt? I will just remember you."'], TESTS = ['"Sir. SIR. You break it, you buy it."', '"We do have a try-before-you-buy policy. We did not think it through."', '"That is... one way to use it."'];
+const WEAR = { 'Sole Mates': ['shoe', 'Try on shoes'], 'Jean Therapy': ['leg', 'Try on pants'], 'Spex in the City': ['eyes', 'Try on glasses'], 'Tan Talize': ['neck', 'Try on necklaces'], 'Shear Madness': ['hat', 'Try on hats'], 'Board Silly': ['shoe', 'Try on skates'], 'Sock It To Me': ['leg', 'Try on shorts'] };
 let pick = null, St = null, R0 = null, note = '';
 const cost = k => Math.max(FOOD[k][1] + 1, Math.round(priceOf(FOOD[k][1]) * (R0.deal || 1)));
 const who = R => R.npcs.filter(p => p.path || p.apron).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
@@ -29,7 +30,7 @@ function paint() {
   const d = $('#std'); d.textContent = ''; const r = el('div', '', 'pr');
   if (pick) { const [, line] = St.l.find(q => q[0] === pick); d.append(el('b', cap(FOOD[pick][0])), el('p', `${line} ${edible(pick) ? `Fills ${Math.round(EAT[pick] * 100)}% of your energy.` : useOf(pick) ? `You can: ${useOf(pick)[0].toLowerCase()}.` : ''}`)); r.append(btn(`Buy it, $${cost(pick)}`, () => buy(pick), 'pri')); if (edible(pick)) r.append(btn('Buy and eat it now', () => buy(pick, 1))); else if (useOf(pick) && !['parcel', 'atlas', 'seeds', 'tp', 'marbles'].includes(pick)) r.append(btn('Try it out first', () => { const f = useOf(pick)[1], p = who(R0), k = pick; closeSheets(); f(-1); if (p) npcSay(p, PK(TESTS)); R0.tried = k; })); }
   else d.append(el('b', St.t), el('p', 'Tap anything to see what it is, try it or buy it.'));
-  r.append(btn('Haggle', haggle)); d.append(r);
+  const w = WEAR[R0.door?.name]; if (w) r.append(btn(w[1], () => openShop(true, w[0], R0.door.name), pick ? '' : 'pri')); r.append(btn('Haggle', haggle)); d.append(r);
 }
 // a shelf unit full of what this shop really sells, for the decorator
 export function shelfUnit(L, S, st, acts = 1) {
