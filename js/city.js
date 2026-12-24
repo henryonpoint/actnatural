@@ -122,7 +122,7 @@ class Geo {
   }
   add(g, x = 0, y = 0, z = 0, col = '#fff', sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
-    const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m), k = rgb(col || '#fff'), P = q.attributes.position.array, M = q.attributes.normal.array, K = col === null && q.attributes.color ? q.attributes.color.array : null;
+    const q = (g.index ? g.toNonIndexed() : g.clone()), wide = a => { if (!a || a.itemSize === 3 && !a.normalized) return a; const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } return new THREE.BufferAttribute(f, 3); }; q.setAttribute('normal', wide(q.attributes.normal)); if (q.attributes.color) q.setAttribute('color', wide(q.attributes.color)); q.applyMatrix4(m); const k = rgb(col || '#fff'), P = q.attributes.position.array, M = q.attributes.normal.array, K = col === null && q.attributes.color ? q.attributes.color.array : null;
     for (let i = 0; i < P.length; i++) { this.p.push(P[i]); this.n.push(M[i]); }
     for (let i = 0; i < P.length / 3; i++) { this.u.push(0, 0); K ? this.c.push(K[i * 3], K[i * 3 + 1], K[i * 3 + 2]) : this.c.push(...k); }
     return this;

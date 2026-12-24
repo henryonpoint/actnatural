@@ -319,7 +319,9 @@ export function sim(dt) {
   play.updParts(dt);
 }
 G.sim = sim;
+let FAR0 = 0;
 export function draw(dt) {
+  const far = P.in === 'room' ? 160 : FAR0; FAR0 ||= cam.far; if (far && cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); } // indoors, the city a mile away should not peek over the walls
   lair.visible = P.in === true; city.visible = !P.in; sky.visible = !P.in; if (gfx.isles) gfx.isles.visible = !P.in; for (const f of gfx.fars) f.visible = !P.in; scene.background = P.in ? dark : null; water.visible = !P.in; mo.userData.b.position.y = abs(sin(G.t * 2.4)) * .03; mo.userData.head.rotation.y = P.in ? clamp(wrap(atan2(P.x - mo.position.x, P.z - mo.position.z) - mo.rotation.y), -.9, .9) : 0; mo.userData.head.rotation.x = cur && cur.w === 'mo' ? sin(G.t * 14) * .06 : 0;
   play.drawGator(dt); sewerDraw(dt); holDraw(dt); crewDraw(dt); camera(dt); chatDraw(dt); crowd.draw(dt, cam.position, sin(camYaw), cos(camYaw)); drawProps(dt); if (!P.in) drawFronts(dt, cam.position.x, cam.position.z);
   if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const sw = P.in === 'sewer', rx = sw ? P.x : P.in === true ? LX : 1300, rz = sw ? P.z : 0; sun.position.set(rx + 60, 170, rz + 110); sun.target.position.set(rx, 0, rz); sun.color.set('#ffe6c0'); sun.intensity = 2.2; hemi.intensity = 2; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); if (sw) { sun.intensity = G.slide ? 2.7 : 1.7; sun.color.set('#fff2d8'); hemi.intensity = G.slide?.flush ? 3.3 : 2.35; hemi.color.set('#f2f4e4'); hemi.groundColor.set('#8fb8a8'); } }
