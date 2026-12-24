@@ -78,6 +78,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/fun.js` | Fishing, golf, treasure, taxi, office job, arcade, to-do list |
 | `js/play.js` | Walking, driving, boats, traffic, chases, people, pickups |
 | `js/career.js`, `js/careerdata.js` | Careers: the working day, and every company's ladder, questions and tasks |
+| `js/jon.js` | Karate Jon: his model and colors. Kept apart from `js/baked.js` because the bake rewrites that file |
 | `js/crane.js` | Dock cranes, containers and stacking |
 | `js/cards.js` | Card table and its games |
 | `js/decor.js` | Furniture catalog and placing it at home |

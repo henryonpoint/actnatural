@@ -1,3 +1,4 @@
+import './jon.js';
 // Act Natural: rendering, input, world setup and UI. Gameplay lives in play.js, story in missions.js.
 import * as THREE from 'three';
 import { buildFar, farSky } from './far.js';
