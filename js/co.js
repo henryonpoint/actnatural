@@ -1,5 +1,6 @@
 // Things to do as a crew: missions in several stages that everybody works on at once, and competitions with a scoreboard.
 // Whoever starts one runs it. Each player only ever says what they have done themselves, and everyone adds it up, so a dropped message never breaks anything.
+import { giveEvent } from './wardrobe.js';
 import * as THREE from 'three';
 import { spots, groundH, pushOut, X } from './city.js';
 import { S as SFX } from './audio.js';
@@ -146,8 +147,8 @@ function stopGame() { if (!s || !isGame()) return; if (G.state === 'mini') close
 function results() { const g = game(), R = s.rs || []; stopGame(); if (P.car?.S.kart) { const c = P.car; exitCar(true); delCar(c); } const i = R.findIndex(r => r[0] === myId()); if (i < 0) return; const tie = R.filter(r => r[1] === R[0][1]).length > 1; banner(R[0][0] === myId() && !tie ? 'You win!' : `${nameOf(R[0][0])} wins!`, R.slice(0, 3).map((r, i) => `${i + 1}. ${nameOf(r[0])}  ${g.f(r[1])}`).join('     '), 6000); if (R[0][0] === myId()) { SFX.win(); burst(P.x, P.y + 2.4, P.z, 70, POP, .16, 8, 8); } else SFX.clear(); board(); }
 /* ---------- the end ---------- */
 function finish(was) {
-  const D = defOf(s.k), g = isGame(); G.gm ||= {}; G.gm[s.k] = (G.gm[s.k] || 0) + 1; if (g) { const P0 = Object.entries(s.pt || {}).sort((a, b) => b[1] - a[1]), pl = P0.findIndex(p => p[0] === myId()), pay = [60, 35, 20][pl] || 10, x = s.k === 'cup' ? 3 : 1; if (size() > 1 || s.k === 'cup') { if (!pl) G.gw = (G.gw || 0) + 1; G.coins += pay * x; if (s.k === 'cup') banner(pl ? `${nameOf(P0[0][0])} takes the cup!` : 'TOURNAMENT CHAMPION!', P0.slice(0, 4).map((p, i) => `${i + 1}. ${nameOf(p[0])}  ${p[1]} points`).join('     '), 7000); toast(`+$${pay * x}`); SFX.win(); } }
-  else { const T = round(s.tt), fast = T < D.par, pay = D.pay + (fast ? 50 : 0); G.coins += pay; if (G.heat) clearHeat('Got away clean!'); banner('Mission complete!', `${D.n} in ${floor(T / 60)}:${String(T % 60).padStart(2, '0')}${fast ? ', so fast! Bonus $50.' : '.'}  +$${pay}`, 6000); SFX.win(); for (let i = 0; i < 3; i++) burst(P.x + (i - 1) * 2, P.y + 2.6, P.z, 50, POP, .16, 8, 8); if (s.k === 'heist') toast('The recipe says: "Buy cookies. Put them on a nice plate."'); }
+  const D = defOf(s.k), g = isGame(); G.gm ||= {}; G.gm[s.k] = (G.gm[s.k] || 0) + 1; if (g) { const P0 = Object.entries(s.pt || {}).sort((a, b) => b[1] - a[1]), pl = P0.findIndex(p => p[0] === myId()), pay = [60, 35, 20][pl] || 10, x = s.k === 'cup' ? 3 : 1; if (size() > 1 || s.k === 'cup') { if (!pl) G.gw = (G.gw || 0) + 1; G.coins += pay * x; if (s.k === 'cup' && !pl) giveEvent('cup'); if (s.k === 'cup') banner(pl ? `${nameOf(P0[0][0])} takes the cup!` : 'TOURNAMENT CHAMPION!', P0.slice(0, 4).map((p, i) => `${i + 1}. ${nameOf(p[0])}  ${p[1]} points`).join('     '), 7000); toast(`+$${pay * x}`); SFX.win(); } }
+  else { const T = round(s.tt), fast = T < D.par, pay = D.pay + (fast ? 50 : 0); G.coins += pay; if (G.heat) clearHeat('Got away clean!'); banner('Mission complete!', `${D.n} in ${floor(T / 60)}:${String(T % 60).padStart(2, '0')}${fast ? ', so fast! Bonus $50.' : '.'}  +$${pay}`, 6000); SFX.win(); for (let i = 0; i < 3; i++) burst(P.x + (i - 1) * 2, P.y + 2.6, P.z, 50, POP, .16, 8, 8); if (s.k === 'heist') giveEvent('heist'); if (s.k === 'heist') toast('The recipe says: "Buy cookies. Put them on a nice plate."'); }
   tidy(1); G.mission = null; G.acts = []; G.obj = null; save(); if (s.host) { s.ph = 'end'; s.c = 0; } else s = null; board();
 }
 /* ---------- two little brain teasers ---------- */

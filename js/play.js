@@ -8,7 +8,7 @@ import { S as SFX, engine, siren } from './audio.js';
 import { MISSIONS, STORIES } from './missions.js';
 import { petTick, petActs, has, maybeDog, throwBall } from './pets.js';
 import { sewerActs, sewerTick, sewerTop, looActs } from './sewer.js';
-import { holTick, holActs } from './holiday.js';
+import { holTick, holActs, festive } from './holiday.js';
 import { susTick, susActs } from './sus.js';
 import { enter as enterRoom, roomActs, roomTick, dropRoom as leaveRoom } from './rooms.js';
 import { west, countryCar, countryDrive, countryPed, nextNode, chaseTo, copSpot, tilt, crime, arrest, worldActs, worldTick } from './world.js';
@@ -301,7 +301,7 @@ const fresh = () => { gator.wear(G.fit, G.dress); burst(P.x, P.y + 1, P.z, 18, [
 export function wear(id) { if (G.fit === id) return; G.fit = id; for (const k of ['leg', 'shoe', 'hat', 'eyes', 'neck']) delete G.dress[k]; fresh(); }
 export function wearPiece(slot, id) { if (id) G.dress[slot] = id; else delete G.dress[slot]; fresh(); }
 let lk = '', lv = null; // what the whole look adds up to: how well it hides you, and any perks
-export const look = () => { const D = G.dress || {}, q = G.fit + JSON.stringify(D); if (q === lk) return lv; lk = q; const F = FITS[G.fit], sh = SLOTS.shoe[D.shoe]?.[5] || {}, on = (k, o) => D[k] !== 'none' && (D[k] || o); return lv = { ...F, blend: min(.95, F.blend + (on('hat') && !F.hat ? .05 : 0) + (on('eyes') && !F.eyes ? .07 : 0) + (on('neck') && !F.neck ? .03 : 0)), fast: (F.fast || 1) * (sh.fast || 1), hop: sh.hop || 1, swim: sh.swim || 1, slide: sh.slide }; };
+export const look = () => { const D = G.dress || {}, fe = festive(), q = G.fit + JSON.stringify(D) + fe; if (q === lk) return lv; lk = q; const F = FITS[G.fit], sh = SLOTS.shoe[D.shoe]?.[5] || {}, on = (k, o) => D[k] !== 'none' && (D[k] || o); return lv = { ...F, blend: min(.95, F.blend + fe + (on('hat') && !F.hat ? .05 : 0) + (on('eyes') && !F.eyes ? .07 : 0) + (on('neck') && !F.neck ? .03 : 0)), fast: (F.fast || 1) * (sh.fast || 1), hop: sh.hop || 1, swim: sh.swim || 1, slide: sh.slide }; };
 export function warp(x, z, y) { if (P.doing) { const D = P.doing; P.doing = null; if (!D.fired) D.fired = 1; } Object.assign(P, { x, z, y: y ?? groundH(x, z, 2), vx: 0, vz: 0, vy: 0, on: true, swim: false, air: 0 }); G.cd = 3; }
 export function toLair() { if (P.ride) hopOut(); if (P.car) exitCar(true); endTaxi(); G.room = null; P.in = true; P.hide = null; P.sneak = false; G.sus = 0; warp(LX - 9, -5.6, 0); P.h = 0; G.setCam(PI - .35, .3); if (G.heat) { G.heat = 0; G.law = 0; SFX.clear(); toast('Down the drain. They lost you.'); G.lost = (G.lost || 0) + 1; } shelfDucks(); save(); }
 export function popOut(d) { warp(d.x + d.nx * .7, d.z + d.nz * .7, d.y); P.h = atan2(d.nx, d.nz); G.setCam(P.h, .2); for (let i = 0; i < 26; i++) spawnPed(true); }

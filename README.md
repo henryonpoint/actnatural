@@ -18,6 +18,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Nearly every building has several floors joined by elevators or stairs, with patterned walls, furniture, art and dozens of things to play with. Over 40 different ground floors, including a post office, bank, gym, dentist, library, radio station, movie theater, hotel, laundromat, fire station, grocery and toy store
 - Over 20 vehicles: cars, pickup, city bus with a route, chopper, racing motorcycle, moped, helicopter, motorboat, speedboat, jet ski, two sizes of sailboat and a megayacht with three decks you can walk around on
 - Careers at eight companies: interviews, weekday nine to five shifts, work that fits each company, and five rungs of promotion
+- Special clothes: outfits sold only during their holiday, plus prizes for winning the tournament, the heist and a karate belt (`EVENT` in `js/clothes.js`)
 - Working dock cranes: move and stack containers, or build towers to order
 - With friends: group missions with a heist, tournaments (karts, skiing, bowling, darts, the Big Flush), map beacons, and a card table with seven games
 - Furnish any home you own: 46 pieces to buy, turn, recolor and place

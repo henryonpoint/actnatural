@@ -1,4 +1,5 @@
 // Mini games inside the newer places: bowling, karaoke, board breaking and the pop quiz.
+import { giveEvent } from './wardrobe.js';
 import { S as SFX } from './audio.js';
 import { G, toast, PK, rr } from './main.js';
 import { openMini, close, txt, rrc } from './fun.js';
@@ -38,7 +39,7 @@ export function karaoke() {
 export const BELTS = ['white', 'yellow', 'orange', 'green', 'blue', 'brown', 'black'], BC = ['#ffffff', '#ffd23f', '#ff8a2a', '#5fbf4a', '#3f7fd5', '#8a5a34', '#2a2438'];
 export function karate() {
   const b = min(6, G.belt || 0), need = 5, s = { n: 0, miss: 0, t: 0, hit: 0, end: 0 }, sp = 2 + b * .38, w = .2 - b * .018, go = () => { if (s.end) return close(); if (s.hit > 0) return; const p = sin(s.t * (sp + s.n * .28)); s.hit = .7; if (abs(p) < w) { s.n++; s.ok = 1; SFX.crash(.5); G.shake = .15; } else { s.miss++; s.ok = 0; SFX.slap(); } };
-  openMini({ s, key: k => GO.includes(k) && go(), tap: go, end() { G.lastChop = s.n; if (s.n < need) return; if ((G.belt || 0) < 6) { G.belt = (G.belt || 0) + 1; SFX.win(); toast(`You are a ${BELTS[G.belt]} belt now. You bow. You fall over.`); if (G.belt === 6 && !G.owned.includes('ninja')) { G.owned.push('ninja'); toast('Karate Jon gives you a ninja suit. It is in your closet.'); } } else pay(10, 'You teach the class.'); }, step(dt, g) {
+  openMini({ s, key: k => GO.includes(k) && go(), tap: go, end() { G.lastChop = s.n; if (s.n < need) return; giveEvent('karate'); if ((G.belt || 0) < 6) { G.belt = (G.belt || 0) + 1; SFX.win(); toast(`You are a ${BELTS[G.belt]} belt now. You bow. You fall over.`); if (G.belt === 6 && !G.owned.includes('ninja')) { G.owned.push('ninja'); toast('Karate Jon gives you a ninja suit. It is in your closet.'); } } else pay(10, 'You teach the class.'); }, step(dt, g) {
     if (!s.end && s.hit <= 0) s.t += dt; if (s.hit > 0 && (s.hit -= dt) <= 0) { s.ok = 0; if (s.n >= need || s.miss >= 3) s.end = 1; } g.fillStyle = '#f0dcb0'; g.fillRect(0, 0, 640, 380); g.fillStyle = '#d5452f'; g.beginPath(); g.arc(320, 130, 92, 0, 7); g.fill(); g.fillStyle = '#c99a5a'; g.fillRect(0, 300, 640, 80);
     const br = s.hit > 0 && s.ok, q = br ? (0.7 - s.hit) * 90 : 0; for (const x of [210, 410]) rrc(g, x - 24, 210, 48, 96, 8, '#a3a0b4'); for (const e of [-1, 1]) { g.save(); g.translate(320 + e * 60, 200 + q); g.rotate(br ? e * q * .012 : 0); for (let i = 0; i <= min(4, s.n - (br ? 1 : 0)); i++) rrc(g, -62, -14 * i, 124, 13, 3, i % 2 ? '#d9a060' : '#e8b878', 3); g.restore(); }
     const hy = s.hit > 0 ? 170 - s.n * 10 + (br ? 60 : 0) : 70 + sin(s.t * 3) * 6; rrc(g, 296, hy - 26, 48, 34, 14, '#6cc04a'); rrc(g, 303, hy - 74, 34, 52, 8, '#fff'); g.fillStyle = BC[b]; g.fillRect(303, hy - 36, 34, 8); rrc(g, 90, 326, 460, 30, 14, '#fff'); g.fillStyle = '#6fc43f'; g.fillRect(320 - 226 * w, 330, 452 * w, 22); const px = 320 + sin(s.t * (sp + s.n * .28)) * 222; rrc(g, px - 6, 318, 12, 46, 5, '#e8384f');
