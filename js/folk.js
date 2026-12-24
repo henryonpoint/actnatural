@@ -1,4 +1,5 @@
 // The people inside: who sits where, who wanders the aisles, what they mutter, and having a chat with any of them.
+import { PLACE } from './biz.js';
 import { S as SFX } from './audio.js';
 import { G, P, $, toast, save, crowd, PK, rr, burst, openSheet, closeSheets } from './main.js';
 import { FOOD, edible } from './food.js';
@@ -12,7 +13,7 @@ const FEM = ['Linda', 'Priya', 'Dolores', 'Bev', 'Tanya', 'Marge', 'Yuki', 'Rosa
 /* ---------- filling the room ---------- */
 const officey = R => R.kind === 'office' && !R.fl || R.fl && ['office', 'exec'].includes(R.k) || ['post', 'radio', 'clinic', 'bank'].includes(R.kind);
 export function populate(S) {
-  const { R } = S; if (['home', 'jail', 'mine', 'pets'].includes(R.kind)) { R.mut = 1e9; return; } const lx = x => (x - RX) * S.fx, used = R.npcs.map(p => [lx(p.x), p.z, p]), near = (x, z, d) => used.find(q => hypot(q[0] - x, q[1] - z) < d), room = () => crowd.list.length < 104; let n = 0;
+  const { R } = S; if (['home', 'jail', 'mine', 'pets', 'prop'].includes(R.kind)) { R.mut = 1e9; return; } const lx = x => (x - RX) * S.fx, used = R.npcs.map(p => [lx(p.x), p.z, p]), near = (x, z, d) => used.find(q => hypot(q[0] - x, q[1] - z) < d), room = () => crowd.list.length < 104; let n = 0;
   // desks: most have somebody typing, but always leave a couple free to snoop on
   const D = (R.desks || []).sort(() => random() - .5), biz = officey(R); let free = 0; for (const d of D) {
     const px = d.x, pz = d.z + .82 * d.f, q = near(px, pz, 1.05), h = d.f > 0 ? PI : 0; if (q && q[2].fixed) { const p = q[2]; if (!d.back) { p.x = RX + px * S.fx; p.z = pz; p.h = h; p.st = 'type'; p.y = 0; } d.act.staff = p; continue; } if (!biz || !room() || (free < (D.length > 3 ? 2 : 1)) || random() < .2) { free++; continue; }
@@ -22,7 +23,7 @@ export function populate(S) {
   // chairs: guests, meetings, waiting rooms
   const want = { cafe: .85, office: .6, library: .5, clinic: .5, laundry: .6 }[R.kind] ?? .35, G2 = R.tables || []; for (const c of R.chairs || []) { if (c.desk || random() > want || n > 13 || !room() || near(c.x, c.z, .7) || G2.some(t => hypot(lx(t[2]) - c.x, t[3] - c.z) < .75)) continue; const p = S.npc(c.x, c.z, { h: c.r + PI, st: 'sit' }); if (p) { p.fixed = 1; if (R.kind === 'cafe' && random() < .5) p.sip = 1; used.push([c.x, c.z, p]); n++; } }
   // shoppers and visitors who actually go and look at things
-  const go = flood(R), T = R.acts.map(a => [lx(a.x), a.z]).filter(([x, z]) => go(x, z)), w = R.fl && !['shop', 'museum', 'office', 'exec', 'fun'].includes(R.k) ? 0 : { cafe: 1, shop: 2, market: 4, toys: 3, costume: 2, museum: 3, library: 2, office: 2, arcade: 2, cinema: 2, hotel: 2, bank: 2, post: 2 }[R.kind] || 0; if (T.length > 2) for (let i = 0; i < w && room(); i++) { const [x, z] = PK(T), p = S.npc(x, z, biz ? { slv: 1, kid: 0 } : R.kind === 'toys' && i ? { kid: 1 } : {}); if (p) { p.browse = 1; wander(S, p, T, go); } }
+  const go = flood(R), T = R.acts.map(a => [lx(a.x), a.z]).filter(([x, z]) => go(x, z)), w = R.fl && !['shop', 'museum', 'office', 'exec', 'fun'].includes(R.k) ? 0 : { cafe: 1, shop: 2, market: 4, toys: 3, costume: 2, museum: 3, library: 2, office: 2, arcade: 2, cinema: 2, hotel: 2, bank: 2, post: 2 }[R.kind] || PLACE[R.kind]?.w || 0; if (T.length > 2) for (let i = 0; i < w && room(); i++) { const [x, z] = PK(T), p = S.npc(x, z, biz ? { slv: 1, kid: 0 } : R.kind === 'toys' && i ? { kid: 1 } : {}); if (p) { p.browse = 1; wander(S, p, T, go); } }
   R.mut = 4;
 }
 function wander(S, p, T, go) {

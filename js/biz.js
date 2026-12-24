@@ -1,6 +1,6 @@
 // What is behind each door. Every business has its own theme, its own things to do, and several rooms: a front of house and the parts customers never see.
 import * as THREE from 'three';
-import { spots } from './city.js';
+import { spots, grid } from './city.js';
 import { S as SFX } from './audio.js';
 import { G, P, K, toast, openShop, save, PK, rr, burst, crowd } from './main.js';
 import { POP, chair, table, plant, shelf, RX } from './rooms.js';
@@ -12,6 +12,7 @@ import { openPC } from './pc.js';
 import { openStore } from './stores.js';
 import { MENU, counterAct } from './cafe.js';
 import { talkTo } from './folk.js';
+import { propTheme } from './homes.js';
 const PI = Math.PI, W = '#fff4e0', WD = '#c98d5a', DK = '#4a4458', MT = '#c9d3dd', sin = Math.sin, cos = Math.cos;
 /* ---------- furniture ---------- */
 const part = (S, x0, z0, x1, z1, doors = [], h = 3.1) => { // a wall with doorways, straight along x or z
@@ -135,7 +136,12 @@ export function house(S) {
 }
 export { part, mat, counter, till, fridge, stove, sink, toilet, wc, desk, sofa, bedF, rack, art, lampF, crates, sit, clerk, body, buy, snack, eat, guard1, work };
 /* ---------- matching doors to floor plans ---------- */
-export function themeOf(d) { if (d.kind === 'home') return { size: [20, 15], build: house }; if (PLACE[d.kind]) return PLACE[d.kind]; if (d.kind === 'office') { const t = OFF[d.name]; return t && { size: [26, 17], ...t }; } if (d.kind === 'shop') { const t = SHOP[d.name] || SHOP['Juice Almighty']; return { size: [20, 15], pal: t.pal, build: S => retail(S, t) }; } if (d.kind === 'cafe') { const t = EAT[d.name] || EAT['Lettuce Eat']; return { size: [20, 15], pal: t.pal, build: S => eatery(S, t) }; } return null; }
-export function setupPlaces() { // the special places move into office doors around town, with signs you can see from the street
-  const out = []; for (const k in PLACE) { const T = PLACE[k]; if (T.fix) continue; const d = spots.doors.filter(d => d.kind === 'office' && d.name !== 'Yes Sir Inc.').sort((a, b) => Math.hypot(a.x - T.at[0], a.z - T.at[1]) - Math.hypot(b.x - T.at[0], b.z - T.at[1]))[0]; d.kind = k; d.name = T.n; spots[k] = { x: d.x + d.nx, z: d.z + d.nz }; const c = document.createElement('canvas'); c.width = 1024; c.height = 220; const g = c.getContext('2d'); g.fillStyle = T.c[0]; g.fillRect(0, 0, 1024, 220); g.strokeStyle = T.c[1]; g.lineWidth = 12; g.strokeRect(16, 16, 992, 188); g.fillStyle = T.c[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 112; do g.font = `${s -= 4}px Shrikhand, Georgia`; while (g.measureText(T.n).width > 920); g.fillText(T.n, 512, 116); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.375), new THREE.MeshBasicMaterial({ map: t })); m.position.set(d.x - d.nx * .5, d.y + 3.95, d.z - d.nz * .5); m.rotation.y = Math.atan2(d.nx, d.nz); out.push(m); } return out;
+export function themeOf(d) { if (d.prop) return propTheme(d); if (d.kind === 'home') return { size: [20, 15], build: house }; if (PLACE[d.kind]) return PLACE[d.kind]; if (d.kind === 'office') { const t = OFF[d.name]; return t && { size: [26, 17], ...t }; } if (d.kind === 'shop') { const t = SHOP[d.name] || SHOP['Juice Almighty']; return { size: [20, 15], pal: t.pal, build: S => retail(S, t) }; } if (d.kind === 'cafe') { const t = EAT[d.name] || EAT['Lettuce Eat']; return { size: [20, 15], pal: t.pal, build: S => eatery(S, t) }; } return null; }
+export function bigSign(t, c, d, y = 3.95, o = -.5, w = 6.4) { // a painted board over a street door
+  const v = document.createElement('canvas'); v.width = 1024; v.height = 220; const g = v.getContext('2d'); g.fillStyle = c[0]; g.fillRect(0, 0, 1024, 220); g.strokeStyle = c[1]; g.lineWidth = 12; g.strokeRect(16, 16, 992, 188); g.fillStyle = c[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 112; do g.font = `${s -= 4}px Shrikhand, Georgia`; while (g.measureText(t).width > 920); g.fillText(t, 512, 116); const q = new THREE.CanvasTexture(v); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .215), new THREE.MeshBasicMaterial({ map: q })); m.position.set(d.x + d.nx * o, d.y + y, d.z + d.nz * o); m.rotation.y = Math.atan2(d.nx, d.nz); return m;
+}
+export const facesWall = d => { for (let t = 1.5; t < 9; t += .5) { const x = d.x + d.nx * t, z = d.z + d.nz * t; let hit = false; grid.near(x, z, .5, b => { if (b.x0 < x && b.x1 > x && b.z0 < z && b.z1 > z && b.y1 > 6) hit = true; }); if (hit) return true; } return false; };
+export function setupPlaces() {
+  for (const d of spots.doors) if (d.kind === 'office') d.shut = facesWall(d); // in a narrow alley: fine for an office, not for a place people should find // the special places move into office doors around town, with signs you can see from the street
+  const out = []; for (const k in PLACE) { const T = PLACE[k]; if (T.fix) continue; const d = spots.doors.filter(d => !d.shut && d.kind === (T.from || 'office') && d.name !== 'Yes Sir Inc.').sort((a, b) => Math.hypot(a.x - T.at[0], a.z - T.at[1]) - Math.hypot(b.x - T.at[0], b.z - T.at[1]))[0]; d.kind = k; d.name = T.n; spots[k] = { x: d.x + d.nx, z: d.z + d.nz }; out.push(T.from ? bigSign(T.n, T.c, d, 4.82, .34, 6) : bigSign(T.n, T.c, d)); } return out;
 }

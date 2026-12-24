@@ -10,7 +10,7 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 const has = (s, id) => s === 'fit' ? G.owned.includes(id) : G.owned.includes(s + ':' + id), cost = (s, id) => s === 'fit' ? FITS[id].cost : SLOTS[s][id][1], on = (s, id) => s === 'fit' ? G.fit === id : G.dress[s] === id;
 const worn = () => { const f = trying && trying[0] === 'fit' ? trying[1] : G.fit, d = trying ? trying[0] === 'fit' ? { pack: G.dress.pack, one: G.dress.one } : { ...G.dress, [trying[0]]: trying[1] } : G.dress; for (const k in d) if (d[k] === undefined) delete d[k]; return [f, d]; };
 function mirror() { const [f, d] = worn(); $('#wmi').src = portraits.look(f, d, '', back || tab === 'pack'); const w = $('#wmt'), b = Math.round(look().blend * 10); w.textContent = trying ? 'Trying it on' : `Disguise ${b} of 10`; }
-function thumb(s, id) { const k = s + id + (G.hero || G.look); return thumbs[k] ||= s === 'fit' ? portraits.look(id, {}, '') : portraits.look('hoodie', { hat: 'none', eyes: 'none', [s]: id }, s, s === 'pack'); }
+function thumb(s, id) { const k = s + id + (G.hero || G.look); return thumbs[k] ||= s === 'fit' ? portraits.look(id, {}, '') : portraits.look(s === 'neck' ? 'tee' : 'hoodie', { hat: 'none', eyes: 'none', [s]: id }, s, s === 'pack'); }
 function take(s, id) { // buy it if needed, then put it on
   if (!has(s, id)) { if (!buy) return; const c = cost(s, id); if (G.coins < c) { toast(`That is $${c}. You have $${G.coins}.`, 1); return; } G.coins -= c; G.owned.push(s === 'fit' ? id : s + ':' + id); SFX.coin(); } else SFX.ui();
   trying = null; s === 'fit' ? wear(id) : wearPiece(s, on(s, id) ? undefined : id); delete portraits[G.fit]; delete portraits['h_' + G.fit]; save(); draw();
@@ -26,4 +26,4 @@ function draw() {
   if (!n && !buy) f.append(el('p', 'wno', 'Nothing here yet. Clothing stores around the city sell these.')); f.scrollTop = same ? top : 0; $('#wmc').textContent = '$' + G.coins; mirror();
   clearTimeout(T); const lazy = () => { const i = [...f.querySelectorAll('img')].find(i => !i.getAttribute('src')); if (!i || $('#shop').classList.contains('hide')) return; i.src = thumb(i.dataset.s, i.dataset.i); T = setTimeout(lazy, 16); }; T = setTimeout(lazy, 30);
 }
-export function openWardrobe(b, t, nm, list) { buy = !!b; name = nm || ''; only = list || null; tab = t || (only ? only[0] : 'fit'); trying = null; back = false; $('#wmb').onclick = () => { back = !back; SFX.ui(); mirror(); }; if (G.state !== 'menu') openSheet('shop'); draw(); }
+export function openWardrobe(b, t, nm, list) { $('#shop').classList.remove('plain'); buy = !!b; name = nm || ''; only = list || null; tab = t || (only ? only[0] : 'fit'); trying = null; back = false; $('#wmb').onclick = () => { back = !back; SFX.ui(); mirror(); }; if (G.state !== 'menu') openSheet('shop'); draw(); }
