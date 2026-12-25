@@ -84,6 +84,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/courtgeo.js` | The court, the tennis club, the ballpark and the golf course |
 | `js/courts.js` | The rules and physics of basketball, tennis, baseball and golf |
 | `js/caro.js` | Pho Caro, the pho restaurant in Noodle Row |
+| `js/doll.js` | High-detail heads for named characters: painted faces and strand hair |
 | `js/fifi.js` | Fifi's Home Goods: furniture and an art gallery |
 | `js/crane.js` | Dock cranes, containers and stacking |
 | `js/cards.js` | Card table and its games |
