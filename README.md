@@ -85,6 +85,11 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/courts.js` | The rules and physics of basketball, tennis, baseball and golf |
 | `js/caro.js` | Pho Caro, the pho restaurant in Noodle Row |
 | `js/doll.js` | High-detail heads for named characters: painted faces and strand hair |
+| `js/leo.js` | Leo's Toy Shop: toys, fireworks, the skateboard wall, train, floor piano, ball pit |
+| `js/skate.js` | Skateboards: models, buying, riding, tricks and grinds |
+| `js/skatepark.js` | Leo's Skate Spot in Puddle Park: quarter pipes, fun box, rails, ledges |
+| `js/boom.js` | Fireworks: the spark system, shells and everything you can light |
+| `js/toys.js` | What each of Leo's toys does |
 | `js/fifi.js` | Fifi's Home Goods: furniture and an art gallery |
 | `js/crane.js` | Dock cranes, containers and stacking |
 | `js/cards.js` | Card table and its games |

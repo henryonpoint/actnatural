@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, Geo, addBox, grid, spots } from './city.js';
 import { landH } from './terrain.js';
+import { buildSkatepark } from './skatepark.js';
 import { GOLF, BUNK, PLATE } from './lands.js';
 const { sin, cos, PI, abs, hypot, floor, max, min, atan2 } = Math, W = '#ffffff', INK = '#2a2438', WD = '#c98d5a', POP = ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62'];
 export const HOOP = { x: -120, z: 282.6, y: .3, rim: 3.2, R: .42, off: 12.3 }, TEN = { x: -368, z: -4, y: 1.45, L: 11.9, W: 4.4 }, DIA = { x: PLATE[0], z: PLATE[1], y: .15, b: 17, R: 60, dx: Math.SQRT1_2, dz: -Math.SQRT1_2 };
@@ -68,4 +69,4 @@ function golf(city) {
   for (let i = 0, n = 0; i < 900 && n < 74; i++) { const x = 118 + rnd() * 136, z = -404 + rnd() * 128, y = landH(x, z); if (y < .1 || x > 246 && z > -276) continue; let bad = 0; for (const h of GOLF) { for (let t = 0; t <= 1; t += .05) { const p = along(h, t); if (hypot(p[0] - x, p[1] - z) < 11.5) bad = 1; } if (hypot(h.g[0] - x, h.g[1] - z) < h.gr + 6 || hypot(h.t[0] - x, h.t[1] - z) < 7) bad = 1; } for (const [a, b, r] of BUNK) if (hypot(a - x, b - z) < r + 3) bad = 1; if (bad) continue; tree(x, z, .8 + rnd() * .6); n++; }
   { const x = 128, z = -276.5, g = G('plain', x, z), y = .15; g.box(x, y, z - 1, 9, 3, 4.4, '#fff4e0'); g.box(x, y + 3, z - 1, 10, .35, 5.4, '#2f7a5a'); g.box(x, y + .9, z + 1.25, 5, 1.2, .1, '#23405c'); addBox(x, z - 1, 9, 4.4, 0, y + 3.3); city.add(board(x, y + 2.75, z + 1.3, 0, 6.6, 1, name('Par For The Course', '#2f7a5a', '#ffe98a'))); for (let i = 0; i < 4; i++) { const X = x + 7 + i * 2.1; g.box(X, y + .35, z, 1.4, .5, 2.2, POP[i]); g.box(X, y + 1.9, z, 1.5, .1, 2, W); for (const a of [-.6, .6]) for (const b of [-.8, .8]) { g.box(X + a, y + .8, z + b, .06, 1.1, .06, '#5a5a66'); g.add(new THREE.CylinderGeometry(.24, .24, .16, 14).rotateZ(PI / 2), X + a * 1.1, y + .24, z + b, INK); } addBox(X, z, 1.5, 2.2, 0, y + 1.9); } }
 }
-export function buildCourts(city) { hoops(city); tennis(city); ballpark(city); golf(city); }
+export function buildCourts(city) { hoops(city); tennis(city); ballpark(city); golf(city); buildSkatepark(city); }
