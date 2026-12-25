@@ -43,7 +43,7 @@ function fetch(dt) {
 const hearts = p => { for (let i = 0; i < 3; i++) setTimeout(() => !p.gone && emote(p.x + rr(-.3, .3), p.y + .9 + i * .15, p.z + rr(-.3, .3), '♥', .55), i * 160); };
 export function petActs(o) { const a = active(); if (me && !P.car && !(me.cool > G.t) && !ball && me.v < .4 && hypot(P.vx, P.vz) < .5) o(me.x, me.z, 1.5, `Pet ${a.name}`, () => { me.cool = G.t + 5; me.happy = 2.5; hearts(me); me.say(); love(1); P.energy = min(1, P.energy + .3); toast(PK([`${a.name} approves.`, `${a.name} leans on your leg.`, `Best. ${me.K.cat ? 'Cat' : 'Friend'}. Ever.`, `${a.name} does a little wiggle.`])); }); }
 function perk(dt) { // every kind of pet helps out in its own way
-  if (P.in || P.car || G.golf || G.heat || (nextT -= dt) > 0) return; const a = active(), d = me.K.does; nextT = 40 + random() * 35;
+  if (P.in || P.car || G.golf || G.sport || G.heat || (nextT -= dt) > 0) return; const a = active(), d = me.K.does; nextT = 40 + random() * 35;
   if (d === 'dig' || d === 'snack') { for (let i = 0; i < 12; i++) { const q = random() * 6.28, x = me.x + sin(q) * 4, z = me.z + cos(q) * 4; if (pushOut({ x, z }, .4, .4, 1) || abs(groundH(x, z, me.y) - me.y) > .3) continue; me.busy = { x, z, t: 0, d }; me.say(); break; } }
   else if (d === 'duck') { let b = null, bd = 60; for (const q of ducks) if (!q.got) { const e = hypot(q.x - me.x, q.z - me.z); if (e < bd) { bd = e; b = q; } } if (b) { me.point = { x: b.x, z: b.z, t: 5 }; me.say(); toast(`${a.name} senses a rubber duck ${b.y > me.y + 3 ? 'up high' : 'nearby'}! (${floor(bd)} m)`); } else nextT = 12; }
 }

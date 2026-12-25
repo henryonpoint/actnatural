@@ -1,4 +1,5 @@
 // Acting things out: when you press E, your character turns to the thing, does it with his whole body, and then it happens.
+import { TOOL } from './courts.js';
 import * as THREE from 'three';
 import { Geo, mats, grid, pushOut } from './city.js';
 import { S as SFX } from './audio.js';
@@ -46,6 +47,7 @@ const W = [
 export const plan = t => { const s = t.toLowerCase().replace(/\s*\(\$?\d+\)$/, ''); if (NOW.test(s)) return null; for (const w of W) if (w[0].test(s)) return { k: w[1], T: w[2], prop: w[3], ...(w[4] || {}), hit: 1 }; return { k: 'press', T: 1.1 }; };
 /* ---------- things that appear in his hands ---------- */
 const PROP = {
+  racket: a => TOOL.racket(a), bat: a => TOOL.bat(a),
   knight: a => { a.add(new THREE.CylinderGeometry(.13, .15, .07, 18), 0, -.12, .06, INK).add(new THREE.CylinderGeometry(.07, .11, .14, 16), 0, -.03, .06, '#3a3350').add(new THREE.SphereGeometry(.09, 14, 10), 0, .1, .07, '#3a3350', .75, 1.3, 1).add(new THREE.SphereGeometry(.07, 12, 9), 0, .15, .16, '#3a3350', .75, .8, 1.5).add(new THREE.ConeGeometry(.03, .09, 8), 0, .25, .04, '#3a3350').add(new THREE.SphereGeometry(.016, 8, 6), .055, .17, .13, '#fff').add(new THREE.SphereGeometry(.016, 8, 6), -.055, .17, .13, '#fff'); },
   brush: a => { a.add(new THREE.CylinderGeometry(.022, .03, .5, 10), 0, -.12, 0, '#b5764a').add(new THREE.CylinderGeometry(.045, .035, .08, 12), 0, -.4, 0, '#c9d2dc').add(new THREE.ConeGeometry(.055, .16, 12), 0, -.5, 0, '#ff5b4a', 1, 1, 1, 0, PI); }, pencil: a => { a.add(new THREE.CylinderGeometry(.028, .028, .34, 6), 0, -.12, 0, '#ffc53d').add(new THREE.ConeGeometry(.028, .08, 6), 0, -.33, 0, '#ffe2b8', 1, 1, 1, 0, PI).add(new THREE.CylinderGeometry(.03, .03, .05, 10), 0, .07, 0, '#ff8fb4'); },
   phone: a => { a.box(0, -.22, .02, .08, .32, .07, '#e8384f'); for (const y of [-.24, .06]) a.add(new THREE.CylinderGeometry(.065, .065, .09, 16).rotateX(PI / 2), 0, y, .07, '#c9242f'); }, book: a => { for (const s of [-1, 1]) { a.add(new THREE.BoxGeometry(.24, .34, .03), .24 + s * .12, -.02, .1, '#7a3fb0', 1, 1, 1, 0, 0, 0); a.add(new THREE.BoxGeometry(.22, .3, .04), .24 + s * .115, -.02, .115, '#fff8e6'); for (let i = 0; i < 4; i++) a.box(.24 + s * .115, -.13 + i * .07, .137, .15, .015, .004, '#b8a890'); } },
@@ -72,7 +74,7 @@ const who = (a, r) => { let b = null, bd = r; for (const p of crowd.list) { if (
 /* ---------- doing it ---------- */
 export function perform(a) {
   const d0 = P.doing; if (d0 && !d0.fired) return; if (d0) finish(1);
-  const L = !G.quick && !G.crane && !/crane controls/.test(a.label) && !G.slide && !G.chair && P.on && !P.swim && !P.net && !G.heat && !G.ski && !P.car && !P.hide && !(P.hold > 0) && a.label ? plan(a.label) : null; if (!L) { a.fn(); return; }
+  const L = !G.quick && !G.crane && !G.sport && !/^Play (basketball|tennis|baseball|golf|hole \d)$/.test(a.label) && !/crane controls/.test(a.label) && !G.slide && !G.chair && P.on && !P.swim && !P.net && !G.heat && !G.ski && !P.car && !P.hide && !(P.hold > 0) && a.label ? plan(a.label) : null; if (!L) { a.fn(); return; }
   const box = target(a), p = /talk|ask|chat|gossip|whisper|clap|compliment|say|greet|advice/i.test(a.label) ? who(a, 2.6) : null, D = { ...L, t: 0, fn: a.fn, at: L.at ?? .5, h: P.h, x: P.x, z: P.z, y: P.y, ox: P.x, oz: P.z, label: a.label, y0: yaw(), n: 0 };
   const ax = a.x ?? P.x, az = a.z ?? P.z, bx = box && clamp(P.x, box.x0, box.x1), bz = box && clamp(P.z, box.z0, box.z1); if (p) D.h = atan2(p.x - P.x, p.z - P.z); else if (box && hypot(bx - P.x, bz - P.z) > .02) { const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2; D.h = atan2(bx * .6 + cx * .4 - P.x, bz * .6 + cz * .4 - P.z); } else if (hypot(ax - P.x, az - P.z) > .35) D.h = atan2(ax - P.x, az - P.z);
   if (a.now) { D.now = 1; D.T = min(D.T, 1); D.seat = D.chair = 0; } else if (!box && P.in && hypot(ax - P.x, az - P.z) < 2 && !p) { D.x = P.x + (ax - P.x) * .7; D.z = P.z + (az - P.z) * .7; }

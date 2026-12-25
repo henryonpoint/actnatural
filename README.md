@@ -19,6 +19,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Over 20 vehicles: cars, pickup, city bus with a route, chopper, racing motorcycle, moped, helicopter, motorboat, speedboat, jet ski, two sizes of sailboat and a megayacht with three decks you can walk around on
 - Careers at eight companies: interviews, weekday nine to five shifts, work that fits each company, and five rungs of promotion
 - Special clothes: outfits sold only during their holiday, plus prizes for winning the tournament, the heist and a karate belt (`EVENT` in `js/clothes.js`)
+- Sports with real ball physics: basketball at Sandy Hoops, tennis at Love All, baseball at Big Swing Ballpark and three holes of golf at Par For The Course
 - Working dock cranes: move and stack containers, or build towers to order
 - With friends: group missions with a heist, tournaments (karts, skiing, bowling, darts, the Big Flush), map beacons, and a card table with seven games
 - Furnish any home you own: 46 pieces to buy, turn, recolor and place
@@ -80,6 +81,8 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/play.js` | Walking, driving, boats, traffic, chases, people, pickups |
 | `js/career.js`, `js/careerdata.js` | Careers: the working day, and every company's ladder, questions and tasks |
 | `js/jon.js` | Karate Jon: his model and colors. Kept apart from `js/baked.js` because the bake rewrites that file |
+| `js/courtgeo.js` | The court, the tennis club, the ballpark and the golf course |
+| `js/courts.js` | The rules and physics of basketball, tennis, baseball and golf |
 | `js/crane.js` | Dock cranes, containers and stacking |
 | `js/cards.js` | Card table and its games |
 | `js/decor.js` | Furniture catalog and placing it at home |

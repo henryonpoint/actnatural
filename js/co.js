@@ -1,5 +1,6 @@
 // Things to do as a crew: missions in several stages that everybody works on at once, and competitions with a scoreboard.
 // Whoever starts one runs it. Each player only ever says what they have done themselves, and everyone adds it up, so a dropped message never breaks anything.
+import { startSport, end as sportEnd } from './courts.js';
 import { giveEvent } from './wardrobe.js';
 import * as THREE from 'three';
 import { spots, groundH, pushOut, X } from './city.js';
@@ -63,6 +64,10 @@ export const GAMES = {
   ski: { n: 'Ski race', d: 'Slalom down Mount Yep. Missed gates cost two seconds.', ic: 'boot', lo: 1, max: 110, f: sec, go: (i, cb) => skiCo(i, cb), live: () => [G.race ? G.race.i / 20 : 0, v => `Gate ${round(v * 20)}`] },
   bowl: { n: 'Bowling', d: 'Four frames. Most pins wins.', ic: 'soda', max: 150, f: v => `${v} pins`, go: (i, cb) => bowl(cb), live: () => [G.mini?.s?.sc || 0, v => `${v} pins`] },
   darts: { n: 'Darts', d: 'Nine darts. Highest score wins.', ic: 'donut', max: 130, f: v => `${v} points`, go: (i, cb) => dartboard(cb), live: () => [G.mini?.s?.sc || 0, v => `${v} points`] },
+  hoops: { n: 'Basketball shootout', d: 'Sixty seconds at Sandy Hoops. Most points wins.', ic: 'soda', max: 85, f: v => `${v} points`, go: (i, cb) => startSport('hoops', cb), live: () => [G.sport?.sc || 0, v => `${v} points`] },
+  homer: { n: 'Home run derby', d: 'Ten pitches. Homers count four, long hits one or two.', ic: 'trophy', max: 130, f: v => `${v} points`, go: (i, cb) => startSport('base', cb), live: () => [G.sport?.pts || 0, v => `${v} points`] },
+  tennis: { n: 'Tennis', d: 'Ten points each against Topspin Tim. Win the most.', ic: 'trophy', max: 220, f: v => `${v} of 10`, go: (i, cb) => startSport('tennis', cb), live: () => [G.sport?.won || 0, v => `${v} won`] },
+  golf: { n: 'Golf', d: 'Three holes by the water. Fewest strokes wins.', ic: 'trophy', lo: 1, max: 420, f: v => v >= 99 ? 'Did not finish' : `${v} strokes`, go: (i, cb) => startSport('golf', cb), live: () => [G.sport ? G.sport.i || 0 : 0, v => `Hole ${v + 1}`] },
   flush: { n: 'Big Flush', d: 'Down the super slide. Most diamonds wins.', ic: 'ruby', max: 70, f: v => `${v} diamonds`, go: (i, cb) => { P.in = 'sewer'; startFlush(r => { P.in = false; warp(-64, 80); cb(r.n); }); }, live: () => [G.slide?.flush ? G.slide.n || 0 : 0, v => `${v} diamonds`] }
 };
 const CUP = ['kart', 'ski', 'bowl', 'darts'], PTS = [5, 3, 2, 1, 1, 1, 1, 1], defOf = k => TEAM[k] || GAMES[k] || (k === 'cup' ? { n: 'The Grand Tournament', d: 'Karts, skis, bowling and darts, one after the other. Points for every round.', ic: 'trophy' } : null), rounds = k => k === 'cup' ? CUP : [k];
@@ -80,7 +85,7 @@ export function join(p) { const x = p.s.co, w = busy(); if (!x) return; if (w) {
 export function leave(quiet) { if (!s) return; stopGame(); const n = defOf(s.k).n; s = null; tidy(1); board(); if (G.mission?.co) { G.mission = null; G.acts = []; G.obj = null; } if (!quiet) toast(`You left ${n}.`); if (!$('#co').classList.contains('hide')) paint(); }
 function go() { s.ph = 'go'; s.st = 0; s.c = 0; s.pt = {}; s.tt = 0; enterStage(); }
 function free() { // drop whatever you were doing
-  if (G.state === 'mini') closeMini(); if (G.state === 'menu') closeSheets(); if (P.ride) hopOut(); endTaxi(); endJob(); if (P.doing) P.doing = null; G.golf = null; P.hide = null;
+  if (G.state === 'mini') closeMini(); if (G.state === 'menu') closeSheets(); if (P.ride) hopOut(); endTaxi(); endJob(); if (P.doing) P.doing = null; G.golf = null; sportEnd(1); P.hide = null;
 }
 function outside() { free(); if (P.car) exitCar(true); if (G.ski) takeOff(1); G.slide = G.chair = G.wheel = null; if (P.in === 'room') leaveRoom(); P.in = false; G.room = null; if (G.heat) clearHeat('Time out. The chase waits for no game, but it waits for this one.'); }
 /* ---------- a new stage or round ---------- */
