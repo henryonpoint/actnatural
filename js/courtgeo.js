@@ -5,7 +5,7 @@ import { landH } from './terrain.js';
 import { buildSkatepark } from './skatepark.js';
 import { GOLF, BUNK, PLATE } from './lands.js';
 const { sin, cos, PI, abs, hypot, floor, max, min, atan2 } = Math, W = '#ffffff', INK = '#2a2438', WD = '#c98d5a', POP = ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62'];
-export const HOOP = { x: -120, z: 282.6, y: .3, rim: 3.2, R: .42, off: 12.3 }, TEN = { x: -368, z: -4, y: 1.45, L: 11.9, W: 4.4 }, DIA = { x: PLATE[0], z: PLATE[1], y: .15, b: 17, R: 60, dx: Math.SQRT1_2, dz: -Math.SQRT1_2 };
+export const HOOP = { x: -120, z: 282.6, y: .3, rim: 3.2, R: .42, off: 12.3 }, TEN = { x: -368, z: -4, y: 1.45, L: 11.9, W: 4.4, A: 5.8 }, DIA = { x: PLATE[0], z: PLATE[1], y: .15, b: 17, R: 60, dx: Math.SQRT1_2, dz: -Math.SQRT1_2 };
 export const nets = [];
 const uv = [0, 0, 1, 0, 1, 1, 0, 1]; let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 const cyl = (r, h, n = 14, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n).translate(0, h / 2, 0), sph = (r, a = 12, b = 9) => new THREE.SphereGeometry(r, a, b);
