@@ -15,7 +15,7 @@ const herbs = () => choices('The herb table', 'Caro grows these on the roof. Put
   ['One tiny chili', () => { P.zoom = G.t + 20; G.shake = .3; SFX.win(); burst(P.x, 2, P.z, 26, ['#ff5b3a', '#ffc53d'], .12, 4, 3); toast('TINY. NOT TINY. Your legs are leaving without you!'); }, 'Caro is shaking her head']]);
 EAT['Pho Caro'] = { pal: ['#f8ecd0', JADE, '#c98d5a'], item: ['pho', 'banhmi'], front(S, E) {
   counter(S, -4, -.2, 7.4, 1, JADE);
-  const J = S.npc(-2.8, -1.25, { cast: 'caro', fem: 1, path: [[-3.6, -1.25], [-2, -1.25]], post: 1, calm: 1 }); if (J) Object.assign(J, { nm: 'Caro', m: 'beam', lk: 1, ty: { t: 'cheerful', hi: ['"Hi! I am Caro. Yes, THE Caro. It is on the sign."', '"Welcome! My rule is simple. Nobody leaves hungry."', '"I like your tail. I mean your belt. Your belt!"'], c: 1 } });
+  const J = S.npc(-2.8, -1.25, { cast: 'caro', fem: 1, path: [[-3.6, -1.25], [-2, -1.25]], post: 1, calm: 1 }); if (J) Object.assign(J, { nm: 'Caro', lk: 1, ty: { t: 'cheerful', hi: ['"Hi! I am Caro. Yes, THE Caro. It is on the sign."', '"Welcome! My rule is simple. Nobody leaves hungry."', '"I like your tail. I mean your belt. Your belt!"'], c: 1 } });
   counterAct(S, -2.6, 1);
   // the big pot, always steaming, and bowls ready to fill
   S.c(-7, 1.12, -.2, .5, .62, MT); S.c(-7, 1.7, -.2, .53, .06, '#e8eef4'); S.c(-7, 1.75, -.2, .45, .02, '#d99a4a'); for (const s of [-1, 1]) S.b(-7 + s * .55, 1.5, -.2, .14, .07, .22, DK, .03); S.c(-6.75, 1.72, -.2, .025, .62, DK); let q = 0; S.R.tick.push(dt => { if ((q -= dt || .016) < 0) { q = .5; burst(RX - 7 * S.fx + (random() - .5) * .4, 2, -.2, 2, ['#fff', '#f4f0e8'], .16, .4, 1, -1.2); } });
