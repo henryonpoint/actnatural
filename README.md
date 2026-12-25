@@ -83,6 +83,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/jon.js` | Karate Jon: his model and colors. Kept apart from `js/baked.js` because the bake rewrites that file |
 | `js/courtgeo.js` | The court, the tennis club, the ballpark and the golf course |
 | `js/courts.js` | The rules and physics of basketball, tennis, baseball and golf |
+| `js/caro.js` | Pho Caro, the pho restaurant in Noodle Row |
 | `js/crane.js` | Dock cranes, containers and stacking |
 | `js/cards.js` | Card table and its games |
 | `js/decor.js` | Furniture catalog and placing it at home |
