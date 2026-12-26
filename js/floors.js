@@ -141,7 +141,7 @@ function rise(d, l, g) {
 }
 const memo = new Map();
 export function floorsOf(d) {
-  if (/^(metro|metrocar|cabin|port|gates|claim)$/.test(d.kind)) return null;
+  if (/^(metro|metrocar|cabin|port|gates|claim|louvre|orsay)$/.test(d.kind)) return null;
   if (memo.has(d)) return memo.get(d); const i = d.i || 0, H = [['#ffd7a8', '#a86c48', '#e8b98a'], ['#cde6c4', '#7a5bd0', '#d9a878'], ['#ffd0d8', '#2f8f86', '#e8c39a'], ['#c9dcf5', '#c96a58', '#d9b48a']][i % 4]; let l = null, g = 0, stairs = false;
   if (d.kind === 'home') { stairs = true; const up = { ...bedF2(), pal: H }, at = F('Attic', 'attic', attic, [20, 13], ['#d9b48a', '#8a5a3c', '#b8865a'], 'Dusty secrets'), ba = F('Basement', 'home', cellarHome, [20, 14], ['#c8d0d8', '#5a6b86', '#a8a4b0'], 'Laundry and games'); l = [[base(), up, at], [ba, base(), up], [ba, base(), up, at]][i % 3]; g = i % 3 ? 1 : 0; }
   else if (d.kind === 'prop') l = d.prop === 'pent' ? [base('Lobby'), penthouseF(d)] : d.b ? [base('Your floor')] : null;
