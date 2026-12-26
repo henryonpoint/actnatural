@@ -29,7 +29,7 @@ const pressed = () => { const q = S.tq; S.tq = 0; return q; }, held = () => !!(K
 const pay = (n, t, sub) => { G.coins += n; SFX.win(); banner(t, `${sub}${n ? `  +$${n}` : ''}`, 4200); save(); };
 /* =============== one door in, one door out =============== */
 export const sport = () => S;
-function begin(k, o = {}) { if (S) end(); if (P.car || G.heat || G.mission) { toast('Not right now.', 1); return null; } clearCast(); S = G.sport = { k, t: 0, tq: 0, ...o }; told = ''; G.sus = 0; P.sneak = false; P.doing = null; return S; }
+function begin(k, o = {}) { if (S) end(); if (P.car) { toast('Get out of the car first.', 1); return null; } if (G.heat && !o.cb) { toast(G.law ? 'The police are after you! Lose them first, then play.' : 'The critter vans are after you! Lose them first, then play.', 1); return null; } if (G.mission && !G.mission.co && !o.cb) toast(`${G.mission.n} is on hold while you play.`); clearCast(); S = G.sport = { k, t: 0, tq: 0, ...o }; told = ''; G.sus = 0; P.sneak = false; P.doing = null; return S; }
 export function end(quiet) { const s = S; if (!s) return; for (const p of s.ppl || []) drop(p); S = G.sport = null; hold(null); if (hud) hud.style.display = 'none'; if (ball) { ball.visible = dot.visible = line.visible = false; for (const m of [...ringM, ...trail]) m.visible = false; } P.vx = P.vz = 0; if (s.out) warp(...s.out); if (s.cb) { const f = s.cb; s.cb = null; f(s.score ? s.score() : 0); } else if (!quiet) save(); }
 export const sportOff = () => { toast('Good game.'); end(); };
 const finish = f => { S.over = 1; S.ot = 2.6; f?.(); };
