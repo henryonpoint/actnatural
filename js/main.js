@@ -123,7 +123,7 @@ export { R };
 export const cars = G.cars = [], carts = G.carts = [], props = G.props = [], ducks = [];
 const step1 = (p, t) => { $('#lt').textContent = t; $('#bar i').style.width = p + '%'; return tick(); };
 async function boot() {
-  loadSave(); for (const [t, f] of [['GPS', openGps], ['My cars', garage], ['My career', openCareer]]) trayButton(t, f); viewButton(trayButton('', toggleEyes)); viewButton($('#eyeb')); $('#careerm').onclick = () => { closeSheets(); openCareer(); }; $('#gpsm').onclick = () => { closeSheets(); openGps(); }; $('#carm').onclick = () => { closeSheets(); garage(); }; parkMine(); $('#eyeb').onclick = toggleEyes; $('#holb').onclick = holNext; saleSigns(); if (G.goose) putGoose(city); resize(); chatInit(); pcInit();
+  loadSave(); for (const [t, f] of [['GPS', openGps], ['My cars', garage], ['My career', openCareer]]) trayButton(t, f); viewButton(trayButton('', toggleEyes)); viewButton($('#eyeb')); $('#careerm').onclick = () => { closeSheets(); openCareer(); }; $('#gpsm').onclick = () => { closeSheets(); openGps(); }; $('#carm').onclick = () => { closeSheets(); garage(); }; $('#eyeb').onclick = toggleEyes; $('#holb').onclick = holNext; resize(); chatInit(); pcInit();
   await Promise.race([Promise.all([document.fonts.load('60px Shrikhand'), document.fonts.load('600 40px Lexend')]).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
   await step1(15, 'Painting storefronts'); makeMats(); initMats();
   await step1(40, 'Stacking skyscrapers'); city = buildCity(scene);
@@ -132,6 +132,8 @@ async function boot() {
   await step1(65, 'Filling the harbor'); buildWater(); buildSkyline();
   await step1(72, 'Inflating the cars'); warmCars(); await step1(82, 'Waking up the city'); buildProps(); buildCarts(); buildLair(); lairWings(lair); buildMisc(); gfx.city = city; buildSewer(lair);
   crowd = G.crowd = new Crowd(scene, 110); setHero(G.hero || G.look, 1);
+  // things from the saved game go in once the city is standing. A bad one is left out, it never stops the game
+  for (const f of [parkMine, saleSigns, () => G.goose && putGoose(city)]) try { f(); } catch (e) { console.error('saved game', e); }
   await step1(90, 'Tailoring disguises'); shoot(); bigMapArt(); pack(scene); holStart();
   await step1(100, 'Ready'); setSky(0, 0); G.state = 'title'; for (let i = 0; i < 40; i++) play.spawnPed(true); for (let i = 0; i < 24; i++) play.spawnTraffic(true); play.boats(); parkKarts();
   $('#title').classList.remove('hide'); if (crew.invited) $('#crewt').textContent = 'Join your friend'; requestAnimationFrame(loop); const l = $('#load'); setTimeout(() => { l.style.opacity = 0; setTimeout(() => l.remove(), 500); }, 150);
