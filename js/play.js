@@ -1,4 +1,6 @@
 // Gameplay: walking, driving, traffic, people, Critter Control, pickups and the mission runner.
+import { startCustom, honk } from './custom.js';
+import { partsTick } from './carparts.js';
 import { homeLabel } from './homes.js';
 import { mayorTick, mayorActs, isLaw, lawJump } from './mayor.js';
 import { bellActs } from './hall.js';
@@ -99,7 +101,7 @@ function updLoose(dt) {
 }
 
 /* ---------- vehicles ---------- */
-const TYPES = ['compact', 'sedan', 'taxi', 'sedan', 'compact', 'pickup', 'sport', 'taxi', 'icecream', 'bus', 'pickup', 'chopper', 'racer', 'bus', 'compact'];
+const TYPES = ['compact', 'sedan', 'taxi', 'sedan', 'compact', 'pickup', 'sport', 'taxi', 'icecream', 'bus', 'pickup', 'chopper', 'racer', 'bus', 'compact', 'bug', 'muscle', 'jeep', 'bug', 'rosso', 'hotrod'];
 // somebody has to be driving that motorcycle
 function rider(c) { const S = c.S, race = S.pose === 'race', p = crowd.list.length < 78 && crowd.add({ role: 'npc', st: 'ride', x: c.x, z: c.z, y: c.y, kid: 0, s: 1, wd: 1, hs: 3, hair: race ? c.g.userData.col : '#23262e', shirt: race ? c.g.userData.col : '#2b2d35', pant: race ? '#23262e' : '#3a5080', shoe: '#22262b' }); if (p) { p.rd = race ? 2 : 1; c.rd = p; } }
 function ride(c) { const p = c.rd, [, y, z] = SEAT(c.S), f = sin(c.h), k = cos(c.h); if (c.mode !== 'traffic') { Object.assign(p, { rd: 0, role: undefined, st: 'flee', tm: 5, fa: c.h + PI / 2, y: baseH(c.x, c.z), x: c.x + k * 1.1, z: c.z - f * 1.1 }); c.rd = null; return; } Object.assign(p, { x: c.x + f * z, z: c.z + k * z, y: c.y + y - .02, h: c.h, v: 0 }); }
@@ -107,7 +109,7 @@ export function mkCar(type, x, z, h, mode) { const g = makeCar(type), S = CARS[t
 export function delCar(c) { if (c.rd) { crowd.remove(c.rd); c.rd = null; } scene.remove(c.g); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); if (c.slot) c.slot.car = null; }
 export const placeCar = (c, dt) => place(c, dt);
 function place(c, dt) {
-  const g = c.g, u = g.userData; g.position.set(c.x, c.y, c.z); g.rotation.set(c.rp, c.h, c.tz || 0, 'YXZ'); if (u.rotor) { u.rotor.rotation.y = c.rot || 0; u.tail.rotation.x = (c.rot || 0) * 1.7; } u.body.rotation.set(c.pitch - (c.wh || 0), 0, c.roll); if (c.S.wh) { const a = -(c.wh || 0), z = c.S.zr; u.body.position.set(0, sin(a) * z, z - cos(a) * z); } c.spin += c.v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; });
+  const g = c.g, u = g.userData; g.position.set(c.x, c.y, c.z); g.rotation.set(c.rp, c.h, c.tz || 0, 'YXZ'); if (u.rotor) { u.rotor.rotation.y = c.rot || 0; u.tail.rotation.x = (c.rot || 0) * 1.7; } u.body.rotation.set(c.pitch - (c.wh || 0), 0, c.roll); if (c.S.wh) { const a = -(c.wh || 0), z = c.S.zr; u.body.position.set(0, sin(a) * z, z - cos(a) * z); } c.spin += c.v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; }); if (u.spin?.length && dt) partsTick(c, dt, G.t);
   if (u.siren) { const on = c.mode === 'cop' || c.mode === 'copstop', o = G.t * 5 % 2 < 1; if (c.S.police) { u.siren[0].material.color.set(on && o ? '#ff4a5a' : '#a8283a'); u.siren[1].material.color.set(on && !o ? '#5fb0ff' : '#2a4fa8'); } else { u.siren[0].material.color.set(!on ? '#c9661f' : o ? '#ffcf5a' : '#8a3a0a'); u.siren[1].material.color.set(!on || o ? '#b8c4c9' : '#ffffff'); } }
 }
 function crashFx(c, v, x, z) { if (v < 3) return; const near1 = hypot(x - P.x, z - P.z); if (near1 < 60) SFX.crash(v / 22 * (c === P.car ? 1 : .4)); burst(x, c.y + .6, z, min(14, v | 0), ['#fff', '#ffd23f', '#9aa4aa'], .07, 6); if (c === P.car) G.shake = min(.5, v * .025); }
@@ -131,8 +133,8 @@ function stepCar(c, dt, th, st, hb) {
   const S = c.S; let f = sin(c.h), k = cos(c.h), vf = c.vx * f + c.vz * k; const sv = abs(vf); c.st += (st - c.st) * min(1, dt * (abs(st) > abs(c.st) ? 6 : 10));
   if (c.on) {
     const ang = c.st * (.6 - min(.46, sv / S.top * .5)), tw = vf / (S.L * .58) * Math.tan(ang) * (hb && sv > 5 ? 1.75 : 1); c.w += (tw - c.w) * min(1, dt * (hb ? 6 : 11)); c.h += c.w * dt; f = sin(c.h); k = cos(c.h); vf = c.vx * f + c.vz * k; let vl = c.vx * k - c.vz * f; const v0 = vf;
-    if (th > 0) vf += vf < -.5 ? 26 * dt : S.acc * th * max(0, 1 - vf / (S.top * (c.boost || 1))) * dt * 1.25; else if (th < 0) vf += (vf > .5 ? -28 : -9 * max(0, 1 + vf / 10)) * dt; else vf *= exp(-.5 * dt);
-    if (hb) vf *= exp(-.75 * dt); const sl = abs(vl); vl *= exp(-(hb ? 1.3 : sl > 5 ? S.grip * .38 : S.grip) * dt); c.slip = sl; c.vx = f * vf + k * vl; c.vz = k * vf - f * vl;
+    if (th > 0) vf += vf < -.5 ? 26 * dt : S.acc * (c.zip || 1) * th * max(0, 1 - vf / (S.top * (c.boost || 1))) * dt * 1.25; else if (th < 0) vf += (vf > .5 ? -28 : -9 * max(0, 1 + vf / 10)) * dt; else vf *= exp(-.5 * dt);
+    if (hb) vf *= exp(-.75 * dt); const sl = abs(vl); vl *= exp(-(hb ? 1.3 : sl > 5 ? S.grip * .38 : S.grip) * (c.hold || 1) * dt); c.slip = sl; c.vx = f * vf + k * vl; c.vz = k * vf - f * vl;
     c.pitch = damp(c.pitch, clamp(-(vf - v0) / max(dt, .001) * .0035, -.05, .06), 8, dt); c.roll = damp(c.roll, S.bike ? clamp(-c.w * vf * .022, -.55, .55) : clamp(c.w * vf * .0045 + vl * .008, -.13, .13), 7, dt);
   } else { c.h += c.w * dt; c.slip = 0; }
   c.v = vf; const sp = hypot(c.vx, c.vz); c.x += c.vx * dt; c.z += c.vz * dt;
@@ -201,7 +203,7 @@ function cop(c, dt) {
 function spawnCop() { const type = G.law ? 'police' : 'van'; if (west(P.x)) { const s = copSpot(ahead); return s && mkCar(type, ...s, 'cop'); } for (let t = 0; t < 40; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(14, 48)), D = hypot(x - P.x, z - P.z); if (D < 55 || D > 125 || (D < 90 && ahead(x, z)) || cars.some(c => hypot(c.x - x, c.z - z) < 8)) continue; return mkCar(type, x, z, atan2(...d), 'cop'); } }
 function updCars(dt) {
   if ((G.ck = (G.ck || 0) - dt) < 0) {
-    G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'moped', 'taxi', 'sport', 'chopper', 'racer', 'pickup']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }
+    G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'moped', 'taxi', 'sport', 'chopper', 'racer', 'pickup', 'bug', 'muscle', 'jeep', 'rosso', 'hotrod']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }
     if (cars.filter(c => c.mode === 'traffic').length < 24) spawnTraffic(); if (G.heat && cars.filter(c => c.mode === 'cop' || c.mode === 'copstop').length < min(4, G.heat)) spawnCop();
     for (const c of [...cars]) { const D = hypot(c.x - P.x, c.z - P.z); if (c === P.car || c.keep && !c.sunk || c.S.boat || c.S.fly) continue; if (c.sunk || (['traffic', 'loose'].includes(c.mode) && D > 200) || (!G.heat && c.mode === 'copstop' && D > 60) || (!G.heat && c.mode === 'cop' && D > 50)) delCar(c); }
   }
@@ -231,7 +233,7 @@ function drive(dt) {
 }
 /* ---------- attention ---------- */
 export function addHeat(n = 1, law = 0) { if (isLaw('nap') && !G.mission && !G.co && !G.heat) { if (G.t > (G.napT || 0)) { G.napT = G.t + 4; toast('You hear snoring from the police station. Nobody comes.'); } G.sus = 0; return; } const was = G.heat, nl = law && !G.law; if (nl) G.law = 1; G.heat = min(5, G.heat + n); G.unseen = 0; G.last = { x: P.x, z: P.z }; G.sus = 0; if (!was || nl) { SFX.alert(); toast(G.law ? 'The police are after you!' : 'Critter Control is coming!', 1); } }
-export function clearHeat(t = 'You lost them!') { if (!G.heat) return; G.heat = 0; G.law = 0; G.sus = 0; SFX.clear(); toast(t); G.lost = (G.lost || 0) + 1; for (const p of crowd.list) if (p.role === 'agent' && !p.post) p.bye = true; for (const c of cars) if (c.mode === 'copstop') c.mode = 'loose'; }
+G.clearHeat = t => clearHeat(t); export function clearHeat(t = 'You lost them!') { if (!G.heat) return; G.heat = 0; G.law = 0; G.sus = 0; SFX.clear(); toast(t); G.lost = (G.lost || 0) + 1; for (const p of crowd.list) if (p.role === 'agent' && !p.post) p.bye = true; for (const c of cars) if (c.mode === 'copstop') c.mode = 'loose'; }
 function busted() {
   if (P.net) return; P.net = 2.4; SFX.bust(); banner(G.law ? 'Under arrest!' : 'Netted!', G.law ? 'You have the right to remain natural.' : 'Critter Control drops you back down the drain.'); if (P.car) exitCar(true); if (G.mission) G.failM(null);
 }
@@ -303,7 +305,7 @@ export function key(k) {
   if (decoKey(k) || handKey(k)) return;
   if (crew.net && /^Digit[1-6]$/.test(k)) return speak(+k[5] - 1);
   if (k === 'KeyE') { if (G.act) perform(G.act); else if (P.doing) P.doing.T = 0; } if (k === 'KeyF') carKey(); if (k === 'KeyQ') { if (G.golf) endGolf(); else if (G.sport) sportOff(); else whip(); } if ((k === 'KeyC' || k === 'ControlLeft') && !P.car) { P.sneak = !P.sneak; SFX.ui(); } if (k === 'KeyR') eatOne(); if (k === 'KeyV') snap(); if (k === 'KeyB') peel(); if (k === 'KeyG') throwBall(); if (k === 'Space' && !P.car) P.jb = .14;
-  if (k === 'KeyK') { skateKey(); return; } if (k === 'KeyN') { openGps(); return; } if (k === 'KeyJ') { garage(); return; } if (k === 'KeyO') { openCo(); return; } if (k === 'KeyU') { coKey(); return; } if (k === 'KeyH' && P.car) { isLaw('duck') ? SFX.quack() : P.car.own?.u?.moo ? SFX.moo() : SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
+  if (k === 'KeyK') { skateKey(); return; } if (k === 'KeyN') { openGps(); return; } if (k === 'KeyJ') { garage(); return; } if (k === 'KeyO') { openCo(); return; } if (k === 'KeyU') { coKey(); return; } if (k === 'KeyH' && P.car) { isLaw('duck') ? SFX.quack() : P.car.own?.u?.moo && !P.car.g.userData.k?.ho ? SFX.moo() : P.car.g.userData.k?.ho ? honk(P.car) : SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
 }
 export function whip() { if (P.whip > 0 || P.car || P.ride || P.net || P.swim || G.state !== 'play') return; P.whip = 1; P.hide = null; lampOff(); SFX.whip(); P.hitT = .13; }
 function slapHit() {
@@ -372,7 +374,7 @@ function findAct0() {
   if (P.in === 'sewer') { sewerActs(o); if (!act) petActs(o); return act; }
   if (P.in) { holActs(o); for (const a of G.lairActs || []) o(a.x, a.z, a.r, a.label, a.fn); o(mo.position.x, mo.position.z, 2.8, G.snacks.length && !(moT === G.snacks.length && of && of.lair) ? 'Sell things to Mo' : of && of.lair ? 'Talk to Mo' : 'Chat with Mo', talkMo); o(LX - 10.3, 3.6, 2.2, 'Open the safe', openSafe); o(LX + 10, 2.5, 3, 'Change outfit', () => openShop(false)); o(LX - 9, -7.6, 1.9, 'Climb out', () => openMap(true)); o(LX + 9.8, -4, 3, 'Nap', () => { const n = nightV > .4 || G.day > .76; G.day = n ? .34 : .86; SFX.clear(); toast(n ? 'Good morning, city' : 'Night shift'); }); if (!act) petActs(o); return act; }
   if (P.car) {
-    if (near(spots.paint.x, spots.paint.z, 9)) act = { label: 'Fresh coat of paint ($20)', fn: () => { if (G.coins < 20) { toast('Paint costs $20', 1); return; } G.coins -= 20; P.car.g.userData.setPaint(PK(['#ff5b4a', '#36b6a8', '#ffd04a', '#8a4bff', '#ff8fb4', '#1fb7ff', '#a4e22b', '#f7f3ea', '#22303a'])); SFX.spray(); burst(P.x, 1, P.z, 50, ['#ff5b4a', '#36b6a8', '#ffd04a', '#8a4bff'], .25, 6, 4, 2); if (!G.lockHeat) clearHeat('New paint, who dis?'); } };
+    if (near(spots.paint.x, spots.paint.z, 9)) act = { label: 'Customize this ' + (P.car.S.bike ? 'bike' : 'car'), fn: () => startCustom(P.car) };
     if (of && !of.lair && near(of.x, of.z, 9)) act = { label: of.label, fn: () => startMission(of.i) }; jobActs(o, 1); return act || taxiAct();
   }
   if (P.hide) return { label: 'Climb out', fn: () => { P.hide = null; } };

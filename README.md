@@ -40,6 +40,8 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Play together with a five-letter crew code: see each other, ride along, share the leader's safe in the lair (the safe in a home you bought is private to you), chat, spring each other from jail. Crew chat takes out rude words, links and phone numbers, and the leader can limit it to set phrases
 - Critter Control and the police follow you indoors: hide in the furniture, climb out a window, ride the elevator, or act like a lamp
 - Goggle, a working search engine (office computers, the lair, the menu): searches the whole game with map directions, does sums, and looks things up in Simple English Wikipedia
+- Fender Bender Customs: drive in with anything on wheels and change paint, finish, patterns, stickers, wheels, tires, bumpers, hood, fenders, spoiler, roof, engine, horn and plate
+- Seven newer cars, from a very fast red one to a moon buggy that lives on the moon
 - Wheel Good Deals, a car dealership: buy up to a whole garage of cars, pick the color and extras, and call your car to wherever you are
 - A GPS that finds any place in the game and draws the route on the ground, with turn directions, bridges and the ferry
 - First person view, on or off (X, the menu, or the View button on a phone)
@@ -57,7 +59,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - `js/work.js` indoor jobs, `js/games.js` video games, `js/lair.js` the kitchen and den
 - `js/goods.js` products and what each shop stocks, `js/stores.js` the shopping screen and shelves, `js/cafe.js` menus and drinks, `js/pc.js` the office computers, `js/folk.js` the people indoors, `js/chat.js` speech balloons and chat
 - `js/biz.js` every business, office and house floor plan
-- `js/touch.js` phone controls, `js/view.js` first person, `js/gps.js` the navigator, `js/dealer.js` the dealership and your garage
+- `js/touch.js` phone controls, `js/view.js` first person, `js/gps.js` the navigator, `js/dealer.js` the dealership and your garage, `js/custom.js` and `js/carparts.js` the custom shop, `js/newcars.js` the newer cars
 - `js/lands.js` shape of the far places, `js/far.js` what stands there, `js/isles.js` the activities
 - `js/sewer.js` the sewers, the toilets and the Big Flush. Edit `MAP` to change the tunnels. `js/flush.js` the slide itself (`COURSE` is the track). `js/sus.js` the suspicious people
 - `js/holiday.js` holidays: dates, decorations and activities. `js/snow.js` the snow cover

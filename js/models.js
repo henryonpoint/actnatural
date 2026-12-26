@@ -1,4 +1,5 @@
 // Characters and vehicles. Each one is sculpted as a single blended skin (see toon.js). Forward is +z.
+import { MORE, shape } from './newcars.js';
 import { strike } from './poses.js';
 import * as THREE from 'three';
 import { Geo } from './city.js';
@@ -67,6 +68,7 @@ function yachtDeck(a, b) {
 }
 CARS.chopper = { n: 'Hog Wild', L: 3, W: .9, hb: .9, hr: .95, top: 40, acc: 19, grip: 8.5, wr: .42, bike: 1, spk: 10, zr: -.92, zf: 1.32, fr: .42, ww: [.3, .16], head: [0, 1.02, .58, .86], seat: [.14, -.46], pose: 'chop', wh: .24, snd: .5, cols: ['#ff5a1f', '#8a4bff', '#23262e', '#e02f3c', '#1fa88f'] };
 CARS.racer = { n: 'Lane Splitter', L: 2.3, W: .74, hb: .95, hr: 1, top: 56, acc: 31, grip: 11, wr: .37, bike: 1, spk: 5, zr: -.76, zf: .8, fr: .37, ww: [.24, .18], head: [0, .98, .5, .45], seat: [.38, -.42], pose: 'race', wh: .42, snd: 2.1, cols: ['#a4e22b', '#ff3d2e', '#1fb7ff', '#ffc21f', '#ff4fa0'] };
+Object.assign(CARS, MORE);
 export const SEAT = S => S.seat ? [0, ...S.seat] : [0, S.kart ? -.34 : S.bike ? .2 : S.fly ? .18 : S.ski ? .1 : S.boat ? -.02 : S.hr - (S.lift || 0) - 1, S.bike || S.ski || S.kart ? -.32 : S.fly ? .5 : S.boat ? -.5 : S.box ? S.L * .1 : S.zc];
 const spoked = (r, w, n) => wheelGeo[r + '_' + w + 's' + n] ||= sculpt([{ col: '#2b2d35', h: .028, k: .04, P: [cy([0, 0, 0], r - .05, w / 2 - .05)], inf: .05, cut: [cy([0, 0, 0], r * .7, w)] }, { col: n > 6 ? '#dfe4ec' : '#ffc53d', h: .022, k: .02, P: [to([0, 0, 0], r * .72, .034, [0, 0, Math.PI / 2]), rc([-w * .42, 0, 0], [w * .42, 0, 0], .07), ...[...Array(n)].map((_, i) => { const a = i / n * 6.2832; return rc([0, 0, 0], [0, Math.sin(a) * r * .72, Math.cos(a) * r * .72], n > 6 ? .017 : .042); })] }]);
 const wheelGeo = {};
@@ -100,6 +102,7 @@ function ship(type, S) {
 const bodyCache = {};
 function carGeo(type) {
   if (bodyCache[type]) return bodyCache[type]; if (type === 'kart') return bodyCache[type] = kartGeo(); const S = CARS[type], { L, W, hb, hr, wr } = S, hw = W / 2, hl = L / 2, wz = S.wz || L * .31, g = .3, T = [], E = [], X = new Geo(), GL = '#23405c', cr = '#fff6e6'; let P, h = .05;
+  if (S.own) { const r = shape(type, S, { rb, el, rc, cy, to, mir }); return bodyCache[type] = [sculpt([r.P]), sculpt(r.T), r.E.length ? sculpt(r.E) : new THREE.BufferGeometry()]; }
   let F = null, FP = null; if (['boat', 'sailboat', 'schooner', 'yacht'].includes(type)) return bodyCache[type] = ship(type, S); const CH = '#d5dbe4', BK = '#2b2d35';
   if (type === 'chopper') { // long fork, tall bars, two big cylinders and far too much chrome
     const tank = el([0, .98, .16], [.2, .17, .43], [-.08, 0, 0]); P = { k: .06, h: .03, P: [tank, { ...el([0, .55, -.98], [.19, .5, .58]), k: .02 }], cut: [cy([0, .42, -.92], .475, .165), rb([0, .1, -1], [.5, .42, 1], .02)] };
@@ -180,7 +183,7 @@ export function makeCar(type, c) {
   } else if (!S.boat && !S.fly) for (const [x, z] of S.bike ? [[0, 1.05], [0, -.98]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = grp(S.bike ? body : g, x * (S.W / 2 - .17), S.wr, z * wz), w = mesh(wheel(S.wr, S.bike ? .16 : S.lift ? .55 : .3), M.trim); h.add(w); wh.push([h, w, z > 0]); }
   if (S.fly) { const r = grp(body, 0, 2.78, .1), a = new Geo(); for (let i = 0; i < 4; i++) a.add(new THREE.BoxGeometry(.26, .05, 3.7).translate(0, 0, 1.85), 0, 0, 0, i % 2 ? '#fff' : '#3a3f4a', 1, 1, 1, i * PI2); a.add(new THREE.CylinderGeometry(.18, .2, .2, 14), 0, 0, 0, '#2b2d35'); r.add(mesh(a.build(), M.trim)); const t = grp(body, .16, 1.95, -3.72), b = new Geo(); for (let i = 0; i < 3; i++) b.add(new THREE.BoxGeometry(.04, .13, .62).translate(0, 0, .3), 0, 0, 0, i ? '#fff' : '#ff5b3a', 1, 1, 1, 0, i * 2.094); t.add(mesh(b.build(), M.trim)); g.userData.rotor = r; g.userData.tail = t; }
   if (S.cc || S.police) { const q = [-.33, .33].map(x => { const m = new THREE.Mesh(sirenGeo ||= sculpt([{ h: .035, P: [rb([0, 0, 0], [.27, .12, .16], .1)] }]), new THREE.MeshBasicMaterial({ color: '#ff8a1f' })); m.position.set(x, S.hr + .06, S.police ? S.zc : .2); body.add(m); return m; }); g.userData.siren = q; }
-  g.userData.body = body; g.userData.wheels = wh; g.userData.col = c; if (S.bus && typeof document !== 'undefined') { const m = signM(Math.floor(Math.random() * SIGNS.length)); for (const [w, x, y, z, r] of [[1.9, 0, 2.75, S.L / 2 + .02, 0], [1.5, -S.W / 2 - .045, 2.76, 2.1, -Math.PI / 2]]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .17), m); q.position.set(x, y, z); q.rotation.y = r; body.add(q); } } g.userData.setPaint = q => { pm.material = paint(q); for (const w of pms) w.material = pm.material; g.userData.col = q; }; return g;
+  g.userData.body = body; g.userData.wheels = wh; g.userData.col = c; g.userData.pms = [pm, ...pms]; if (S.bus && typeof document !== 'undefined') { const m = signM(Math.floor(Math.random() * SIGNS.length)); for (const [w, x, y, z, r] of [[1.9, 0, 2.75, S.L / 2 + .02, 0], [1.5, -S.W / 2 - .045, 2.76, 2.1, -Math.PI / 2]]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .17), m); q.position.set(x, y, z); q.rotation.y = r; body.add(q); } } g.userData.setPaint = q => { pm.material = paint(q); for (const w of pms) w.material = pm.material; g.userData.col = q; }; g.userData.stock = g.userData.setPaint; return g;
 }
 const SIGNS = ['9  Downtown', '4  The Beach', '12  Nowhere Fast', '7  The Docks', '88  Ask the Driver', '3  In a Hurry'], signs = [];
 function signM(i) { if (signs[i]) return signs[i]; const c = document.createElement('canvas'); c.width = 512; c.height = 88; const x = c.getContext('2d'); x.fillStyle = '#16181f'; x.fillRect(0, 0, 512, 88); x.fillStyle = '#ffb648'; x.font = '700 58px Lexend, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(SIGNS[i], 256, 47, 490); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return signs[i] = new THREE.MeshBasicMaterial({ map: t }); }

@@ -181,7 +181,7 @@ function ground(kind) {
 }
 function snowy() { const S = 512, [a, g] = cv(S); let s = 91; const r = () => (s = (s * 211 + 1663) % 7875) / 7875; g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.lineCap = 'round'; for (let i = 0; i < 15; i++) { const x = r() * 420, y = r() * S, w = 26 + r() * 60; g.strokeStyle = r() < .5 ? '#dcecfb' : '#e8f2fd'; g.lineWidth = 7 + r() * 6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 11, x + w, y); g.stroke(); } return tex(a); }
 const SHOPS = ['Bagel Lagoon', 'Pho Real', 'Wok This Way', 'Slurp City', 'Dim Sum & Then Sum', 'Lettuce Eat', 'Pizza the Action', 'Brew Ha Ha', 'Sole Mates', 'Shear Madness', 'Sock Exchange', 'Thai Tanic', 'Nacho Average', 'Curl Up & Dye', 'Frying Nemo', 'Bread Zeppelin', 'Kicks & Giggles', 'Vinyl Frontier', 'Pane in the Glass', 'Tale Waggers Books', 'Juice Almighty', 'Sock It To Me', 'Lawn & Order', 'Spex in the City', 'Surelock Homes', 'Jean Therapy', 'Pawn Shrimp', 'Game Over Arcade', 'Bean Me Up', 'Tan Talize', 'Knead to Know', 'Board Silly',
-  'DISGUISE THE LIMIT', 'NOODLE KING', 'FRESH COAT', 'DONUT PLANET', 'CITY MUSEUM', 'CRITTER CONTROL', 'Boardwalk Arcade'];
+  'DISGUISE THE LIMIT', 'NOODLE KING', 'FENDER BENDER', 'DONUT PLANET', 'CITY MUSEUM', 'CRITTER CONTROL', 'Boardwalk Arcade'];
 function signs() {
   const [a, g] = cv(2048, 2048), cols = [['#1d2b38', '#ffd166'], ['#d5452f', '#fff4e0'], ['#0f6e62', '#ffe9b8'], ['#f4b731', '#3a2412'], ['#fff6e6', '#c23b2b'], ['#29408f', '#ffffff'], ['#e8628a', '#fff'], ['#f7f3ea', '#184f47']];
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -302,7 +302,7 @@ function rows(a, b, k) {
   if (rnd() < .6) { for (let q = -12; q <= 12; q += .9) g.box(cx + q, .15, cz, .08, 1.5, .08, '#6a4c39'); g.box(cx, .7, cz, 25, .14, .06, '#7d5b45'); g.box(cx, 1.35, cz, 25, .14, .06, '#7d5b45'); addBox(cx, cz, 25, .3, 0, 1.6, { thin: 1 }); }
 }
 const FOODY = [0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 14, 15, 26, 28, 30, 33, 35], DC = ['#ff6b4a', '#2f9f94', '#ffb52e', '#4a78c8', '#c2487f', '#7a5bd0'];
-const nameOf = id => SHOPS[id % SHOPS.length].replace('DISGUISE THE LIMIT', 'Disguise the Limit').replace('NOODLE KING', 'Noodle King').replace('FRESH COAT', 'Fresh Coat').replace('DONUT PLANET', 'Donut Planet');
+const nameOf = id => SHOPS[id % SHOPS.length].replace('DISGUISE THE LIMIT', 'Disguise the Limit').replace('NOODLE KING', 'Noodle King').replace('FENDER BENDER', 'Fender Bender Customs').replace('DONUT PLANET', 'Donut Planet');
 // a real door you can walk through
 export function door(x, z, side, kind, name, y = .15, col = pick(DC)) {
   const g = G('plain', x, z), [ux, uz] = [[1, 0], [0, -1], [-1, 0], [0, 1]][side], nx = -uz, nz = ux, bx = (o, yy, w, h, t, c, a = 0) => g.box(x + nx * o + ux * a, y + yy, z + nz * o + uz * a, Math.abs(ux) * w + Math.abs(nx) * t, h, Math.abs(uz) * w + Math.abs(nz) * t, c);
