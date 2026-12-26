@@ -7,6 +7,8 @@ import { S as SFX } from './audio.js';
 import { G, P, K, scene, gator, crowd, axis, toast, banner, save, wrap, damp, clamp, PK, rr } from './main.js';
 import { burst, puff, emote, warp, setSlidePose, mkCar } from './play.js';
 import { poseAt } from './doing.js';
+import { abroadActs } from './abroad.js';
+import { travelActs } from './terminal.js';
 import { buildIsles, islesActs, islesTick } from './isles.js';
 import { rest, chew, treat, full, stash } from './items.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, floor, random, sqrt } = Math, W = '#fff4e0', INK = '#2a2438', POP = ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62'], UV = [0, 0, 1, 0, 1, 1, 0, 1], near = (x, z, r) => hypot(P.x - x, P.z - z) < r;
@@ -133,7 +135,7 @@ function chaseTick(dt) { const C = chase; C.t += dt; C.s += (C.t < 1.2 ? 3 : 8.4
 /* ---------- all of it together ---------- */
 export const folk = [];
 export function buildFar(c) { city = c; isle.palms = spots.shake || []; canyon(); cape(); moon(); isle(); { const y = landH(18, 1812); const m = mkCar('kart', 18, 1822, 1, 'loose'); m.keep = 1; m.y = y; m.buggy = 1; } buildIsles(LANDS); }
-export function farActs(o) { if (P.in || P.car) return; islesActs(o); canyonActs(o); capeActs(o); isleActs(o); }
+export function farActs(o) { if (P.in || P.car) return; islesActs(o); canyonActs(o); capeActs(o); isleActs(o); abroadActs(o); travelActs(o); }
 export const farSky = () => onMoon(P.z) && !P.in; let air = 0, was = 0;
 const _m = new THREE.Object3D(); export function farTick(dt) {
   islesTick(dt);

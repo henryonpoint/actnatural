@@ -199,6 +199,6 @@ function drop() { dropOrder(cur); if (!cur) return; (cur.pets || []).forEach(p =
 export function redo() { const x = P.x, z = P.z, d = cur.door, f = cur.fl; drop(); cur = G.room = build(d, f); scene.add(cur.g); holRoom(cur); }
 export function enter(d, keep) { G.lastDoor = d; drop(); if (!keep) arrive(d); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; holRoom(cur); warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); SFX.door(); (G.visited ||= {})[d.kind] = 1; }
 export const dropRoom = () => { drop(); G.room = null; P.in = false; };
-export function leave() { if (G.cell) return; const d = cur.door; drop(); G.room = null; P.in = false; popOut(d); SFX.door(); }
-export const roomActs = o => { for (const a of cur.acts) if (!a.ok || a.ok()) o(a.x, a.z, a.r, a.label, a.fn); if (!G.cell && !cur.fl) o(RX, cur.D / 2 - .5, 1.5, 'Go outside', leave); };
-export function roomTick(dt) { if (cur) for (const f of cur.tick) f(dt); cafeTick(dt); folkTick(dt); if (G.pend) { const [d, f] = G.pend; G.pend = null; if (cur && cur.door === d) f === 'roof' ? toRoof(d) : toFloor(d, f); } if (cur && !cur.fl && !cur.going && P.z > cur.D / 2 - .25 && Math.abs(P.x - RX) < cur.W / 2) leave(); }
+export function leave() { if (G.cell || cur?.door.seal) return; const d = cur.door; drop(); G.room = null; P.in = false; popOut(d); SFX.door(); }
+export const roomActs = o => { for (const a of cur.acts) if (!a.ok || a.ok()) o(a.x, a.z, a.r, a.label, a.fn); if (!G.cell && !cur.fl && !cur.door.seal) o(RX, cur.D / 2 - .5, 1.5, 'Go outside', leave); };
+export function roomTick(dt) { if (cur) for (const f of cur.tick) f(dt); cafeTick(dt); folkTick(dt); if (G.pend) { const [d, f] = G.pend; G.pend = null; if (cur && cur.door === d) f === 'roof' ? toRoof(d) : toFloor(d, f); } if (cur && !cur.fl && !cur.going && !cur.door.seal && P.z > cur.D / 2 - .25 && Math.abs(P.x - RX) < cur.W / 2) leave(); }

@@ -54,7 +54,7 @@ export function baseH(x, z) {
   if (x > 900) return 0;                                  // the sewer lair lives far away
   if (!inCity(x, z)) {
     if (x < -312 || z < -424 || z > 470 || x > 318) return landH(x, z);                       // the countryside
-    if (z <= -271 && x > 12 && x < 273) return landH(x, z); // the ballpark and the golf course
+    if (z <= -271 && (x > 12 && x < 273 || x > -271 && x < -13)) return landH(x, z); // the ballpark and the golf course, and the airport
     if (z >= 271 && z < 320 && Math.abs(x) < 271) return .15 - Math.max(0, z - 276) * .07;
     return -3.4;
   }
@@ -429,8 +429,8 @@ export function buildCity(scene) {
   for (let i = -2; i < 2; i++) { const a = i * 136, b = a + 136; pr(-272, a, -264, b); pr(264, a, 272, b); pr(a, -272, b, -264); pr(a, 264, b, 272); }
   const g = G('plain', 0, 0);
   for (const [x, z, w, d] of [[-272, 0, .8, 544], [272, 0, .8, 544], [0, -272, 544, .8]]) { g.box(x, -3.4, z, w, 3.6, d, '#cfc3b2'); }
-  for (let q = -270; q < 270; q += 3) for (const [x, z] of [[-271.6, q], [271.6, q], [q, -271.6]]) { if ((x < -271 && Math.abs(Math.abs(z) - 64) < 6.5) || (x > 271 && (Math.abs(z - 20) < 2.5 || Math.abs(z + 64) < 6.5)) || (z < -271 && (Math.abs(x) < 6.5 || x > 30 && x < 240))) continue; G('plain', x, z).box(x, .15, z, .12, 1, .12, '#e8f0f0'); }
-  for (let q = -255; q < 270; q += 30) for (const [x, z, w, d] of [...rail(-271.6, q), ...rail(271.6, q), ...(q > 40 && q < 230 ? [] : Math.abs(q) > 21.4 ? [[q, -271.6, 30, .1]] : [[-1, (q - 15 - 6.4) / 2, q - 15], [1, (q + 15 + 6.4) / 2, q + 15]].filter(e => e[0] < 0 ? e[2] < -6.5 : e[2] > 6.5).map(e => [e[1], -271.6, Math.abs(e[2]) - 6.4, .1]))]) { G('plain', x, z).box(x, 1.12, z, w + .04, .1, d + .04, '#e8f0f0'); addBox(x, z, Math.max(w, .3), Math.max(d, .3), -1, 1.2, { thin: 1 }); }
+  for (let q = -270; q < 270; q += 3) for (const [x, z] of [[-271.6, q], [271.6, q], [q, -271.6]]) { if ((x < -271 && Math.abs(Math.abs(z) - 64) < 6.5) || (x > 271 && (Math.abs(z - 20) < 2.5 || Math.abs(z + 64) < 6.5)) || (z < -271 && (Math.abs(x) < 6.5 || x > 30 && x < 240 || x < -42 && x > -228))) continue; G('plain', x, z).box(x, .15, z, .12, 1, .12, '#e8f0f0'); }
+  for (let q = -255; q < 270; q += 30) for (const [x, z, w, d] of [...rail(-271.6, q), ...rail(271.6, q), ...(q > 40 && q < 230 || q < -40 && q > -230 ? [] : Math.abs(q) > 21.4 ? [[q, -271.6, 30, .1]] : [[-1, (q - 15 - 6.4) / 2, q - 15], [1, (q + 15 + 6.4) / 2, q + 15]].filter(e => e[0] < 0 ? e[2] < -6.5 : e[2] > 6.5).map(e => [e[1], -271.6, Math.abs(e[2]) - 6.4, .1]))]) { G('plain', x, z).box(x, 1.12, z, w + .04, .1, d + .04, '#e8f0f0'); addBox(x, z, Math.max(w, .3), Math.max(d, .3), -1, 1.2, { thin: 1 }); }
   // beach
   for (let i = -4; i < 4; i++) for (let s = 0; s < 5; s++) { const x0 = i * 68, x1 = x0 + 68, z0 = 271 + s * 10, z1 = z0 + 10, k = 1 / 7; const y0 = baseH(0, z0 + .01), y1 = baseH(0, Math.min(319.9, z1 - .01)); G('sand', x0 + 34, z0).quad([x0, y1, z1], [x1, y1, z1], [x1, y0, z0], [x0, y0, z0], [x0 * k, -z1 * k, x1 * k, -z1 * k, x1 * k, -z0 * k, x0 * k, -z0 * k], '#ffe2a0'); }
   for (let i = 0; i < 26; i++) { const x = rr(-255, 255), z = rr(276, 284), y = baseH(x, z), off = Math.abs(x + 120) < 18, m = off ? new Geo() : G('plain', x, z); if (Math.abs(x - 96) < 14) continue; m.box(x, y, z, .1, 2.6, .1, '#fff'); const c = pick(['#ff6f61', '#2ba7a0', '#ffd84d', '#f49ac1']); for (let q = 0; q < 8; q++) { const a = q / 8 * 6.283, b = (q + 1) / 8 * 6.283, k = 1.7; m.quad([x + Math.cos(b) * k, y + 2.2, z + Math.sin(b) * k], [x + Math.cos(a) * k, y + 2.2, z + Math.sin(a) * k], [x, y + 2.8, z], [x, y + 2.8, z], [0, 0, 1, 0, 1, 1, 0, 1], q % 2 ? '#fff' : c); } m.box(x + 1.5, y, z, .9, .25, 2.2, c); if (!off) addBox(x, z, 3, 3, y + 2.1, y + 2.6, { bounce: 1, thin: 1 }); }
