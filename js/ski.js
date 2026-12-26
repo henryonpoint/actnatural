@@ -10,7 +10,7 @@ import { rest, treat, full, stash } from './items.js';
 const { sin, cos, abs, atan2, hypot, min, max, floor, round, PI, exp, sqrt, random, sign } = Math, W = '#fff4e0', INK = '#2a2438', POP = ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62'], SNOW = '#f4f9ff';
 export { RUNS, Zu, Uz };
 export const HUT = [20, -606], TOP = [0, Zu(1.0)];
-const KICK = [], GATES = [], RINK = [-22, -616, 12], CAVE = [-46, Zu(1.02)], inNorth = () => P.z < -424 && P.x > -456 && P.x < 376;
+const KICK = [], GATES = [], RINK = [-22, -616, 12], CAVE = [-46, Zu(1.02)], inNorth = () => P.z < -424 && P.z > -1500 && P.x > -456 && P.x < 376;
 // chairlifts: where they start and end, how fast, and what they are called
 const LIFTS = [{ n: 'Yep Express', a: [34, -640], b: [33, Zu(1)], s: 26, c: '#29408f', to: 'the top of Mount Yep' }, { n: 'The Nope Rope', a: [-262, -640], b: [-268, Zu(.965)], s: 26, c: '#d5452f', to: 'the top of The Big Nope' }, { n: 'Little Yep', a: [246, -640], b: [250, Zu(.44)], s: 13, c: '#5fae3f', to: 'the top of Baby Steps' }];
 let chairs = null, skiers = [], gear = {}, poles = null, yeti = null, skiMesh = null, ready = false;

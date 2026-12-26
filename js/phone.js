@@ -8,7 +8,7 @@ import { openPets } from './pets.js';
 import { openCrew } from './crew.js';
 import { choices, treat, stash } from './items.js';
 import { give } from './hand.js';
-import { trouble, dispatch, callHome, homeWay } from './rob.js';
+import { trouble, dispatch, breakWay } from './rob.js';
 import { metroSpots } from './metro.js';
 import { setLife } from './life.js';
 import { farName } from './lands.js';
@@ -21,9 +21,9 @@ export function openPhone() {
 }
 const go = f => () => { closeSheets(); f(); };
 function home() {
-  view = 'home'; const u = $('#phs'); u.textContent = ''; const { street: S, home: H } = trouble(), bar = el('div', '', 'phb0'); bar.append(el('span', clock()), el('span', '3% battery')); u.append(bar);
-  if (H && !H.called) { const c = el('div', '', 'phm hot'); c.append(el('b', `Robbers at ${homeWay()?.n || 'your house'}!`)); const r = el('div', '', 'phr'), a = el('button', 'Call 911'), b = el('button', 'Take me there'); a.onclick = () => call('home'); b.onclick = go(() => { const w = homeWay(); if (w) { G.guide = 0; setWay(w); } }); r.append(a, b); c.append(r); u.append(c); }
-  const big = el('button', '', 'ph911'); big.append(el('b', '911'), el('span', S || H ? 'Emergency' : 'Only for emergencies')); big.onclick = () => call(); u.append(big);
+  view = 'home'; const u = $('#phs'); u.textContent = ''; const { street: S } = trouble(), H = breakWay(), bar = el('div', '', 'phb0'); bar.append(el('span', clock()), el('span', '3% battery')); u.append(bar);
+  if (H && !S.cop) { const c = el('div', '', 'phm hot'); c.append(el('b', `Robbers at ${H.n}!`)); const r = el('div', '', 'phr'), a = el('button', 'Call 911'), b = el('button', 'Take me there'); a.onclick = () => call('home'); b.onclick = go(() => { const w = breakWay(); if (w) { G.guide = 0; setWay(w); } }); r.append(a, b); c.append(r); u.append(c); }
+  const big = el('button', '', 'ph911'); big.append(el('b', '911'), el('span', S ? 'Emergency' : 'Only for emergencies')); big.onclick = () => call(); u.append(big);
   const g = el('div', '', 'phg'), app = (n, k, c, f) => { const b = el('button'), i = el('i'); i.style.background = c; i.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${I[k]}</svg>`; b.append(i, el('span', n)); b.onclick = f; g.append(b); };
   app('Map', 'map', '#4cc98a', go(() => openMap())); app('GPS', 'gps', '#2f9bff', go(openGps)); app('Camera', 'cam', '#8a6be8', go(snap)); app('Chat', 'chat', '#4fc3e0', go(openChat)); app('Friends', 'pals', '#5fae3f', go(() => openCrew())); app('Pets', 'pet', '#f0933a', go(() => openPets())); app('Subway', 'metro', '#1287a8', subway); app('Pizza', 'pizza', '#e8593f', pizza); app(G.life ? 'Story' : 'Take a break', 'book', '#e8628a', go(() => setLife(!G.life))); u.append(g);
   if (msgs.length) { const m = el('div', '', 'phl'); m.append(el('h3', 'Messages')); for (const q of msgs.slice(0, 3)) m.append(el('p', q.t)); u.append(m); }
@@ -33,10 +33,10 @@ function subway() { const u = back('The Wiggle Line', 'Pick a station and the GP
 let pz = 0; function pizza() { const u = back('Pizza Pie Guy', G.pzT > G.t ? '"It is ON THE WAY. We told you. Four times."' : '"Pizza Pie Guy. One pizza is $15, and we find you anywhere. ANYWHERE."'); if (G.pzT > G.t) return; const b = el('button', 'One pizza, please ($15)', 'phgo'); b.disabled = G.coins < 15; b.onclick = go(() => { G.coins -= 15; SFX.coin(); G.pzT = G.t + 20; pz = 1; save(); toast('"Twenty seconds or it is... still $15."'); }); u.append(b); }
 /* ---------- 911 ---------- */
 function call(w) {
-  const u = back('911', 'Calling...'); view = '911'; SFX.beep?.(1); clearTimeout(tm); tm = setTimeout(() => { if (view !== '911' || $('#phone').classList.contains('hide')) return; const { street: S, home: H } = trouble(), q = back('911'), line = t => q.append(el('p', t, 'phq')), opt = (t, f) => { const b = el('button', t, 'phgo'); b.onclick = f; q.append(b); }, say = t => { const z = back('911'); z.append(el('p', t, 'phq')); const b = el('button', 'Hang up', 'phgo'); b.onclick = () => closeSheets(); z.append(b); };
+  const u = back('911', 'Calling...'); view = '911'; SFX.beep?.(1); clearTimeout(tm); tm = setTimeout(() => { if (view !== '911' || $('#phone').classList.contains('hide')) return; const { street: S } = trouble(), q = back('911'), line = t => q.append(el('p', t, 'phq')), opt = (t, f) => { const b = el('button', t, 'phgo'); b.onclick = f; q.append(b); }, say = t => { const z = back('911'); z.append(el('p', t, 'phq')); const b = el('button', 'Hang up', 'phgo'); b.onclick = () => closeSheets(); z.append(b); };
     if (G.heat) { line('"911, what is your... wait. Is this the guy with the TAIL? Sir, we are ALREADY coming to you."'); opt('Hang up very fast', () => { closeSheets(); toast('You hang up. You hide the phone. You hide.'); }); return; }
-    line(PK(['"911. What is your emergency?"', '"911. Please hold. Okay, I am back. What is it?"', '"911, this is Brenda."'])); if (H && !H.called) opt('Somebody is robbing my house!', go(() => callHome())); if (S && !S.cop && S.k === 'mug') opt('I am being robbed!', go(() => send())); const near = S && S.k === 'gang' && !S.cop && Math.hypot(S.x - P.x, S.z - P.z) < 60; if (near) opt('There is a gang in the alley!', go(() => send()));
-    if (S?.cop || H?.called) line('"A car is already on the way, sir."'); if (!near && !(S && S.k === 'mug')) opt('I see something suspicious', () => say(PK(['"Is it a very tall man with a tail? We get that call a lot. Go look in the alleys and call us when you SEE somebody."', '"Where? Get a little closer so you can tell us where they are. Not TOO close."'])));
+    line(PK(['"911. What is your emergency?"', '"911. Please hold. Okay, I am back. What is it?"', '"911, this is Brenda."'])); if (S && !S.cop && S.k === 'break') opt(`Somebody is robbing ${S.n}!`, go(() => send())); if (S && !S.cop && S.k === 'mug') opt('I am being robbed!', go(() => send())); const near = S && S.k === 'gang' && !S.cop && Math.hypot(S.x - P.x, S.z - P.z) < 60; if (near) opt('There is a gang in the alley!', go(() => send()));
+    if (S?.cop) line('"A car is already on the way, sir."'); if (!near && !(S && S.k !== 'gang')) opt('I see something suspicious', () => say(PK(['"Is it a very tall man with a tail? We get that call a lot. Go look in the alleys and call us when you SEE somebody."', '"Where? Get a little closer so you can tell us where they are. Not TOO close."'])));
     opt('My sandwich is gone', () => { G.prank = (G.prank || 0) + 1; if (G.prank % 4 === 0) { const f = Math.min(10, G.coins); G.coins -= f; say(`"Sir. That is a $10 fine for silly calls." ${f ? `-$${f}` : 'You have no money. She sighs.'}`); save(); } else say(PK(['"Did you eat it?" ... "Sir. Did you eat it?"', '"This line is for emergencies, sir. ...What kind of sandwich?"', '"I am so sorry for your loss. Goodbye."'])); }); opt('Wrong number', () => closeSheets());
   }, w ? 500 : 900);
 }

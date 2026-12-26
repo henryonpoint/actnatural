@@ -54,7 +54,7 @@ export function baseH(x, z) {
   if (x > 900) return 0;                                  // the sewer lair lives far away
   if (!inCity(x, z)) {
     if (x < -312 || z < -424 || z > 470 || x > 318) return landH(x, z);                       // the countryside
-    if (z <= -271 && (x > 12 && x < 273 || x > -271 && x < -13)) return landH(x, z); // the ballpark and the golf course, and the airport
+    if (z <= -271 && x > 12 && x < 273) return landH(x, z); // the ballpark and the golf course
     if (z >= 271 && z < 320 && Math.abs(x) < 271) return .15 - Math.max(0, z - 276) * .07;
     return -3.4;
   }
