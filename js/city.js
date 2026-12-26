@@ -251,6 +251,7 @@ function bld({ x, z, w, d, h, st = 'brick', col = '#fff', y0 = 0, shop = [], aw,
     const N2 = 5, am = Math.min(1.6, Math.max(.8, L / 14)), of = t => (-.2 * Math.sin(t * Math.PI) + .3 * t * t * t) * am, dx = (bx - ax) / L, dz = (bz - az) / L; // gentle belly and flare
     for (let q = 0; q < N2; q++) { const t0 = q / N2, t1 = (q + 1) / N2, a0 = of(t0), a1 = of(t1), Y0 = y + base + (H - y - base) * t0, Y1 = y + base + (H - y - base) * t1, V0 = v + fl / 4 * t0, V1 = v + fl / 4 * t1, pt = (px, pz, e, o) => [px + dx * e - dz * o, 0, pz + dz * e + dx * o]; const A = pt(ax, az, -a0, a0), B = pt(bx, bz, a0, a0), Q = pt(bx, bz, a1, a1), D2 = pt(ax, az, -a1, a1); A[1] = B[1] = Y0; Q[1] = D2[1] = Y1; G(st, x, z).quad(A, B, Q, D2, [u, V0, u + n / 4, V0, u + n / 4, V1, u, V1], col); }
   });
+  if (!ghost) (spots.towers ||= []).push({ x, z, w, d, y: y0, H, col: st === 'glass' ? '#62bccb' : col });
   const g = G('plain', x, z);
   g.top(a - .5, e - .5, b + .5, f + .5, H, rgb(roof));
   const light = C.set(col).lerp(new THREE.Color('#fff'), .5).getStyle(), t = .5, ph = cap ? .75 : .35, fx = .3 * Math.min(1.6, Math.max(.8, w / 14)), fz = .3 * Math.min(1.6, Math.max(.8, d / 14));

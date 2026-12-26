@@ -69,7 +69,7 @@ function shell({ a, R, b, s, sign }, T) {
 // the outer walls go up last, so there can be a gap for the elevator
 function walls({ a, R, b, s, fx }) {
   const { W, D } = R, H = R.H, hw = W / 2, hd = D / 2, [wal, tr] = R.pal, L = R.lf, wall = (x, z, w, d, y0 = 0, h = H) => { a.box(RX + x * fx, y0, z, w, h, d, wal); if (!y0 && R.airy) b(x, 0, z, w + .06, .3, d + .06, tr, .02); else if (!y0) { b(x, 0, z, w + .1, 1.05, d + .1, tr, .04); b(x, 1.05, z, w + .18, .12, d + .18, '#fff4e0', .04); } b(x, H - .25, z, w + .2, .3, d + .2, '#fff4e0', .06); s(x, z, w, d, 5, y0); };
-  wall(0, -hd - .15, W + .6, .3); for (const q of [-1, 1]) { const x = q * (hw + .15); if (!L || L.s !== q) { wall(x, 0, .3, D); continue; } const a0 = L.z - 1.1, b0 = L.z + 1.1; wall(x, (-hd + a0) / 2, .3, a0 + hd); wall(x, (b0 + hd) / 2, .3, hd - b0); wall(x, L.z, .3, 2.2, 2.7, H - 2.7); }
+  if (R.kind === 'cabin') s(0, -hd - .15, W + .6, .3, 5, 0); else wall(0, -hd - .15, W + .6, .3); for (const q of [-1, 1]) { const x = q * (hw + .15); if (!L || L.s !== q) { wall(x, 0, .3, D); continue; } const a0 = L.z - 1.1, b0 = L.z + 1.1; wall(x, (-hd + a0) / 2, .3, a0 + hd); wall(x, (b0 + hd) / 2, .3, hd - b0); wall(x, L.z, .3, 2.2, 2.7, H - 2.7); }
 }
 // wallpaper on every face, plus a front wall and a ceiling that only show from inside, so the camera can still look in
 function paper({ pa, pf, R, fx }) {

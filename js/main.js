@@ -29,7 +29,9 @@ import { afterDraw, albumPage, snap } from './photo.js';
 import { ownerOf } from './visit.js';
 import { sparKey, sparStep, sparDraw, sparring, jonDot } from './spar.js';
 import { GROCER, grocDraw } from './grocer.js';
-import { buildAirport, airportTick } from './airport.js';
+import { buildAirport, airportTick, paneOff } from './airport.js';
+import { smashTick } from './smash.js';
+import { cabinLive, outsideCam, planeNow, hideMist } from './aloft.js';
 import { buildMetro, metroSpots, METRO } from './metro.js';
 import { robDots } from './rob.js';
 import { openPhone } from './phone.js';
@@ -231,7 +233,7 @@ function shoot() {
 }
 
 /* ---------- input ---------- */
-export const K = G.K = {}, J = { x: 0, y: 0, far: 0 }; let camYaw = 0, camPitch = .22, camT = 0, dist = 5.2; G.setCam = (y, p) => { camYaw = y; camPitch = p ?? camPitch; camT = 0; }; export const yaw = () => camYaw;
+export const K = G.K = {}, J = { x: 0, y: 0, far: 0 }; let camYaw = 0, camPitch = .22, camT = 0, dist = 5.2; G.setCam = (y, p) => { camYaw = y; camPitch = p ?? camPitch; camT = 0; }; export const yaw = () => camYaw, pitchNow = () => camPitch;
 const clearK = () => { for (const k in K) K[k] = 0; };
 export function press(k) {
   if (G.state === 'spar') { sparKey(k); return; } if (G.state === 'cook') { cookKey(k); return; } if (G.state === 'custom') { customKey(k); return; }
@@ -357,21 +359,27 @@ export function sim(dt) {
   G.t += dt; const S = G.state;
   if (S === 'play') { G.day = (G.day + dt / 780 * (nightV > .5 ? 2 : 1)) % 1; gamepad(dt); play.update(dt); snd.mode = G.heat || G.slide?.fast ? 'chase' : P.car ? 'drive' : 'walk'; }
   else { siren(0); engine(false, 0, 0, 0); if (S === 'title' || G.back === 'title') play.ambient(dt); if (S === 'dialog') typeLine(dt); if (S === 'mini') fun.miniStep(dt); if (S === 'spar') sparStep(dt); if (S === 'cook') cookStep(dt); if (S === 'custom') customStep(dt); if (S === 'menu') pcTick(dt); }
-  codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
+  smashTick(dt); codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
 }
 G.sim = sim; G.thumb = thumb;
 let FAR0 = 0; const PALE = new THREE.Color('#eef2fb');
 // everything on the moon, so it can stay out of sight from the airport
 function moonBits() { const L = [], b = new THREE.Box3(); for (const g of [scene, city]) for (const o of g.children) { if (o === city || o === lair || o === sky || o === water || o === gator.root || !o.geometry && !o.children.length || o === crowd.mesh || o.isLight) continue; b.setFromObject(o); if (!b.isEmpty() && b.min.z > 1500 && b.max.z < 2200) L.push(o); } return L; }
+// what is outside the cabin windows: the whole world, from where the plane really is
+function skyPass(dt) {
+  const w = outsideCam(cam), f = planeNow(), g = G.room.g, was = gator.root.visible, home = f.z > -1500 && f.z < 520; city.visible = sky.visible = water.visible = true; if (gfx.isles) gfx.isles.visible = true; for (const q of gfx.fars) q.visible = home; if (f.m) { f.m.visible = true; f.m.children[1].visible = false; } else paneOff(false); g.visible = gator.root.visible = crowd.mesh.visible = false; const bg = scene.background; scene.background = null; water.position.set(Math.round(f.x / 100) * 100, WATER, Math.round(f.z / 100) * 100);
+  setSky(w.position.x, w.position.z); sky.position.copy(w.position); ink.behind(scene, w); hideMist(); if (f.m) { f.m.visible = false; f.m.children[1].visible = true; } else paneOff(true); g.visible = crowd.mesh.visible = true; gator.root.visible = was; city.visible = sky.visible = water.visible = false; if (gfx.isles) gfx.isles.visible = false; for (const q of gfx.fars) q.visible = false; scene.background = bg;
+}
 export function draw(dt) {
   if (sparring()) { sparDraw(dt); return; } if (cooking()) { cookDraw(dt); return; } if (customizing()) { customDraw(dt); return; }
   const far = P.in === 'room' ? 160 : FAR0; FAR0 ||= cam.far; if (far && cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); } // indoors, the city a mile away should not peek over the walls
   lair.visible = P.in === true; city.visible = !P.in; sky.visible = !P.in; if (gfx.isles) gfx.isles.visible = !P.in; { const z = P.z, home = !P.in && z > -1500 && z < 520; for (const f of gfx.fars) f.visible = home; if (!P.in) water.position.set(Math.round(P.x / 100) * 100, WATER, Math.round(z / 100) * 100); gfx.moon ||= moonBits(); const m = onMoon(cam.position.z) || onMoon(z); for (const q of gfx.moon) q.visible = m; } scene.background = P.in ? dark : null; water.visible = !P.in; mo.userData.b.position.y = abs(sin(G.t * 2.4)) * .03; mo.userData.head.rotation.y = P.in ? clamp(wrap(atan2(P.x - mo.position.x, P.z - mo.position.z) - mo.rotation.y), -.9, .9) : 0; mo.userData.head.rotation.x = cur && cur.w === 'mo' ? sin(G.t * 14) * .06 : 0;
   play.drawGator(dt); sewerDraw(dt); holDraw(dt); crewDraw(dt); camera(dt); beaconDraw(); handDraw(dt); grocDraw(); sportDraw(dt); decoDraw(); chatDraw(dt); crowd.draw(dt, cam.position, sin(camYaw), cos(camYaw)); drawProps(dt); if (!P.in) drawFronts(dt, cam.position.x, cam.position.z);
+  const live = cabinLive(); if (live && !G.noRender) skyPass(dt);
   if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const sw = P.in === 'sewer', rx = sw ? P.x : P.in === true ? LX : 1300, rz = sw ? P.z : 0; sun.position.set(rx + 60, 170, rz + 110); sun.target.position.set(rx, 0, rz); sun.color.set('#ffe6c0'); sun.intensity = 2.2; hemi.intensity = 2; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); if (sw) { sun.intensity = G.slide ? 2.7 : 1.7; sun.color.set('#fff2d8'); hemi.intensity = G.slide?.flush ? 3.3 : 2.35; hemi.color.set('#f2f4e4'); hemi.groundColor.set('#8fb8a8'); } }
   else { const k = G.state === 'title' ? 0 : 28; setSky(cam.position.x + sin(camYaw) * k, cam.position.z + cos(camYaw) * k); }
   { const w = inHall() ? 1 : 0; G.lit = (G.lit || 0) + (w - (G.lit || 0)) * min(1, dt * 4); if (G.lit > .01) { hemi.intensity += (3.1 - hemi.intensity) * G.lit; hemi.groundColor.lerp(PALE, G.lit); hemi.color.lerp(PALE, G.lit * .7); } }
-  if (farSky()) { skyU.top.value.set('#05060f'); skyU.hor.value.set('#0b0d1c'); skyU.nt.value = 1; scene.fog.color.set('#0b0d1c'); hemi.color.set('#cfd6ff'); hemi.intensity = 1.5; sun.color.set('#fff'); sun.intensity = 3; water.visible = false; for (const f of gfx.fars) f.visible = false; } sky.position.copy(cam.position); if (G.state !== 'title') { hud(dt); gpsTick(dt); } touchTick(); if (!G.noRender) ink.render(scene, cam); afterDraw();
+  if (farSky()) { skyU.top.value.set('#05060f'); skyU.hor.value.set('#0b0d1c'); skyU.nt.value = 1; scene.fog.color.set('#0b0d1c'); hemi.color.set('#cfd6ff'); hemi.intensity = 1.5; sun.color.set('#fff'); sun.intensity = 3; water.visible = false; for (const f of gfx.fars) f.visible = false; } sky.position.copy(cam.position); if (G.state !== 'title') { hud(dt); gpsTick(dt); } touchTick(); if (live) scene.background = null; const nose = live && G.slide?.front; if (nose) G.room.g.visible = crowd.mesh.visible = false; if (!G.noRender) ink.render(scene, cam, 0, live); if (nose) G.room.g.visible = crowd.mesh.visible = true; afterDraw();
 }
 G.draw = draw; G.R = R; let last = 0, slow = 0, fr = 0;
 function loop(t) {

@@ -44,9 +44,11 @@ gl_FragColor=vec4(c.rgb,mix(1.,c.a,a));
 }` }); this.sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m)); this.sc.children[0].frustumCulled = false;
   }
   size(w, h) { this.rt?.dispose(); this.rt?.depthTexture.dispose(); const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType; this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: dt }); this.w = w; this.h = h; }
-  render(scene, cam, alpha = 0) {
+  // keep: draw on top of what behind() put there first, seen through holes
+  behind(scene, cam) { const R = this.R, v = R.getDrawingBufferSize(new THREE.Vector2()); if (!this.rt || v.x !== this.w || v.y !== this.h) this.size(v.x, v.y); R.setRenderTarget(this.rt); R.render(scene, cam); R.clearDepth(); R.setRenderTarget(null); }
+  render(scene, cam, alpha = 0, keep = 0) {
     const R = this.R, v = R.getDrawingBufferSize(new THREE.Vector2()); if (!this.rt || v.x !== this.w || v.y !== this.h) this.size(v.x, v.y); const u = this.m.uniforms;
-    R.setRenderTarget(this.rt); R.render(scene, cam); R.setRenderTarget(null); u.t.value = this.rt.texture; u.d.value = this.rt.depthTexture; u.px.value.set(1 / v.x, 1 / v.y); u.nf.value.set(cam.near, cam.far); u.th.value = Math.max(1, v.y / 720 * 1.05); const q = Math.tan(cam.fov * Math.PI / 360); u.pr.value.set(q * cam.aspect, q); u.a.value = alpha; R.render(this.sc, this.cam);
+    R.setRenderTarget(this.rt); if (keep) { R.autoClear = false; R.shadowMap.autoUpdate = false; } R.render(scene, cam); if (keep) { R.autoClear = true; R.shadowMap.autoUpdate = true; } R.setRenderTarget(null); u.t.value = this.rt.texture; u.d.value = this.rt.depthTexture; u.px.value.set(1 / v.x, 1 / v.y); u.nf.value.set(cam.near, cam.far); u.th.value = Math.max(1, v.y / 720 * 1.05); const q = Math.tan(cam.fov * Math.PI / 360); u.pr.value.set(q * cam.aspect, q); u.a.value = alpha; R.render(this.sc, this.cam);
   }
 }
 
