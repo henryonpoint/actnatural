@@ -58,6 +58,15 @@ export const FAIR = land('sport', 12, 276, -424, -264, 3, (x, z) => { if (z > -2
 /* ================= the airport: an island of its own in the south ocean, flat as a table =================
    Five terminals in a row, five runways around them, and a long bridge back to the Boardwalk. */
 export const AIR = { x0: -474, x1: 474, z0: 884, z1: 1388, y: 3.4, term: [-300, -150, 0, 150, 300] };
+/* the five terminals: a letter, two colours, and the shape of the roof */
+export const TERMS = [
+  { l: 'A', c: '#ff7a4a', d: '#ff9a6e', n: 'Orange', f: u => sin(u * PI * 6) * 1.1 + sin(u * PI) * 2.4 },
+  { l: 'B', c: '#2f9f98', d: '#4cbab0', n: 'Teal', f: u => abs(sin(u * PI * 4)) * 2.6 },
+  { l: 'C', c: '#3f6fd8', d: '#5a86e6', n: 'Blue', f: u => sin(u * PI) * 6.4 },
+  { l: 'D', c: '#7a5bd0', d: '#9276de', n: 'Purple', f: u => (u * 7 % 1) * 2.8 },
+  { l: 'E', c: '#4f9a4a', d: '#69b463', n: 'Green', f: u => 3.4 - sin(u * PI) * 3 + sin(u * PI * 2) ** 2 * 1.2 }
+].map((t, i) => ({ ...t, i, x: AIR.term[i] }));
+export const FRONT = 1060, BACK = 1096, PIER = 1218, TW = 112, CURB = 1052, LOOPN = 986, LOOPS = 1040, EW = 356; // the shape of it, north to south
 export const RUNWAY = { x: 0, z: 1350, l: 640, w: 24 };
 export const STRIPS = [[0, 1350, 640, 24, 0], [0, 1300, 640, 24, 0], [-150, 912, 560, 22, 0], [-444, 1110, 300, 22, 1], [444, 1130, 260, 22, 1]]; // x, z, length, width, and 1 if it runs north to south
 export const PORT = land('port', -492, 492, 870, 1398, 6, (x, z) => mix(-4.6, AIR.y, sm(0, 9, coast(min(x - AIR.x0, AIR.x1 - x), min(z - AIR.z0, AIR.z1 - z), 46))), (h, st) => h < 3 ? '#b9b2c4' : '#a9cf7a');

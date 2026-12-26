@@ -2,6 +2,7 @@ import './jon.js';
 // Act Natural: rendering, input, world setup and UI. Gameplay lives in play.js, story in missions.js.
 import * as THREE from 'three';
 import { buildFar, farSky } from './far.js';
+import { inHall, floorNow, inside as hallIn } from './concourse.js';
 import { MAPB } from './paris.js';
 import { MUSEUMS, louvreStart, louvreTick, setMona, hangArt } from './louvre.js';
 import { LANDS, grid0, farName, nroad, ABROAD, STRIPS, AIR, onMoon, zoneAt, atAir } from './lands.js';
@@ -346,7 +347,7 @@ function hud(dt) {
   if (ho.h !== G.heat) { ho.h = G.heat; [...el.heat.children].forEach((s, i) => s.classList.toggle('on', i < G.heat)); } el.heat.classList.toggle('cool', G.heat > 0 && !G.seen);
   el.cov.style.width = (G.heat ? max(0, 100 - G.unseen / lim * 100) : G.sus * 100) + '%'; el.cov.style.background = G.heat ? (G.seen ? '#ff5b3a' : '#7fd8ff') : G.sus > .66 ? '#ff5b3a' : G.sus > .33 ? '#ff9f2e' : '#ffc93d'; put(el.covt, 'ct', G.heat && P.in === 'room' && raid()?.msg ? raid().msg : G.heat ? (G.seen ? 'They see you!' : 'Stay hidden') : 'Suspicion'); put(el.covp, 'cp', G.heat || G.sus < .02 ? '' : G.sus > .66 ? 'Act natural!' : G.sus > .33 ? 'Hmm...' : 'Fine'); el.en.style.width = P.energy * 100 + '%'; { const h = P.energy < .22 ? 2 : P.energy < .5 ? 1 : 0; if (ho.eh !== h) { ho.eh = h; $('#en').dataset.h = h; $('#ent').textContent = h > 1 ? 'Starving! Eat (R)' : h ? 'Peckish' : 'Energy'; if (h > 1 && G.state === 'play') { SFX.moo(); toast('Your belly growls. Eat something to keep running.', 1); } } }
   show(el.prompt, 'p', !!(act || G.car) && G.state === 'play'); const pl = (act ? act.label : '') + '|' + (G.car || ''); if (ho.pl !== pl) { ho.pl = pl; el.prompt.textContent = ''; for (const [k, t, c] of [['E', act && act.label, 'KeyE'], ['F', G.car && 'Drive: ' + G.car, 'KeyF']]) if (t) { const d = document.createElement('div'), b = document.createElement('kbd'); b.textContent = k; d.append(b, tr(t)); d.onpointerdown = () => press(c); el.prompt.append(d); } } show(el.spd, 's', !!P.car); if (P.car) { const v = Math.round(hypot(P.vx, P.vz) * 2.24); if (ho.v !== v) { ho.v = v; el.spd.innerHTML = v + '<small>mph</small>'; } }
-  const k = P.in ? (P.in === true ? 'The lair' : P.in === 'sewer' ? sewerName() : G.room.name.replace(/^the /, 'The ')) : farName(P.x, P.z, P.y) || P.x < -318 ? farName(P.x, P.z, P.y) || countryName() : P.x < -272 ? 'Wigglewater River' : P.x > 272 || P.z < -272 || P.z > 320 ? 'The Harbor' : P.z > 264 ? 'The Beach' : DNAME[MAP[clamp(floor((P.z + 256) / 64), 0, 7)][clamp(floor((P.x + 256) / 64), 0, 7)]]; if (k !== areaK) { areaK = k; el.area.textContent = k; el.area.style.opacity = 1; areaT = 2.6; } if (areaT > 0 && (areaT -= dt) <= 0) el.area.style.opacity = 0; if ((G.mt = (G.mt || 0) - dt) < 0) { G.mt = .05; minimap(); }
+  const k = inHall() ? `Terminal ${hallIn()?.T.l || ''}, ${P.z > 1098 && floorNow() ? 'gates' : ['arrivals', 'departures', 'food and shops'][floorNow()]}` : P.in ? (P.in === true ? 'The lair' : P.in === 'sewer' ? sewerName() : G.room.name.replace(/^the /, 'The ')) : farName(P.x, P.z, P.y) || P.x < -318 ? farName(P.x, P.z, P.y) || countryName() : P.x < -272 ? 'Wigglewater River' : P.x > 272 || P.z < -272 || P.z > 320 ? 'The Harbor' : P.z > 264 ? 'The Beach' : DNAME[MAP[clamp(floor((P.z + 256) / 64), 0, 7)][clamp(floor((P.x + 256) / 64), 0, 7)]]; if (k !== areaK) { areaK = k; el.area.textContent = k; el.area.style.opacity = 1; areaT = 2.6; } if (areaT > 0 && (areaT -= dt) <= 0) el.area.style.opacity = 0; if ((G.mt = (G.mt || 0) - dt) < 0) { G.mt = .05; minimap(); }
 }
 
 const countryName = () => { const x = P.x, z = P.z; return x < -600 && z > 165 && z < 415 ? 'Splash Canyon' : x > -530 && x < -350 && z < -270 ? 'The Raceway' : z > 262 && x > -505 ? 'Pudding Point' : P.y < -.9 ? 'Lake Soggybottom' : P.y > 40 ? 'Mount Nope' : z < -68 && z > -222 && x > -532 ? 'Maple Hollow' : z > -30 && z < 44 && x > -486 && x < -350 ? 'Bea\'s Farm' : abs(x + 640) < 32 && abs(z - 34) < 30 ? 'Flapjack Field' : abs(x + 562) < 22 && abs(z - 140) < 16 ? 'Pinecone Camp' : z > 110 && x > -560 ? 'Lakeside' : x < -680 ? 'Mount Nope' : 'The Countryside'; };
@@ -358,7 +359,7 @@ export function sim(dt) {
   codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
 }
 G.sim = sim; G.thumb = thumb;
-let FAR0 = 0;
+let FAR0 = 0; const PALE = new THREE.Color('#eef2fb');
 // everything on the moon, so it can stay out of sight from the airport
 function moonBits() { const L = [], b = new THREE.Box3(); for (const g of [scene, city]) for (const o of g.children) { if (o === city || o === lair || o === sky || o === water || o === gator.root || !o.geometry && !o.children.length || o === crowd.mesh || o.isLight) continue; b.setFromObject(o); if (!b.isEmpty() && b.min.z > 1500 && b.max.z < 2200) L.push(o); } return L; }
 export function draw(dt) {
@@ -368,6 +369,7 @@ export function draw(dt) {
   play.drawGator(dt); sewerDraw(dt); holDraw(dt); crewDraw(dt); camera(dt); beaconDraw(); handDraw(dt); grocDraw(); sportDraw(dt); decoDraw(); chatDraw(dt); crowd.draw(dt, cam.position, sin(camYaw), cos(camYaw)); drawProps(dt); if (!P.in) drawFronts(dt, cam.position.x, cam.position.z);
   if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const sw = P.in === 'sewer', rx = sw ? P.x : P.in === true ? LX : 1300, rz = sw ? P.z : 0; sun.position.set(rx + 60, 170, rz + 110); sun.target.position.set(rx, 0, rz); sun.color.set('#ffe6c0'); sun.intensity = 2.2; hemi.intensity = 2; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); if (sw) { sun.intensity = G.slide ? 2.7 : 1.7; sun.color.set('#fff2d8'); hemi.intensity = G.slide?.flush ? 3.3 : 2.35; hemi.color.set('#f2f4e4'); hemi.groundColor.set('#8fb8a8'); } }
   else { const k = G.state === 'title' ? 0 : 28; setSky(cam.position.x + sin(camYaw) * k, cam.position.z + cos(camYaw) * k); }
+  { const w = inHall() ? 1 : 0; G.lit = (G.lit || 0) + (w - (G.lit || 0)) * min(1, dt * 4); if (G.lit > .01) { hemi.intensity += (3.1 - hemi.intensity) * G.lit; hemi.groundColor.lerp(PALE, G.lit); hemi.color.lerp(PALE, G.lit * .7); } }
   if (farSky()) { skyU.top.value.set('#05060f'); skyU.hor.value.set('#0b0d1c'); skyU.nt.value = 1; scene.fog.color.set('#0b0d1c'); hemi.color.set('#cfd6ff'); hemi.intensity = 1.5; sun.color.set('#fff'); sun.intensity = 3; water.visible = false; for (const f of gfx.fars) f.visible = false; } sky.position.copy(cam.position); if (G.state !== 'title') { hud(dt); gpsTick(dt); } touchTick(); if (!G.noRender) ink.render(scene, cam); afterDraw();
 }
 G.draw = draw; G.R = R; let last = 0, slow = 0, fr = 0;
