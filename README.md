@@ -40,6 +40,8 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Play together with a five-letter crew code: see each other, ride along, share the leader's safe in the lair (the safe in a home you bought is private to you), chat, spring each other from jail. Crew chat takes out rude words, links and phone numbers, and the leader can limit it to set phrases
 - Critter Control and the police follow you indoors: hide in the furniture, climb out a window, ride the elevator, or act like a lamp
 - Goggle, a working search engine (office computers, the lair, the menu): searches the whole game with map directions, does sums, and looks things up in Simple English Wikipedia
+- Flying: ride as a passenger and look out of real windows at the world going by, watch from the cockpit, jump out with an umbrella, fly the plane yourself with friends on board, or work as a flight attendant and remember everybody's order
+- Smash mode, if the captain says yes: city buildings turn into toy blocks, roads fly up in chunks, everybody floats down under umbrellas, and it all puts itself back together
 - Fender Bender Customs: drive in with anything on wheels and change paint, finish, patterns, stickers, wheels, tires, bumpers, hood, fenders, spoiler, roof, engine, horn and plate
 - Seven newer cars, from a very fast red one to a moon buggy that lives on the moon
 - Wheel Good Deals, a car dealership: buy up to a whole garage of cars, pick the color and extras, and call your car to wherever you are

@@ -1,6 +1,7 @@
 // Gameplay: walking, driving, traffic, people, Critter Control, pickups and the mission runner.
 import { startCustom, honk } from './custom.js';
 import { partsTick } from './carparts.js';
+import { serving } from './attend.js';
 import { homeLabel } from './homes.js';
 import { mayorTick, mayorActs, isLaw, lawJump } from './mayor.js';
 import { bellActs } from './hall.js';
@@ -370,7 +371,7 @@ function findAct() { if (decorating()) return null; if (G.crane) return craneAct
 }
 function findAct0() {
   let act = null, bd = 99; const o = (x, z, r, label, fn, y) => { let d = hypot(P.x - x, P.z - z); if (r === 9.5) d = 9.4; if (d < r && d < bd && (y === undefined || abs(P.y - y) < 2)) { bd = d; act = { label, fn, loot: fn.loot, x, z }; } }, of = G.offer; if (P.net > 0) return null; if (P.ride) return { label: 'Hop out', fn: hopOut }; if (G.ski) { skiActs(o); return act; } crewActs(o); skateActs(o); groundActs(o); deckActs(o); courtActs(o); if (!P.in && !P.car) craneActs(o);
-  if (P.in === 'room') { if (P.hold > 0) return null; if (P.hide) return { label: 'Climb out', now: 1, fn: () => { P.hide = null; } }; if (P.lamp) return raidActs(o, null); { const w = shiftAct(); if (w) return w; } roomActs(o); folkActs(o); if (!G.room.fl) for (const a of G.acts || []) o(a.x, a.z, a.r || 2, a.label, a.fn); if (!act) petActs(o); if (!act) grocActs(o); return raidActs(o, act); }
+  if (P.in === 'room') { if (P.hold > 0) return null; if (P.hide) return { label: 'Climb out', now: 1, fn: () => { P.hide = null; } }; if (P.lamp) return raidActs(o, null); { const w = shiftAct(); if (w) return w; } roomActs(o); if (serving()?.ph !== 'serve') folkActs(o); if (!G.room.fl) for (const a of G.acts || []) o(a.x, a.z, a.r || 2, a.label, a.fn); if (!act) petActs(o); if (!act) grocActs(o); return raidActs(o, act); }
   if (P.in === 'sewer') { sewerActs(o); if (!act) petActs(o); return act; }
   if (P.in) { holActs(o); for (const a of G.lairActs || []) o(a.x, a.z, a.r, a.label, a.fn); o(mo.position.x, mo.position.z, 2.8, G.snacks.length && !(moT === G.snacks.length && of && of.lair) ? 'Sell things to Mo' : of && of.lair ? 'Talk to Mo' : 'Chat with Mo', talkMo); o(LX - 10.3, 3.6, 2.2, 'Open the safe', openSafe); o(LX + 10, 2.5, 3, 'Change outfit', () => openShop(false)); o(LX - 9, -7.6, 1.9, 'Climb out', () => openMap(true)); o(LX + 9.8, -4, 3, 'Nap', () => { const n = nightV > .4 || G.day > .76; G.day = n ? .34 : .86; SFX.clear(); toast(n ? 'Good morning, city' : 'Night shift'); }); if (!act) petActs(o); return act; }
   if (P.car) {

@@ -30,6 +30,7 @@ import { ownerOf } from './visit.js';
 import { sparKey, sparStep, sparDraw, sparring, jonDot } from './spar.js';
 import { GROCER, grocDraw } from './grocer.js';
 import { buildAirport, airportTick, paneOff } from './airport.js';
+import { serveKey } from './attend.js';
 import { smashTick } from './smash.js';
 import { cabinLive, outsideCam, planeNow, hideMist } from './aloft.js';
 import { buildMetro, metroSpots, METRO } from './metro.js';
@@ -236,7 +237,7 @@ function shoot() {
 export const K = G.K = {}, J = { x: 0, y: 0, far: 0 }; let camYaw = 0, camPitch = .22, camT = 0, dist = 5.2; G.setCam = (y, p) => { camYaw = y; camPitch = p ?? camPitch; camT = 0; }; export const yaw = () => camYaw, pitchNow = () => camPitch;
 const clearK = () => { for (const k in K) K[k] = 0; };
 export function press(k) {
-  if (G.state === 'spar') { sparKey(k); return; } if (G.state === 'cook') { cookKey(k); return; } if (G.state === 'custom') { customKey(k); return; }
+  if (G.state === 'spar') { sparKey(k); return; } if (G.state === 'cook') { cookKey(k); return; } if (G.state === 'custom') { customKey(k); return; } if (G.state === 'play' && serveKey(k)) return;
   if (G.state === 'mini') { fun.miniKey(k); return; }
   if (G.state === 'dialog') { const n = /^(?:Digit|Numpad)([1-4])$/.exec(k); if (n && cur && cur.o) { choose(+n[1] - 1); return; } if (['KeyE', 'Space', 'Enter'].includes(k)) nextLine(); return; }
   if (G.state === 'menu' && k !== 'Escape' && (talkKey(k) || pcKey(k))) return; if (G.state === 'play' && ['Enter', 'NumpadEnter', 'KeyT'].includes(k)) { openChat(); return; }
