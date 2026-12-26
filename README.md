@@ -37,7 +37,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - 18 cafes with full menus, drinks built to order, and staff with opinions. They will spell your name wrong
 - Offices full of people at desks, and computers you can use: mail, Swamp Sweeper, paint, search, a printer, and a boss who walks by
 - Talk to anyone indoors, or type in the chat box and see how people nearby react
-- Play together with a five-letter crew code: see each other, ride along, share the leader's safe, chat, spring each other from jail. Crew chat takes out rude words, links and phone numbers, and the leader can limit it to set phrases
+- Play together with a five-letter crew code: see each other, ride along, share the leader's safe in the lair (the safe in a home you bought is private to you), chat, spring each other from jail. Crew chat takes out rude words, links and phone numbers, and the leader can limit it to set phrases
 - Critter Control and the police follow you indoors: hide in the furniture, climb out a window, ride the elevator, or act like a lamp
 - Goggle, a working search engine (office computers, the lair, the menu): searches the whole game with map directions, does sums, and looks things up in Simple English Wikipedia
 - Wheel Good Deals, a car dealership: buy up to a whole garage of cars, pick the color and extras, and call your car to wherever you are
@@ -89,6 +89,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/hall.js` | Town Hall: outside, clock, bell, lobby and the Mayor's office |
 | `js/mayor.js` | Mayor Maynott: town points, laws, events around town, messages |
 | `js/mayortale.js` | The Mayor's five missions |
+| `js/spar.js` | Karate Jon walking around town, and the sparring game |
 | `js/visit.js` | Walking into the homes your friends bought, decorated their way |
 | `js/posse.js` | Shows a friend's police chase to the whole crew |
 | `js/quit.js` | The Quit button during sports and mini golf |

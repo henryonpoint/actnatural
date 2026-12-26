@@ -73,7 +73,7 @@ export const POSE = {
 const LEG = { crawl: [-1.45, 1.75, .5, .3], sit: [-1.45, 1.25, 0, .55], desk: [-1.75, .35, 0, .55], squat: [-1.25, 1.9, -.6, .5], wide: [-.12, .2, 0, .8], lie: [-.15, .2, .3, .24], tuck: [-1.6, 2, 0, .82], dangle: [-.35, .6, .3, .82] };
 export function strike(R, s, L, q, S) { // put the pose on a body
   const { arms, legs, body } = R, A = s.act, g = LEG[A.legs] || [0, 0, 0, .82], t = A.t;
-  legs.forEach((l, i) => { let [a, k, f] = g, z = 0; if (A.legs === 'climb') { a = -.75 + S(t * 7 + i * 3.14) * .55; k = 1.2; } if (A.legs === 'crawl') a += S(t + (l.s > 0 ? 3.14 : 0)) * .4; if (A.legs === 'sit' && A.kick) k += S(t * 3 + i * 3.14) * .22; if (A.legs === 'wide') z = l.s * .2; if (A.legs === 'desk') a += i * .08; L(l.a.rotation, 'x', a); L(l.k.rotation, 'x', k); L(l.f.rotation, 'x', f); L(l.a.rotation, 'z', z); });
+  legs.forEach((l, i) => { let [a, k, f] = A.lg ? A.lg[i] : g, z = 0; if (A.legs === 'climb') { a = -.75 + S(t * 7 + i * 3.14) * .55; k = 1.2; } if (A.legs === 'crawl') a += S(t + (l.s > 0 ? 3.14 : 0)) * .4; if (A.legs === 'sit' && A.kick) k += S(t * 3 + i * 3.14) * .22; if (A.legs === 'wide') z = l.s * .2; if (A.legs === 'desk') a += i * .08; L(l.a.rotation, 'x', a); L(l.k.rotation, 'x', k); L(l.f.rotation, 'x', f); L(l.a.rotation, 'z', z); });
   arms.forEach((a, i) => { const v = i ? A.r : A.l; if (!v) return; L(a.a.rotation, 'x', v[0]); L(a.a.rotation, 'z', a.s * v[1]); L(a.e.rotation, 'x', v[2]); });
-  q.hy = g[3] + (A.legs === 'tuck' ? 0 : 0); q.bx = A.bx || 0; q.tx = (A.tx || 0) + .02; q.ty = A.ty || 0; q.hx = A.hx || 0; q.look = (A.hy || 0) + q.ty; q.hz = A.hz || 0; q.hop = A.hop || 0;
+  q.hy = g[3] - (A.low || 0); q.bx = A.bx || 0; q.tx = (A.tx || 0) + .02; q.ty = A.ty || 0; q.hx = A.hx || 0; q.look = (A.hy || 0) + q.ty; q.hz = A.hz || 0; q.hop = A.hop || 0;
 }

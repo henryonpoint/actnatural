@@ -38,6 +38,7 @@ const W = [
   [() => (G.kartWins || 0), 5, ['You won a race! You drive like the wind. The wind also hits things.']],
   [() => (G.cardW || 0), 2, ['You win at cards? Remind me never to bet the park again.']],
   [() => (G.belt || 0), 6, ['A new karate belt! Mine is just for my pants.']],
+  [() => (G.spar || 0), 4, ['You beat Karate Jon? He taught ME karate! I learned to fall over. I am very good at it.', 'I saw your match! I sat in the front! I got a petal in my eye!']],
   [() => (G.gave || 0), 2, ['You SHARE your food? Out loud? In public? Beautiful.']],
   [() => (G.career?.lv || 0), 10, ['A promotion! Soon you will have a corner office. Then a corner of my office.']],
   [() => (G.arrests || 0), -8, ['You were ARRESTED? I told them it was a costume party. Please be good.', 'Jail again? I left you a cake. There is a spoon in it. I did not say why.']],
