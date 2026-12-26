@@ -5,6 +5,7 @@ import { S as SFX } from './audio.js';
 import { G, $, P, scene, toast, save, openSheet, closeSheets, portraits, PK, burst, cam, rr } from './main.js';
 import { rbox, redo, RX } from './rooms.js';
 import { owned, furnish } from './homes.js';
+import { guestHere } from './visit.js';
 import { settle } from './doing.js';
 import { rest, treat } from './items.js';
 import { snake } from './games.js';
@@ -74,7 +75,7 @@ export function placeAll(S, H) {
 }
 /* ---------- decorating ---------- */
 let on = false, held = null, ghost = null, gk = ''; const box = new THREE.Mesh(new THREE.BoxGeometry(1, .04, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false }));
-export const homeHere = () => { if (P.in !== 'room' || !G.room) return null; const R = G.room; if (R.kind === 'mine') return G.home?.own ? G.home : null; const id = R.door.prop; return id && owned(id) && (id !== 'pent' || R.fl) ? owned(id) : null; };
+export const homeHere = () => { if (P.in !== 'room' || !G.room || guestHere()) return null; const R = G.room; if (R.kind === 'mine') return G.home?.own ? G.home : null; const id = R.door.prop; return id && owned(id) && (id !== 'pent' || R.fl) ? owned(id) : null; };
 const store = () => G.decoS ||= [];
 export function decorate() { if (!homeHere()) { toast('You can only do that in a home you own.', 1); return; } on = true; toast(G.touch ? 'Walk up to anything you placed and tap Pick up.' : 'Walk up to anything you placed and press E to pick it up.'); }
 function hold(q) { held = q; q.r ??= round(P.h / (PI / 4)) * PI / 4 + PI; on = true; drawG(); SFX.grab(); }

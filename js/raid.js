@@ -4,7 +4,7 @@ import { S as SFX } from './audio.js';
 import { G, P, scene, crowd, toast, PK, burst, clamp, wrap, rr } from './main.js';
 import { grid, losClear, spots, baseH } from './city.js';
 import { npcSay } from './chat.js';
-import { owned } from './homes.js';
+import { safeHome } from './visit.js';
 import { Geo } from './city.js';
 const { sin, cos, abs, hypot, atan2, min, max, floor, ceil, random, PI } = Math, RX = 1300, Q = .4;
 let api = null; export const raidInit = o => { api = o; }; // cone, freeCone, inCone, bonk, busted, clearHeat, popOut, slip
@@ -35,7 +35,7 @@ const backWindow = room => !room.fl && !['arcade', 'ware', 'cinema', 'radio', 'g
 // somewhere clear behind the building
 function behind(d) { for (let t = 5; t < 46; t += .8) for (const s of [0, 1.5, -1.5, 3, -3]) { const x = d.x - d.nx * t + d.nz * s, z = d.z - d.nz * t - d.nx * s; let hit = baseH(x, z) < -.1; grid.near(x, z, .8, b => { if (b.y1 > .5 && b.x1 > x - .8 && b.x0 < x + .8 && b.z1 > z - .8 && b.z0 < z + .8) hit = true; }); if (!hit) return { x: x + d.nx * .7, z: z + d.nz * .7, nx: -d.nx, nz: -d.nz }; } return d; }
 /* ---------- starting and stopping ---------- */
-const safeHere = room => room.kind === 'jail' || room.kind === 'mine' && G.home?.own || room.door.prop && owned(room.door.prop), staged = room => G.lockHeat || G.mission && ['bank', 'museum'].includes(room.kind);
+const safeHere = room => room.kind === 'jail' || safeHome(room), staged = room => G.lockHeat || G.mission && ['bank', 'museum'].includes(room.kind);
 const law = () => G.law ? 'The police' : 'Critter Control', wipe = () => { for (const p of agents()) { api.freeCone(p.cone); p.cone = null; crowd.remove(p); } }, unmark = () => { for (const m of R?.marks || []) scene.remove(m); if (R) R.marks = []; }, end = () => { wipe(); unmark(); lampOff(); R = null; };
 function setRoom(room) { unmark(); R.room = room; R.fl = room.fl || 0; R.map = mapRoom(room); R.spots = findSpots(room); R.wins = backWindow(room); R.marks = []; const put = (x, y, z, k) => { const m = new THREE.Mesh(arrowG, arrowM[k]); m.position.set(x, y, z); m.userData.y = y; scene.add(m); R.marks.push(m); }; for (const s of R.spots) put(s.x, s.b.y1 + .55, s.z, 0); for (const [x, z] of R.wins) put(x, 2.1, z, 1); R.todo = []; }
 function begin(room) {

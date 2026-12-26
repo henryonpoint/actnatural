@@ -13,6 +13,7 @@ import { SHOTS } from './photo.js';
 import { PETS } from './petmodels.js';
 import { RUNS } from './lands.js';
 import { homeList } from './homes.js';
+import { homesToGo } from './visit.js';
 import { FUN } from './isles.js';
 import { SPOTS4 } from './courts.js';
 import { holSpots, holN } from './holiday.js';
@@ -51,7 +52,7 @@ const HOW = [['How do I get into the sewers?', 'Go to the lair and climb into th
   ['Who is Mo?', 'A rat who runs a snack business from the lair. He buys what you find and he has the first story for you.', 'rat friend sell'],
   ['How do I climb onto roofs?', 'Take the elevator in a tall building and pick Roof. You can also bounce on an awning.', 'roof top building elevator tall jump']
 ];
-let IX = null, DF = null;
+let IX = null, DF = null, homeK = '';
 const STOP = new Set('a an the is are am was were be do does did i me my you your to of in on at for and or it its this that how what where who why when which can could would should will get go find show tell about some any please there have has with from much many like want need best good cool im whats wheres hows'.split(' ')), SYN = { burger: 'burger', hamburger: 'burger', movie: 'cinema movie', movies: 'cinema movie', puppy: 'dog', kitten: 'cat', doggy: 'dog', sneakers: 'shoes', cop: 'police', cops: 'police', plane: 'helicopter', bathroom: 'toilet', soda: 'soda', swimming: 'swim', skiing: 'ski', snowboarding: 'snowboard ski', house: 'home house', coffee: 'coffee latte espresso' };
 const stem = w => w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 4 && /(s|x|ch|sh)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !/(ss|us)$/.test(w) ? w.slice(0, -1) : w, words = t => t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9$+ -]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean), toks = t => words(t).map(stem);
 const cap = s => s[0].toUpperCase() + s.slice(1), thing = k => DATA[k] || FOOD[k];
@@ -69,13 +70,13 @@ function build() {
   for (const [t, d, k, x, z] of [...FUN, ...SPOTS4]) add(t, d, 'Fun', 'fun things to do play ' + k, () => ({ x, z, n: t }), 1.15); for (const m of spots.manholes) add(m.n, 'There is a manhole here, so you can pop up any time you like.', 'Area', 'manhole travel area', () => ({ x: m.x, z: m.z, n: m.n }));
   for (const k in PETS) add(`Pet: ${PETS[k].n}`, `${PETS[k].perk || 'A very good pet'}. $${PETS[k].cost} at the pet shop.`, 'Pet', 'pet animal adopt ' + (PETS[k].say === 'bark' ? 'dog' : PETS[k].say === 'meow' ? 'cat' : ''), () => { const d = nearest(z => z.kind === 'pets'); return d && { ...doorAt(d), n: d.name }; }); for (const f of FISH) add(f.n, `Something you can catch when you go fishing. Worth $${f.v}.`, 'Fish', 'fish fishing catch', null, .9);
   for (const r of RUNS) add(`Ski run: ${r.n}`, `At Mount Yep. How hard: ${r.k}.`, 'Skiing', 'ski snow slope mountain run', () => ({ x: -20, z: -588, n: 'Mount Yep' }));
-  for (const [, p] of homeList()) add(`Home for sale: ${p.n}`, `${p.d} $${p.c}.`, 'Home', 'buy house home apartment', () => ({ x: p.door.x + p.door.nx * 2, z: p.door.z + p.door.nz * 2, n: p.n })); for (const [q, a, k, f] of HOW) add(q, a, 'How to', k, f ? () => { const r = f(); return r && { x: r[0], z: r[1], n: r[2] }; } : null, 1.35);
+  for (const h of homesToGo()) add(h.who ? `${h.who}'s home: ${h.name}` : `My home: ${h.name}`, h.who ? 'Your friend lives here. Go in and look around.' : 'It is yours. Your bed misses you.', 'Home', 'home house apartment mine visit friend ' + h.who.replace(/\u2060/g, ''), () => h.at, 1.6); const known = new Set(homesToGo().map(h => h.id)); for (const [id, p] of homeList()) if (!known.has(id)) add(`Home for sale: ${p.n}`, `${p.d} $${p.c}.`, 'Home', 'buy house home apartment', () => ({ x: p.door.x + p.door.nx * 2, z: p.door.z + p.door.nz * 2, n: p.n })); for (const [q, a, k, f] of HOW) add(q, a, 'How to', k, f ? () => { const r = f(); return r && { x: r[0], z: r[1], n: r[2] }; } : null, 1.35);
   DF = {}; for (const d of IX) for (const w of new Set([...d.T, ...d.K, ...d.D])) DF[w] = (DF[w] || 0) + 1;
 }
 // one slip of the finger is fine
 function typo(a, b) { if (Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; const s = (x, y) => a.slice(i + x) === b.slice(i + y); return s(1, 1) || s(1, 0) || s(0, 1) || a[i] === b[i + 1] && a[i + 1] === b[i] && s(2, 2); }
 export function find(q) {
-  if (!IX) build(); const raw = toks(q), ws = [...new Set(raw.filter(w => !STOP.has(w)))].slice(0, 8); if (!ws.length) return { hits: [], fix: '' }; let fix = ''; const V = Object.keys(DF);
+  const hk = homesToGo().map(h => h.who + h.id).join(); if (!IX || hk !== homeK) { homeK = hk; build(); } const raw = toks(q), ws = [...new Set(raw.filter(w => !STOP.has(w)))].slice(0, 8); if (!ws.length) return { hits: [], fix: '' }; let fix = ''; const V = Object.keys(DF);
   const alts = ws.map(w => { const S = [w, ...(SYN[w] || '').split(' ').filter(Boolean).map(stem)]; if (w.length > 4 && !DF[w] && !S.some(s => DF[s]) && !V.some(v => v.startsWith(w))) { const c = V.filter(v => v.length > 3 && typo(w, v)).sort((a, b) => DF[b] - DF[a])[0]; if (c) { fix ||= q.toLowerCase().replace(new RegExp(w + '\\w*'), c); S.push(c); } } return S; });
   const m = (L, S) => { let b = 0; for (const x of L) for (const s of S) { const v = x === s ? 1 : s.length > 3 && x.startsWith(s) ? .7 : 0; if (v > b) b = v; } return b; }, N = IX.length, hits = [];
   for (const d of IX) { let s = 0, n = 0; for (const S of alts) { const v = Math.max(m(d.T, S) * 5, m(d.K, S) * 2.4, m(d.D, S) * 1.2); if (v > 0) { n++; s += v * Math.log(1 + N / (1 + Math.min(...S.map(x => DF[x] ?? N)))); } } if (!n) continue; const c = n / alts.length; if (c < .5) continue; hits.push({ d, c, s: s * c * c * d.boost / (1 + d.T.length * .05) }); }
