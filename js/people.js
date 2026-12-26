@@ -124,7 +124,7 @@ const _s = new THREE.Matrix4(), m4 = new THREE.Matrix4();
 const TOOLM = new THREE.Matrix4().makeTranslation(0, -.25, .02);
 export class Crowd {
   constructor(scene, max = 90) {
-    this.max = max; this.list = []; this.scene = scene; const rig = this.rig = new THREE.Group(), n = this.n = {};
+    this.max = max; this.list = []; this.extra = []; this.scene = scene; const rig = this.rig = new THREE.Group(), n = this.n = {};
     n.hips = grp(rig, 0, .74, 0); n.torso = grp(n.hips); n.head = grp(n.torso, 0, .5, 0); n.la = grp(n.hips, .082, -.02, 0); n.lk = grp(n.la, 0, -.33, 0); n.ra = grp(n.hips, -.082, -.02, 0); n.rk = grp(n.ra, 0, -.33, 0); n.lu = grp(n.torso, .165, .39, 0); n.le = grp(n.lu, 0, -.23, 0); n.ru = grp(n.torso, -.165, .39, 0); n.re = grp(n.ru, 0, -.23, 0); n.eye = grp(n.head, 0, .245, .163); n.brow = grp(n.head, 0, .366, .19);
     this.B = [n.hips, n.torso, n.head, n.la, n.lk, n.ra, n.rk, n.lu, n.le, n.ru, n.re, n.eye, n.brow]; n.lu.rotation.z = 1.1; n.ru.rotation.z = -1.1; n.la.rotation.z = .24; n.ra.rotation.z = -.24; rig.updateMatrixWorld(true); this.inv = this.B.map(q => q.matrixWorld.clone().invert());
     if (!Crowd.geo) { Crowd.geo = {}; for (const k in PIECES) { const g = PIECES[k](); Crowd.geo[k] = sculpt(g, this.B, k === 'eyes' ? .22 : FACEY.has(k) ? .3 : k === 'head' ? .45 : .8); if (!SMALL.has(k) || k === 'eyes') Crowd.geo[k + '~'] = sculpt(g, this.B, k === 'eyes' ? .9 : 3.2, '~'); } } // ~ is the light version for people far away n.lu.rotation.z = n.ru.rotation.z = n.la.rotation.z = n.ra.rotation.z = 0;
@@ -146,8 +146,8 @@ export class Crowd {
   remove(p) { const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1); if (p.dm) { p.dm.removeFromParent(); p.dm = null; } }
   draw(dt, cam, fx = 0, fz = 0) {
     const n = this.n, r = this.rig, D = this.data, Q = this.pcs; let c = 0; for (const k in Q) Q[k].n = 0;
-    for (const p of this.list) {
-      if (p.hidden) continue; const d2 = (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2; if (d2 > 16000 || (p.x - cam.x) * fx + (p.z - cam.z) * fz < -9) continue; const H = .74, wd = p.wd;
+    for (const p of this.extra.length ? this.list.concat(this.extra) : this.list) {
+      if (p.hidden || c >= this.max) continue; const d2 = (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2; if (d2 > 16000 || (p.x - cam.x) * fx + (p.z - cam.z) * fz < -9) continue; const H = .74, wd = p.wd;
       p.t += dt * (p.v > 3 ? 11 : p.v * 4.4); const S = Math.sin(p.t), C = Math.cos(p.t), m = Math.min(1, p.v / 1.2), run = p.v > 3, a = run ? 1 : .55; p.id = (p.id || p.bl) + dt; const br = Math.sin(p.id * 2) * (1 - m); let hy = H + Math.abs(S) * .035 * m, bx = run ? .16 : 0, rx = 0, rz = 0, mo = p.m, by = 0, sq = 1;
       const set = (l, x, z) => { l.rotation.x = x; l.rotation.z = z || 0; }, az = .1 + (wd - 1) * .35;
       set(n.la, -S * a * m); n.lk.rotation.x = Math.max(0, -C) * a * 1.7 * m + .03; set(n.ra, S * a * m); n.rk.rotation.x = Math.max(0, C) * a * 1.7 * m + .03;
