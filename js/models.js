@@ -210,7 +210,7 @@ export function makeHero(kind = 'gator') {
   R.lids = []; R.pup = []; R.brows = []; const lidG = new Geo().add(new THREE.SphereGeometry(.166, 28, 14, 0, 6.2832, 0, Math.PI / 2), 0, 0, 0, HX.lid).build(), [ex, ey, ez, es] = HX.eye;
   for (const s of [-1, 1]) {
     const e = grp(head, s * ex, ey, ez); e.scale.setScalar(es); add(e, new Geo().add(sph(.15, 28, 20), 0, 0, 0, '#fffef8', .94, 1.08, 1).build(), M.glow); const pq = grp(e), p = grp(pq); pq.rotation.y = -s * .13;
-    p.add(new THREE.Mesh(new Geo().add(sph(.1, 24, 18), 0, 0, .058, HX.iris, 1, 1.08, .94).add(sph(.074, 20, 16), 0, 0, .087, '#17121a', .92, 1.12, .92).add(sph(.027, 12, 8), .032, .046, .143, '#fff', 1, 1, .45).add(sph(.013, 10, 6), -.03, -.034, .146, '#fff', 1, 1, .45).build(), M.glow)); R.pup.push(p);
+    p.add(new THREE.Mesh(new Geo().add(sph(.084, 40, 24), 0, 0, .113, HX.iris, 1, 1.1, .52).add(sph(.056, 32, 20), 0, 0, .134, '#17121a', 1, 1.14, .48).add(sph(.024, 18, 12), .028, .038, .152, '#fff', 1, 1, .4).add(sph(.012, 14, 10), -.028, -.034, .153, '#fff', 1, 1, .4).build(), M.glow)); R.pup.push(p);
     const l = grp(e); add(l, lidG); l.rotation.z = s * HX.tilt; R.lids.push(l); const w = grp(head, s * (ex + .012), ey + .172 * es, ez + .095 * es); w.userData = { s, y: w.position.y }; const wm = add(w, rigid['brow' + kind] ||= sculpt(browPart(HX.brow))); wm.scale.x = s; R.brows.push(w);
   }
   R.arms.forEach(a => { add(a.hand, own('hand', handParts[kind])); a.hand.scale.setScalar(Y.hand); });

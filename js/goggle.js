@@ -35,7 +35,7 @@ const HOW = [['How do I spar with Karate Jon?', 'He walks around town and asks y
   ['How do I buy a car?', 'Go to Wheel Good Deals. Pick a car, a color and extras, and it is yours to keep. Press J, or My cars, to have it brought to you.', 'car vehicle truck own dealership monster limo', () => { const d = nearest(d => d.kind === 'dealer'); return d && [doorAt(d).x, doorAt(d).z, d.name]; }],
   ['How do I use the GPS?', 'Press N, or GPS in the menu. Pick a place and follow the blue arrows.', 'gps map navigate directions lost route arrows'],
   ['How do I see through my own eyes?', 'Press X, or tap View in the menu. Press it again to go back.', 'first person view camera eyes'],
-  ['How do I play with friends?', 'Pick "Play together" on the title screen. One person makes a crew and shares the five-letter code. Everybody gets a bed in the crew room.', 'multiplayer crew code friend online together join coop'],
+  ['How do I play with friends?', 'Press Friends at the top right, or Play together on the title screen. One person starts a crew and shares the five-letter code. While you play, the code stays at the top right. Everybody gets a bed in the crew room.', 'multiplayer crew code friend online together join coop'],
   ['How do I chat?', 'Press Enter or T. People near you hear it, and so does your crew. Keys 1 to 6 say quick phrases.', 'talk type message text'],
   ['How do I get more energy?', 'Eat. Press R to eat a snack from your backpack. Running uses energy up.', 'tired food hungry eat starving snack'],
   ['How do I fly a helicopter?', 'Find one at the airfield in the country. F gets in, Space goes up, C goes down.', 'fly helicopter pilot plane air', () => [-640, 34, 'The airfield']],

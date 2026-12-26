@@ -38,7 +38,7 @@ import { cookKey, cookStep, cookDraw, cooking } from './cook.js';
 import { HALL, buildHall } from './hall.js';
 import { mayorStart, mayorDots } from './mayor.js';
 import { posseDots } from './posse.js';
-import { crew, crewDraw, openCrew, rideCar } from './crew.js';
+import { crew, crewDraw, openCrew, codeTick, rideCar } from './crew.js';
 import { coTick, coDots, openCo, coKey } from './co.js';
 import { beaconDraw, friendDots, pin } from './beacon.js';
 import { X, WATER, MAP, DNAME, addBox, baseH, groundH, grid, Geo, buildCity, makeMats, mats, spots } from './city.js';
@@ -269,7 +269,7 @@ export function openSheet(id) { if (id === 'pause') albumPage(); closeChat(); do
 export function closeSheets() { if (G.state !== 'menu') return; bagShut(); if (!$('#cards').classList.contains('hide')) cardShut(); for (const s of ['pause', 'shop', 'bigmap', 'heroes', 'safe', 'crew', 'pack', 'choice', 'store', 'cafe', 'pc', 'talk', 'gpsp', 'deal', 'co', 'dec', 'job', 'cards', 'groc', 'cbook', 'phone']) $('#' + s).classList.add('hide'); G.state = G.back || 'play'; G.back = null; clearK(); folkClosed(); save(); } document.querySelectorAll('.sheet:not(#mini) .x').forEach(b => { b.onclick = () => { if (b.closest('#crew') && G.back === 'title' && G.crew.net) { closeSheets(); $('#go').click(); return; } closeSheets(); }; });
 $('#petb').onclick = () => { if (G.back === 'title') return; closeSheets(); pets.openPets(); };
 $('#bagb').onclick = () => { if (G.state === 'play') openPack(); };
-$('#pb2').onclick = () => snap(); $('#phb').onclick = () => openPhone(); $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
+$('#pb2').onclick = () => snap(); $('#phb').onclick = () => openPhone(); $('#frb').onclick = () => G.state === 'play' && openCrew(); $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
 $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
 $('#unstick').onclick = () => { if (G.back !== 'title') { if (P.in === 'room') { G.play.warp(1300, 3); closeSheets(); return; } if (P.car) play.exitCar(true); play.warp(P.in ? LX : -64, P.in ? 0 : 91); } closeSheets(); };
 $('#wipe').onclick = e => { if (e.target.dataset.s) { G.wiped = true; try { localStorage.removeItem(KEY); } catch { } location.reload(); } else { e.target.dataset.s = 1; e.target.textContent = 'Sure? Press again'; } };
@@ -350,7 +350,7 @@ export function sim(dt) {
   G.t += dt; const S = G.state;
   if (S === 'play') { G.day = (G.day + dt / 780 * (nightV > .5 ? 2 : 1)) % 1; gamepad(dt); play.update(dt); snd.mode = G.heat || G.slide?.fast ? 'chase' : P.car ? 'drive' : 'walk'; }
   else { siren(0); engine(false, 0, 0, 0); if (S === 'title' || G.back === 'title') play.ambient(dt); if (S === 'dialog') typeLine(dt); if (S === 'mini') fun.miniStep(dt); if (S === 'spar') sparStep(dt); if (S === 'cook') cookStep(dt); if (S === 'menu') pcTick(dt); }
-  play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); }
+  codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); }
 }
 G.sim = sim; G.thumb = thumb;
 let FAR0 = 0;
