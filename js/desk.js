@@ -4,6 +4,8 @@ import { G, P, K, $, toast, save, closeSheets, portraits, PK, rr, banner } from 
 import { officeJob } from './fun.js';
 import { npcSay } from './chat.js';
 import { wage } from './work.js';
+import { MORE_TASKS, LEVELS, level } from './desk2.js';
+import { choices } from './items.js';
 import { tr } from './heroes.js';
 const { floor, ceil, min, max, random, abs, hypot, sin } = Math, mix = L => L.map(q => [random(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
 const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = tr(x); if (c) e.className = c; return e; }, btn = (t, f, c) => { const b = el('button', t, c); b.onclick = f; return b; };
@@ -55,6 +57,7 @@ const TASKS = {
   stamp: { n: 'Approve and deny things', pay: 0, go(win) { closeSheets(); officeJob((n, ok) => win(`${ok} forms stamped. Some of them were yours.`, n)); } },
   errand: { n: '', pay: 12, go() { closeSheets(); errand(); } }
 };
+const T2 = k => TASKS[k] || MORE_TASKS[k], ALL = ['memo', 'files', 'pops', 'nap', 'chart', 'pass', 'stamp', 'mail', 'sheet', 'logo', 'mute', 'book', 'cable', 'slides', 'drop', 'robot'];
 /* ---------- errands around the office ---------- */
 const ERR = [['Bring NAME a coffee', 'Pour a coffee from the pot', 'Hand over the coffee', ['"Is this... swamp water?" She drinks it anyway.', '"Oh, you put your thumb in it. Thanks."', '"You are the best assistant I never hired."']], ['Return NAME\'s stapler', 'Dig the stapler out of the jelly', 'Return the wobbly stapler', ['"WHY IS IT IN JELLY?"', '"My stapler! It is... delicious?"']], ['Sing happy birthday to NAME', 'Borrow a party hat from the drawer', 'Sing happy birthday', ['"It is not my birthday." You keep singing.', '"MRRGH MRRGH to YOU..." Everyone joins in.']], ['Wake up NAME', 'Find something loud', 'Honk gently in one ear', ['"I was NOT asleep. I was looking at the inside of my eyes."', '"BUY! SELL! Oh. Hello."']], ['Water NAME', 'Fill up the watering can', 'Water the coworker', ['"I am not a plant." You are not so sure.', '"Refreshing. Do not do that again."']]];
 function errand() {
@@ -68,14 +71,16 @@ function back() { const a = day.desk; if (!a) return; G.obj = { t: 'Back to your
 export let day = null;
 export function startDay(R, desk) {
   if (G.mission) { toast('Finish your mission first.', 1); return false; } if (G.heat) { toast('"Come back when nobody is chasing you."', 1); return false; } if (day) return true;
-  const can = R.desks.some(d => d.act.staff), L = mix(['memo', 'files', 'pops', 'nap', 'chart', 'pass', 'stamp'].filter(k => !(G.lastDay || []).includes(k) || random() < .35)); const pool = [...new Set([...L, 'memo', 'files', 'pops', 'chart'])].slice(0, can ? 3 : 4); if (can) pool.splice(2, 0, 'errand'); G.lastDay = pool; day = { R, desk: desk || R.desks.find(d => !d.act.staff)?.act || R.desks[0]?.act, sum: 0, L: pool.map(id => ({ id, s: {} })) }; SFX.clear(); return true;
+  const can = R.desks.some(d => d.act.staff), L = mix(ALL.filter(k => !(G.lastDay || []).includes(k))), n = level() > 3 ? 6 : level() > 1 ? 5 : 4; const pool = [...new Set([...L, ...mix(ALL)])].slice(0, can ? n - 1 : n); if (can) pool.splice(2, 0, 'errand'); G.lastDay = pool; day = { R, desk: desk || R.desks.find(d => !d.act.staff)?.act || R.desks[0]?.act, sum: 0, L: pool.map(id => ({ id, s: {} })) }; SFX.clear(); return true;
 }
-function finish(id, line, pay) { const q = day?.L.find(q => q.id === id); if (!q || q.ok) return; q.ok = 1; q.line = line; day.sum += pay ?? TASKS[id].pay; day.out = 0; SFX.coin(); save(); }
-export function clockOut(early) { if (!day) return; const D = day, all = D.L.every(q => q.ok); day = null; if (D.out) clear(); if (G.obj?.t === 'Back to your computer') G.obj = null; if (all) { G.days = (G.days || 0) + 1; banner('Clocked out!', PK(['Another day of business. Whatever that is.', 'You did a job. In an office. Nobody noticed the tail.', 'Employee of the Month: You. Also of all time.']), 3400); } wage('office', D.sum + (all ? 10 : 0), all ? 'A whole workday!' : early ? 'You left early.' : 'Half a day.'); }
+function finish(id, line, pay) { const q = day?.L.find(q => q.id === id); if (!q || q.ok) return; q.ok = 1; q.line = line; day.sum += pay ?? T2(id).pay; day.out = 0; SFX.coin(); save(); }
+const dayPay = (sum, all, lv = level()) => Math.round((sum + (all ? 10 : 0)) * LEVELS[lv][2]);
+export function clockOut(early) { if (!day) return; const D = day, all = D.L.every(q => q.ok), lv = level(); day = null; if (D.out) clear(); if (G.obj?.t === 'Back to your computer') G.obj = null; if (all) { G.days = (G.days || 0) + 1; banner('Clocked out!', PK(['Another day of business. Whatever that is.', 'You did a job. In an office. Nobody noticed the tail.', 'Employee of the Month: You. Also of all time.']), 3400); } wage('office', dayPay(D.sum, all, lv), all ? 'A whole workday!' : early ? 'You left early.' : 'Half a day.', 1);
+  const n = level(); if (n > lv) { const a = dayPay(D.sum, 1, lv), b = dayPay(D.sum, 1, n), L = LEVELS[n + 1]; SFX.win(); setTimeout(() => { if (G.state === 'play') choices(`Promoted: ${LEVELS[n][0]}!`, `A day like today paid you $${a}. From now on it pays $${b}.${n === 2 || n === 4 ? ' You also get one more task a day, so there is even more to earn.' : ''}${L ? ` Next up: ${L[0]}, after ${L[1] - (G.days || 0)} more full days.` : ' There is nobody left above you. Not on this floor.'}`, [['Thank you!', () => { }]]); }, 900); } }
 export const dayTick = () => { if (!day) return; if (G.room !== day.R) { clockOut(1); return; } if (!day.out && G.obj?.t === 'Back to your computer' && !$('#pc').classList.contains('hide')) G.obj = null; };
 export function dayList(open) { // the sticky note with today's tasks
-  const n = el('div', '', 'todo'); if (!day) { n.append(el('b', 'Work?'), el('p', 'Four very important tasks. Pays more in a suit.'), btn('Start the workday', () => { if (startDay(G.room || {})) open(''); }, 'pri')); return n; }
-  n.append(el('b', 'Today')); day.L.forEach(q => { const b = btn('', () => { if (!q.ok) open(q.id); }), t = q.id === 'errand' ? 'Run an errand' : TASKS[q.id].n; b.append(el('i', q.ok ? '✓' : ''), el('span', t)); if (q.ok) b.className = 'ok'; n.append(b); }); const all = day.L.every(q => q.ok); n.append(btn(all ? `Clock out (+$${day.sum + 10})` : day.sum ? `Go home early ($${day.sum})` : 'Quit', () => { closeSheets(); clockOut(); }, all ? 'pri' : 'lo')); return n;
+  const n = el('div', '', 'todo'); if (!day) { n.append(el('b', 'Work?'), el('p', `${LEVELS[level()][0]}. A full day pays about $${dayPay(level() > 3 ? 78 : level() > 1 ? 64 : 50, 1)}, more in a suit.`), LEVELS[level() + 1] ? el('p', `${LEVELS[level() + 1][1] - (G.days || 0)} more full ${LEVELS[level() + 1][1] - (G.days || 0) === 1 ? 'day' : 'days'} until ${LEVELS[level() + 1][0]}. That pays $${dayPay(level() > 2 ? 78 : level() > 0 ? 64 : 50, 1, level() + 1)}.`) : '', btn('Start the workday', () => { if (startDay(G.room || {})) open(''); }, 'pri')); return n; }
+  n.append(el('b', 'Today')); day.L.forEach(q => { const b = btn('', () => { if (!q.ok) open(q.id); }), t = q.id === 'errand' ? 'Run an errand' : T2(q.id).n; b.append(el('i', q.ok ? '✓' : ''), el('span', t)); if (q.ok) b.className = 'ok'; n.append(b); }); const all = day.L.every(q => q.ok); n.append(btn(all ? `Clock out (+$${dayPay(day.sum, 1)})` : day.sum ? `Go home early ($${dayPay(day.sum, 0)})` : 'Quit', () => { closeSheets(); clockOut(); }, all ? 'pri' : 'lo')); return n;
 }
 
 /* ================= the games ================= */
@@ -106,7 +111,7 @@ export const GAMES = {
 };
 /* ---------- used by the computer itself ---------- */
 let cur = null;
-export function show(id, w, note) { press = null; cur = null; const T = GAMES[id] || TASKS[id]; if (!T) return; if (T.go) { T.go((l, p) => { finish(id, l, p); home('', 1); }); return; } const q = day?.L.find(q => q.id === id), s = GAMES[id] ? {} : q ? q.s : {}; cur = { s }; T.draw(w, l => { finish(id, l); cur = null; press = null; note(l); }, s); }
-export const stop = () => { press = null; cur = null; }, title = id => (GAMES[id] || TASKS[id])?.n, isTask = id => !!TASKS[id], isGame = id => !!GAMES[id];
+export function show(id, w, note) { press = null; cur = null; const T = GAMES[id] || T2(id); if (!T) return; if (T.go) { T.go((l, p) => { finish(id, l, p); home('', 1); }); return; } const q = day?.L.find(q => q.id === id), s = GAMES[id] ? {} : q ? q.s : {}; cur = { s }; T.draw(w, l => { finish(id, l); cur = null; press = null; note(l); }, s); }
+export const stop = () => { press = null; cur = null; }, title = id => (GAMES[id] || T2(id))?.n, isTask = id => !!T2(id), isGame = id => !!GAMES[id];
 export const tick = dt => { cur?.s.tick?.(dt); };
 export const key = k => { if (cur?.s.key) cur.s.key(k); const c = letter(k); if (c && press) press(c); };
