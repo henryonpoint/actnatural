@@ -12,6 +12,7 @@ import { STORIES } from './missions.js';
 import { SHOTS } from './photo.js';
 import { PETS } from './petmodels.js';
 import { RUNS } from './lands.js';
+import { metroSpots } from './metro.js';
 import { homeList } from './homes.js';
 import { homesToGo } from './visit.js';
 import { FUN } from './isles.js';
@@ -39,6 +40,11 @@ const HOW = [['How do I spar with Karate Jon?', 'He walks around town and asks y
   ['How do I get more energy?', 'Eat. Press R to eat a snack from your backpack. Running uses energy up.', 'tired food hungry eat starving snack'],
   ['How do I fly a helicopter?', 'Find one at the airfield in the country. F gets in, Space goes up, C goes down.', 'fly helicopter pilot plane air', () => [-640, 34, 'The airfield']],
   ['How do I get out of jail?', 'Sleep until they let you out, or dig behind the poster when the guard looks away. A friend in your crew can slip you a file.', 'jail prison arrested escape dig'],
+  ['How do I call 911?', 'Open your phone with L, or the Phone button, and tap 911. Call when robbers follow you, when somebody breaks into your house, or when you see a shady group in an alley.', 'police help robber emergency phone gang robbery', null],
+  ['How do I keep robbers out of my house?', 'Keep a pet there. Go to My pets and choose which home it lives at, or bring it along and use the pet bed by the front door. It scares every robber away.', 'robbers burglar guard dog cat pet house steal protect', null],
+  ['How do I ride the subway?', 'Look for the yellow M signs and take the stairs. It is $2 a ride, or $40 once for a pass that never ends. The train goes around the whole city. Nap on the train to skip ahead.', 'metro subway train station underground travel fast', () => { const m = metroSpots().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; return m && [m.x, m.z, m.n]; }],
+  ['How do I take a break from the story?', 'Open the menu and pick Daily life. The story waits right where you left it. Pick Follow the story to go back.', 'story mission daily life quit pause break chapter', null],
+  ['How do I give a friend food?', 'When you play together, walk up to a friend and press E. If you are holding food you give that. If not, pick something from your backpack.', 'share food friend give multiplayer eat', null],
   ['How do I fly somewhere?', 'Go to Act Natural International on the north waterfront. Buy a ticket at the machines, drop off your bag, show your passport, go through security and walk to your gate. Six places to visit, and three of them can only be reached by plane.', 'airport plane fly flight travel ticket passport trip vacation gate', () => [-136, -286, 'Act Natural International']],
   ['How do I become a pilot?', 'Pilot School is the big hangar at the airport. The test flight is free. After that Captain Skye pays you for every flight, and smooth landings pay more.', 'pilot airplane job fly plane airport school captain', () => [-238, -287, 'Pilot School']],
   ['How do I cook?', 'Go to the stove in any kitchen and pick a recipe. There are 34, from all over the world. Missing something? Run to the store from the recipe page, or have it delivered for a bit more.', 'cook cooking recipe kitchen food ingredients chef stove grocery'],

@@ -2,6 +2,9 @@
 import { BOARDS, peerBoard } from './skate.js';
 import { visitOut, visitClean, visitTick, homeTag } from './visit.js';
 import { mayorOut, mayorClean } from './mayor.js';
+import { give, held, letGo } from './hand.js';
+import { edible } from './food.js';
+import { choices } from './items.js';
 import { skyOut, makePlane } from './airport.js';
 import { posseOut, posseClean, posseDraw, posseDrop, posseCars, posseSlap, posseHit } from './posse.js';
 import { FW, lightAt } from './boom.js';
@@ -12,7 +15,7 @@ import { tidyDress } from './clothes.js';
 import { CARS, FITS, makeCar, makeHero, animGator, SEAT } from './models.js';
 import { HEROES, heroName } from './heroes.js';
 import { S as SFX } from './audio.js';
-import { G, $, P, scene, cars, toast, banner, save, openSheet, closeSheets, clamp, wrap, damp } from './main.js';
+import { G, $, P, scene, cars, toast, banner, save, burst, openSheet, closeSheets, clamp, wrap, damp } from './main.js';
 import { mkCar, delCar, warp, exitCar, leaveRoom } from './play.js';
 import { FOOD } from './fun.js';
 import { onSafe, applySafe } from './safe.js';
@@ -50,6 +53,7 @@ function hear(M) {
 const NC = ['#ffc93d', '#ff9ac0', '#8fd8ff', '#c9a8ff', '#ffb27a', '#7ff0c8']; function hearChat(p, t) { if (G.chat === 'off' || muted.has(p.id)) return; bubble(p, t); SFX.blip(1.3); logChat(p.s.n, t, NC[[...crew.peers.keys()].indexOf(p.id) % 6]); }
 function act(p, e) {
   if (e.k === 'say' && SAY[e.w]) hearChat(p, SAY[e.w]); else if (e.k === 'chat' && canType()) { const t = tidy(e.t); if (t && !(p.ct0 > performance.now())) { p.ct0 = performance.now() + 350; hearChat(p, t); } }
+  else if (e.k === 'food') { const k = String(e.w || ''), ok = Object.hasOwn(FOOD, k) && edible(k) && !G.cell && G.state !== 'title' ? 1 : null; if (ok) { give(k, `A present from ${p.s.n}.`); SFX.win(); toast(`${p.s.n} gave you a ${FOOD[k][0]}!`); burst(P.x, P.y + 1.8, P.z, 14, ['#ff5b8a', '#ffd23f'], .12, 2, 3); } tell('ok', p.id, { r: num(e.r, 0, 1e10), v: ok }); }
   else if (e.k === 'cuff') posseHit(e.w, p);
   else if (e.k === 'slap' && !P.car && !P.ride && !G.cell && p.vis && hypot(p.x - P.x, p.z - P.z) < 6) { Object.assign(P, { stun: .6, vx: num(e.x, -1, 1) * 9, vz: num(e.z, -1, 1) * 9, vy: 5, on: false }); SFX.slap(); G.shake = .2; toast(`${p.s.n} slapped you!`); }
   else if (e.k === 'fw' && Object.hasOwn(FW, String(e.w)) && Array.isArray(e.p) && !(p.fw0 > performance.now())) { p.fw0 = performance.now() + 400; const [x, y, z] = e.p.map(v => num(v, -1300, 2200)); if (hypot(x - p.x, z - p.z) < 30) lightAt(e.w, x, y, z, 1); }
@@ -65,6 +69,10 @@ export const tellCard = (to, d) => { if (crew.net) tell('card', to, { d }); };
 export const sendJam = n => { if (crew.net) tell('jam', '', { w: n }); };
 // ask the leader's safe to do something; answers null if it did not happen
 export const askSafe = o => new Promise(f => { const L = leader(); if (!L) return f(null); const r = Math.floor(random() * 1e9); wait.set(r, { f, t: setTimeout(() => { wait.delete(r); f(null); }, 8000) }); tell('safe', L.id, { r, o }); });
+/* ---------- sharing food ---------- */
+// it leaves your paws first, and comes back if your friend never got it
+function hand(p, k, paw) { if (paw) { if (held() !== k) return; letGo(); } else { const i = G.snacks.indexOf(k); if (i < 0) return; G.snacks.splice(i, 1); } const r = floor(random() * 1e9), n = p.s.n, back = () => { paw ? give(k) : G.snacks.push(k); toast(`${n} could not take it. You still have your ${FOOD[k][0]}.`, 1); save(); }; wait.set(r, { f: v => { if (v) { toast(`You gave ${n} a ${FOOD[k][0]}. Good friend.`); burst(p.x, p.y + 1.8, p.z, 14, ['#ff5b8a', '#ffd23f'], .12, 2, 3); SFX.coin(); G.shared = (G.shared || 0) + 1; save(); } else back(); }, t: setTimeout(() => { wait.delete(r); back(); }, 6000) }); tell('food', p.id, { r, w: k }); SFX.grab(); save(); }
+function pickFood(p) { const L = [...new Set(G.snacks.filter(edible))]; if (L.length === 1) return hand(p, L[0]); choices(`Food for ${p.s.n}`, 'What are you sharing?', L.slice(0, 12).map(k => { const c = G.snacks.filter(q => q === k).length; return [FOOD[k][0][0].toUpperCase() + FOOD[k][0].slice(1), () => hand(p, k), c > 1 ? `You have ${c}` : '']; })); }
 /* ---------- drawing friends ---------- */
 function label(t, big) { const c = document.createElement('canvas'), g = c.getContext('2d'), f = big ? '600 60px Lexend, sans-serif' : '600 44px Lexend, sans-serif'; g.font = f; const w = Math.ceil(g.measureText(t).width) + 48, h = big ? 100 : 72; c.width = w; c.height = h; g.font = f; g.fillStyle = big ? '#fff' : 'rgba(20,38,43,.82)'; g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, 30); g.fill(); g.fillStyle = big ? '#14262b' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 3); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: x, fog: false, depthTest: false, transparent: true })); s.renderOrder = 9; s.userData.k = [w / h * (big ? .6 : .36), big ? .6 : .36]; scene.add(s); return s; }
 const kill = s => { if (!s) return; s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); };
@@ -94,7 +102,7 @@ export function hopOut() { const c = rideCar(); P.ride = null; P.hide = null; if
 export function rideStep(dt) { const c = rideCar(), p = crew.peers.get(P.ride); if (!c || p.s.l) return hopOut(); Object.assign(P, { x: c.x, y: c.y, z: c.z, h: c.h, vx: c.vx, vz: c.vz, vy: 0, on: true, mv: false, run: false, swim: false }); }
 export function rideDraw(R, dt) { const c = rideCar(); if (c) sit(R, c, 1, dt, true); return !!c; }
 export function crewActs(o) {
-  if (!crew.net) return; const L = loc(); for (const p of crew.peers.values()) { if (p.s.l !== L) continue; if (p.car && !P.car && !p.s.l && abs(p.y - P.y) < 2.5) o(p.x, p.z, p.car.S.L / 2 + 2, `Ride with ${p.s.n}`, () => { P.ride = p.id; P.hide = { ride: 1 }; P.sneak = false; SFX.door(); toast(`Riding with ${p.s.n}. E to hop out`); }); }
+  if (!crew.net) return; const L = loc(); if (!P.car && !P.ride) for (const p of crew.peers.values()) { if (p.s.l !== L || p.car || p.s.pl || p.s.a[8] || abs(p.y - P.y) > 2) continue; const k = held(), any = k || G.snacks.some(edible); if (any && hypot(p.x - P.x, p.z - P.z) < 2.2) o(p.x, p.z, k ? 2.2 : 9.5, k ? `Give ${p.s.n} the ${FOOD[k][0]}` : `Give ${p.s.n} some food`, () => k ? hand(p, k, 1) : pickFood(p)); } for (const p of crew.peers.values()) { if (p.s.l !== L) continue; if (p.car && !P.car && !p.s.l && abs(p.y - P.y) < 2.5) o(p.x, p.z, p.car.S.L / 2 + 2, `Ride with ${p.s.n}`, () => { P.ride = p.id; P.hide = { ride: 1 }; P.sneak = false; SFX.door(); toast(`Riding with ${p.s.n}. E to hop out`); }); }
   if (P.in === 'room' && G.room.kind === 'jail' && !G.cell) for (const p of crew.peers.values()) if (p.s.j && p.s.l === L) o(1300 - 1.6 + .9, 0, 2.6, `Slip ${p.s.n} a file`, () => { tell('free', p.id); SFX.grab(); toast(`You sprang ${p.s.n}!`); });
 }
 export function crewTick(dt) { // bump into friends' cars instead of ghosting through

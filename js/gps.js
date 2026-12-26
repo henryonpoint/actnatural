@@ -9,6 +9,7 @@ import { S as SFX } from './audio.js';
 import { tr } from './heroes.js';
 import { find } from './goggle.js';
 import { mayorWay } from './mayor.js';
+import { metroSpots } from './metro.js';
 import { homesToGo } from './visit.js';
 import { myCars, callCar } from './dealer.js';
 const { hypot, min, max, atan2, abs, sin, cos, PI, round } = Math, N = []; let ready = false;
@@ -46,7 +47,7 @@ export function gpsTick(dt) {
 export const setWay = w => { G.way = w; wk = ''; close = false; SFX.ding(); };
 /* ---------- picking a place ---------- */
 const door = f => { const q = spots.doors.filter(f).sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))[0]; return q && { x: q.x + q.nx * 1.4, z: q.z + q.nz * 1.4, n: q.name }; };
-const QUICK = [['Town Hall', () => door(d => d.kind === 'hall')], ['Homes for sale', () => door(d => d.kind === 'estate')], ['Something to eat', () => door(d => d.kind === 'cafe')], ['Car dealership', () => door(d => d.kind === 'dealer')], ['Clothes', () => door(d => d.kind === 'costume')], ['Closest manhole', () => { const m = [...spots.manholes].sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))[0]; return { x: m.x, z: m.z, n: m.n + ' manhole' }; }], ['Mount Yep', () => ({ x: 4, z: -604, n: 'Mount Yep' })], ['Cape Banana', () => ({ x: 412, z: -30, n: 'Cape Banana' })], ['Coconut Island', () => ({ x: -60, z: 546, n: 'Coconut Island' })], ['Splash Canyon', () => ({ x: -622, z: 270, n: 'Splash Canyon' })], ['The Raceway', () => ({ x: -446, z: -290, n: 'The Raceway' })], ['Pudding Point', () => ({ x: -400, z: 318, n: 'Pudding Point' })]];
+const QUICK = [['Town Hall', () => door(d => d.kind === 'hall')], ['Homes for sale', () => door(d => d.kind === 'estate')], ['Something to eat', () => door(d => d.kind === 'cafe')], ['Car dealership', () => door(d => d.kind === 'dealer')], ['Clothes', () => door(d => d.kind === 'costume')], ['Closest subway', () => metroSpots().sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))[0]], ['Closest manhole', () => { const m = [...spots.manholes].sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))[0]; return { x: m.x, z: m.z, n: m.n + ' manhole' }; }], ['Mount Yep', () => ({ x: 4, z: -604, n: 'Mount Yep' })], ['Cape Banana', () => ({ x: 412, z: -30, n: 'Cape Banana' })], ['Coconut Island', () => ({ x: -60, z: 546, n: 'Coconut Island' })], ['Splash Canyon', () => ({ x: -622, z: 270, n: 'Splash Canyon' })], ['The Raceway', () => ({ x: -446, z: -290, n: 'The Raceway' })], ['Pudding Point', () => ({ x: -400, z: 318, n: 'Pudding Point' })]];
 const far = q => { const d = hypot(q.x - P.x, q.z - P.z); return P.in ? '' : d > 950 ? (d / 1000).toFixed(1) + ' km away' : round(d / 10) * 10 + ' m away'; };
 export function openGps() {
   if (G.state !== 'play') return; const u = $('#gpsb'), el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; }, btn = (t, f, c) => { const b = el('button', t, c); b.onclick = f; return b; }; u.textContent = ''; const pick = f => () => { const p = f(); if (!p) { toast('The GPS cannot find one. It is embarrassed.', 1); return; } closeSheets(); G.guide = 0; setWay(p); toast(`Going to ${tr(p.n)}. Follow the blue arrows.`); };
