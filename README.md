@@ -107,3 +107,5 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/missions.js` | Story missions and dialogue |
 | `js/audio.js` | All sound and music, generated in code |
 | `js/main.js` | Rendering, sky, camera, input, menus |
+
+- **Groceries and cooking**: three grocery stores with over 80 ingredients, and 34 recipes from 28 places. Cook at the stove in any kitchen: chop, fry, simmer, stir, roll, fold, pour, bake and decorate. Run to the store from the recipe page or have it delivered for more. `js/dishes.js` is the data, `js/cook.js` the game, `js/grocer.js` the stores and cookbook.
