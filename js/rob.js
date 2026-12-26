@@ -11,7 +11,7 @@ import { PROPS, FURN2 } from './homes.js';
 import { guestHere } from './visit.js';
 import { RX, redo } from './rooms.js';
 import { buzz } from './phone.js';
-import { ROBBER } from './posse.js';
+import { ROBBER, sock } from './posse.js';
 const { sin, cos, abs, min, max, hypot, PI, atan2, floor, random, sign } = Math, D2 = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const COP = { role: 'npc', law: 1, wr: ['police', 'under', 'eyes', 'browA', 'noseA', 'smile', 'long', 'tie', 'badge', 'pants'], kid: false };
 const NAMES = ['Lefty', 'Righty', 'Big Toe', 'Argyle', 'Fuzzy', 'Itchy', 'Two Socks', 'Darn'];
@@ -20,7 +20,7 @@ export const guardOf = id => (G.pets || []).find(p => p.at === id);
 export const trouble = () => ({ street: S, home: H });
 /* ---------- the people ---------- */
 const bagM = () => { if (!swagG) { const g = new Geo(); g.add(new THREE.SphereGeometry(.3, 18, 14), 0, 0, 0, '#c9a06a', 1, 1.1, .9).add(new THREE.CylinderGeometry(.07, .14, .16, 12), 0, .36, 0, '#a8814e').add(new THREE.TorusGeometry(.09, .03, 8, 16).rotateX(PI / 2), 0, .33, 0, '#e8384f'); g.box(0, -.12, .265, .05, .26, .03, '#5a3f22'); g.box(0, -.12, .265, .18, .05, .03, '#5a3f22'); swagG = g.build(); } const m = new THREE.Mesh(swagG, mats.plain); m.castShadow = true; m.visible = false; scene.add(m); return m; };
-function robber(x, z, y, o = {}) { const p = crowd.add({ ...ROBBER, x, z, y, st: 'post', fem: random() < .4, s: rr(.98, 1.12), wd: rr(.95, 1.35), hat: PK(['#2a2438', '#7a2430', '#22346a', '#2f5a3a']), ...o }); if (!p) return null; Object.assign(p, { rob: 1, hp: 2, md: 'lurk', name: PK(NAMES), bagM: bagM(), side: random() < .5 ? 1 : -1 }); return p; }
+function robber(x, z, y, o = {}) { const p = crowd.add({ ...ROBBER, ...sock(), x, z, y, st: 'post', fem: random() < .4, s: rr(.98, 1.12), wd: rr(.95, 1.35), hat: PK(['#2a2438', '#7a2430', '#22346a', '#2f5a3a']), ...o }); if (!p) return null; Object.assign(p, { rob: 1, hp: 2, md: 'lurk', name: PK(NAMES), bagM: bagM(), side: random() < .5 ? 1 : -1 }); return p; }
 const gone = (p, fx) => { if (!p) return; if (fx) for (let i = 0; i < 7; i++) puff(p.x + rr(-.3, .3), p.y + rr(.2, 1.5), p.z + rr(-.3, .3), '#fff', .5); p.bagM?.removeFromParent(); if (live(p)) crowd.remove(p); };
 function move(p, x, z, v, dt) { // walk at something, and slide round whatever is in the way
   let a = atan2(x - p.x, z - p.z); if (p.dt > 0) { p.dt -= dt; a = p.da; } p.h += wrap(a - p.h) * min(1, dt * 9); p.v = v; const x0 = p.x, z0 = p.z, n = { x: 0, z: 0 }; p.x += sin(p.h) * v * dt; p.z += cos(p.h) * v * dt;
