@@ -85,6 +85,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/courts.js` | The rules and physics of basketball, tennis, baseball and golf |
 | `js/caro.js` | Pho Caro, the pho restaurant in Noodle Row |
 | `js/doll.js` | High-detail heads for named characters: painted faces and strand hair |
+| `js/sail.js` | Sailing: the shared wind, trim, tacking, swinging sails and the wind dial |
 | `js/quit.js` | The Quit button during sports and mini golf |
 | `js/leo.js` | Leo's Toy Shop: toys, fireworks, the skateboard wall, train, floor piano, ball pit |
 | `js/skate.js` | Skateboards: models, buying, riding, tricks and grinds |
