@@ -1,4 +1,5 @@
 // Honest work. Find a boss, take a shift, do the task, get paid.
+import { lawPay } from './mayor.js';
 import { spots, groundH, WATER } from './city.js';
 import { landH } from './terrain.js';
 import * as THREE from 'three';
@@ -7,7 +8,7 @@ import { G, P, K, cars, crowd, toast, banner, save, clamp, PK, rr, burst } from 
 import { mkCar, delCar, exitCar } from './play.js';
 import { cookGame, endTaxi } from './fun.js';
 const { hypot, floor, ceil, max, min, abs, PI, random } = Math, shuffle = a => a.map(v => [random(), v]).sort((p, q) => p[0] - q[0]).map(q => q[1]);
-const homes = () => spots.doors.filter(d => d.kind === 'home' && d.x < -330 && d.x > -520 && d.z < -70), pay = (v, t) => { const J = G.job; G.coins += v; J.sum += v; J.did++; G.earned = (G.earned || 0) + v; G.shifts ||= {}; G.shifts[J.id] = (G.shifts[J.id] || 0) + 1; SFX.coin(); toast(`${t}  +$${v}`); burst(P.x, P.y + 1.8, P.z, 14, ['#ffd23f', '#fff']); };
+const homes = () => spots.doors.filter(d => d.kind === 'home' && d.x < -330 && d.x > -520 && d.z < -70), pay = (v, t) => { v = lawPay(v); const J = G.job; G.coins += v; J.sum += v; J.did++; G.earned = (G.earned || 0) + v; G.shifts ||= {}; G.shifts[J.id] = (G.shifts[J.id] || 0) + 1; SFX.coin(); toast(`${t}  +$${v}`); burst(P.x, P.y + 1.8, P.z, 14, ['#ffd23f', '#fff']); };
 const lend = (type, x, z, h) => { if (cars.some(c => c.type === type && hypot(c.x - x, c.z - z) < 14)) return null; const c = mkCar(type, x, z, h, 'loose'); c.keep = 1; c.job = 1; return c; };
 const stop = d => ({ x: d.x + d.nx * 1.4, z: d.z + d.nz * 1.4, d }), beside = k => { const d = spots.doors.find(d => d.kind === k); return [d.x + d.nx * 1.8 + d.nz * 2.7, d.z + d.nz * 1.8 - d.nx * 2.7, Math.atan2(d.nx, d.nz)]; };
 export const JOBS = {

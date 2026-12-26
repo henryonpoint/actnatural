@@ -4,6 +4,7 @@ import { M, burgerGeo, crateGeo } from './models.js';
 import { Pet, addPet, active } from './pets.js';
 import { addBox, pushOut, WATER, X } from './city.js';
 import { TALES } from './tales.js';
+import { MAYT } from './mayortale.js';
 // Each run() is a generator: yield a condition, continue when it comes true.
 export const talk = (a, ...l) => { a.say(...l); return () => a.G.state === 'play'; };
 export const never = () => false;
@@ -261,5 +262,6 @@ export const STORIES = [
   { id: 'main', n: 'The Myth', m: MISSIONS },
   { id: 'pets', n: 'Lost and Found', who: 'dot', whoN: 'Dot', need: 1, m: PETST },
   { id: 'noodle', n: 'Noodle War', who: 'chef', whoN: 'Chef', need: 3, m: NOOD },
-  ...TALES
+  ...TALES,
+  ...MAYT
 ];

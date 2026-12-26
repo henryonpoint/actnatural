@@ -1,4 +1,5 @@
 // A real career: an interview, a nine to five, a boss with feelings about punctuality, and a ladder with five rungs.
+import { lawPay } from './mayor.js';
 import { G, P, $, K, scene, crowd, toast, banner, save, burst, openSheet, closeSheets, PK, rr } from './main.js';
 import { S as SFX } from './audio.js';
 import { spots, pushOut } from './city.js';
@@ -58,7 +59,7 @@ function next() {
 }
 function done(q) { const t = W?.t; if (!t || t.fin) return; t.fin = 1; q = clamp(q, 0, 1); W.s.push(q); W.names.push(t.n); q > .7 ? SFX.win() : q > .35 ? SFX.coin() : SFX.bust(); if (t.say && q > .35 && t.k !== 'ask') toast(t.say); burst(P.x, P.y + 1.9, P.z, q > .7 ? 24 : 8, ['#ffd23f', '#fff', co(W.id).col], .14, 4, 4); setTimeout(() => { if (W && W.t === t) next(); }, 1500); }
 function finishDay() {
-  const c = me(), C = co(c.id), n = W.q.length, all = W.s.reduce((a, b) => a + b, 0), q = clamp(all / max(1, n) - (W.late ? .08 : 0), 0, 1), good = q >= .55 && !W.left, pay = round(PAY[c.lv] * C.pay * (.35 + .75 * q) * (W.left ? W.s.length / n * .8 : 1) * (G.fit === 'suit' ? 1.05 : 1)); drop(); if (!W.left) setHour(17); const names = W.names.map((t, i) => [t, W.s[i]]); W = null; G.obj = null;
+  const c = me(), C = co(c.id), n = W.q.length, all = W.s.reduce((a, b) => a + b, 0), q = clamp(all / max(1, n) - (W.late ? .08 : 0), 0, 1), good = q >= .55 && !W.left, pay = round(lawPay(1) * PAY[c.lv] * C.pay * (.35 + .75 * q) * (W.left ? W.s.length / n * .8 : 1) * (G.fit === 'suit' ? 1.05 : 1)); drop(); if (!W.left) setHour(17); const names = W.names.map((t, i) => [t, W.s[i]]); W = null; G.obj = null;
   G.coins += pay; G.earned = (G.earned || 0) + pay; c.last = G.dayN || 0; c.days++; c.strikes = max(0, c.strikes - 1); if (good) c.good++; if (c.good >= NEED[c.lv] && c.lv < 4) c.ready = 1; SFX.coin(); save();
   const l = el('ul', '', 'jbl'); for (const [t, s] of names) { const i = el('li'); i.append(el('b', t), el('span', stars(s))); l.append(i); }
   sheet(q > .85 ? 'What a day!' : good ? 'Good day' : 'That was a day', el('p', q > .85 ? `"Outstanding," says ${C.boss}.` : good ? `"Solid work," says ${C.boss}.` : `"Tomorrow is a new day," says ${C.boss}.`, 'jbq'), l, el('p', `You earned $${pay}.`, 'jbp'), c.lv < 4 ? el('p', c.ready ? 'You have earned a shot at a promotion.' : `${c.good} of ${NEED[c.lv]} good days toward ${C.T[c.lv + 1]}.`, 'jbm') : el('p', 'You run the place.', 'jbm'), c.ready ? btn(`Interview for ${C.T[c.lv + 1]}`, promote, 'pri') : null, btn('Clock out', closeSheets, c.ready ? '' : 'pri'));

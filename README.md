@@ -86,6 +86,9 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 | `js/caro.js` | Pho Caro, the pho restaurant in Noodle Row |
 | `js/doll.js` | High-detail heads for named characters: painted faces and strand hair |
 | `js/sail.js` | Sailing: the shared wind, trim, tacking, swinging sails and the wind dial |
+| `js/hall.js` | Town Hall: outside, clock, bell, lobby and the Mayor's office |
+| `js/mayor.js` | Mayor Maynott: town points, laws, events around town, messages |
+| `js/mayortale.js` | The Mayor's five missions |
 | `js/visit.js` | Walking into the homes your friends bought, decorated their way |
 | `js/posse.js` | Shows a friend's police chase to the whole crew |
 | `js/quit.js` | The Quit button during sports and mini golf |
