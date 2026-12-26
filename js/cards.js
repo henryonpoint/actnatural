@@ -79,8 +79,11 @@ function paint(force) {
 }
 /* ---------- the table itself ---------- */
 export function cardTable(S, x, z) {
-  const O = S.ox, W = '#fff4e0', DK = '#2a2438'; S.c(x, .024, z, 3, .02, '#1d5a48'); S.c(x, 0, z, .55, .1, DK); S.c(x, 0, z, .15, .8, DK); S.c(x, .78, z, 1.55, .14, '#8a4a34'); S.c(x, .92, z, 1.38, .02, '#2f8f5f'); S.s(x, z, 2.5, 2.5, .94); S.b(x - .2, .94, z, .3, .12, .42, '#e8384f', .02); S.b(x + .25, .94, z + .04, .3, .015, .42, '#fff', .005); for (let i = 0; i < 6; i++) { const a = i * PI2, r = 1; for (let j = 0; j < 2; j++) S.b(x + Math.sin(a) * r + j * .12, .945 + j * .006, z + Math.cos(a) * r, .22, .01, .3, j ? '#fff' : '#e8384f', .004); }
-  for (let i = 0; i < 6; i++) { const a = i * PI2, r = 2.15, X0 = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; S.c(X0, 0, Z, .3, .46, DK); S.c(X0, .46, Z, .36, .1, ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0'][i]); G.lairActs.push({ x: O + x + Math.sin(a) * 2.75, z: z + Math.cos(a) * 2.75, r: 1, get label() { const t = table(); return t ? `Play cards with ${t.s.n}` : 'Sit down and play cards'; }, fn: () => { settle({ k: 'sit', x: O + X0, z: Z, y: .04, h: a + Math.PI, prop: null }); sitDown(); } }); }
+  const O = S.ox, W = '#fff4e0', DK = '#2a2438'; S.c(x, .024, z, 3, .02, '#1d5a48'); S.c(x, 0, z, .55, .1, DK); S.c(x, 0, z, .15, .8, DK); S.c(x, .78, z, 1.55, .14, '#8a4a34'); S.c(x, .92, z, 1.38, .02, '#2f8f5f'); S.s(x, z, 2.5, 2.5, .94); S.b(x - .2, .94, z, .3, .12, .42, '#e8384f', .02); S.b(x + .25, .94, z + .04, .3, .015, .42, '#fff', .005); for (let i = 0; i < 8; i++) { const a = i * PI2, r = 1; for (let j = 0; j < 2; j++) S.b(x + Math.sin(a) * r + j * .12, .945 + j * .006, z + Math.cos(a) * r, .22, .01, .3, j ? '#fff' : '#e8384f', .004); }
+  // eight stools. The card screen pauses the walk to the seat, so he goes straight onto the stool, facing the middle
+  const seats = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * PI2, r = 2.15; return { a, x: O + x + Math.sin(a) * r, z: z + Math.cos(a) * r }; }), taken = q => [...crew.peers.values()].some(p => p.s.l === 'L' && p.s.o && Math.hypot(p.x - q.x, p.z - q.z) < .7);
+  const take = i => { const o = [0, 1, -1, 2, -2, 3, -3, 4].map(k => seats[(i + k + 8) % 8]), q = o.find(q => !taken(q)) || o[0]; settle({ k: 'sit', x: q.x, z: q.z, y: .04, h: q.a + Math.PI, prop: null }); Object.assign(P, { x: q.x, z: q.z, y: .04, h: q.a + Math.PI }); sitDown(); };
+  seats.forEach((q, i) => { S.c(q.x - O, 0, q.z, .3, .46, DK); S.c(q.x - O, .46, q.z, .36, .1, ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62', '#ff8a3a'][i]); G.lairActs.push({ x: O + x + Math.sin(q.a) * 2.75, z: z + Math.cos(q.a) * 2.75, r: .95, get label() { const t = table(); return t ? `Play cards with ${t.s.n}` : 'Sit down and play cards'; }, fn: () => take(i) }); });
 }
-const PI2 = Math.PI / 3;
+const PI2 = Math.PI / 4;
 export const cardState = () => T;

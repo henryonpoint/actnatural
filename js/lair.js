@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Geo, addBox, mats } from './city.js';
 import { S as SFX } from './audio.js';
+import { cardTable } from './cards.js';
 import { brickFront, G, P, LX, toast, save, PK, rr, burst } from './main.js';
 import { POP } from './rooms.js';
 import { itemGeo, openFridge, choices, chew, treat, rest, edible, EAT, full, stash } from './items.js';
@@ -62,5 +63,6 @@ function den(S) {
   S.c(-1.4, 0, 3.4, 1.9, .5, '#4a78c8'); S.c(-1.4, .5, 3.4, 1.7, .05, INK); addBox(O - 1.4, 3.4, 2.8, 2.8, 0, .55, { bounce: 1 }); S.act(-1.4, 5.8, 1.5, 'Get on the trampoline', () => { P.x = O - 1.4; P.z = 3.4; P.y = 1; P.vy = 9; P.on = false; P.sw = -9; SFX.boing(); toast('Keep landing on it. Boing. Boing. BOING.'); });
   for (const [x, z, r, h, c2] of [[4.4, 4.2, .55, .7, '#e8384f'], [3.4, 3.3, .32, .75, '#ffc53d'], [5.4, 3.3, .32, .75, '#ffc53d']]) { S.c(x, .2, z, r, h, c2); S.c(x, .2 + h, z, r + .02, .05, '#fff'); } for (const x of [2.8, 6]) { S.c(x, 0, 4.4, .04, 1.4, MT); S.c(x, 1.4, 4.4, .5, .04, '#ffd04a'); } S.s(4.4, 3.8, 3, 1.4, 1); let dr = 0; S.act(4.4, 5.6, 1.6, 'Play the drums', () => { [() => SFX.land(), () => SFX.slap(), () => SFX.land(), () => SFX.clank()][dr++ % 4](); burst(P.x, 1.4, P.z - 1, 4, POP, .08, 3); if (dr % 16 === 0) toast('Mo bangs on the pipe. He is either angry or joining in.'); });
   S.c(3.4, .022, .2, 2.2, .02, '#c2307a'); S.c(3.4, .03, .2, 1.8, .02, '#ffd0e4'); S.bs(3.4, 0, .2, 2, .5, 1.1, '#8a4a34'); S.item('vinyl', 3, .5, .1, 1.1); S.item('chips', 3.9, .5, .3, 1); S.act(3.4, 1.9, 1.3, 'Snack break', () => { if (S.ch > G.t) { toast('Crumbs. Only crumbs.'); return; } S.ch = G.t + 90; chew('chips', 'Crunch crunch crunch.'); });
+  cardTable(S, -3.7, -1.1);
   for (let i = 0; i < 5; i++) S.b(-10.6, 3.2 - (i % 2) * .5, -2.8 + i * .9, .05, .7, .7, POP[i]);
 }
