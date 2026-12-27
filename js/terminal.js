@@ -152,7 +152,7 @@ function bagBack(gift) { SFX.grab(); rest(.1); if (gift && FOOD[gift] && G.snack
 /* ---------- outside, at the far end ---------- */
 export function travelActs(o) {
   mateActs(o); if (P.in || P.car) return; hallActs(o); for (const k of ids) { const D = DEST[k]; if (!D.desk || abs(D.desk[0] - P.x) > 30 || abs(D.desk[1] - P.z) > 30) continue; const c = round(D.c / 2); o(D.desk[0], D.desk[1], 2.4, `Fly home to the city ($${c})`, () => { const free = G.coins < c; const bag = G.away?.bag >= 0 && G.away.k === k ? G.away.bag : -1; choices(D.n, free ? '"No money? Get in. You can help with the pretzels."' : '"Heading home? There is a seat next to the wing."', [['Fly home', () => { if (!free) { G.coins -= c; SFX.coin(); } lastGift = D.gift; G.away = null; save(); go(D, 'home', bag); }, free ? 'Free, this once' : `$${c}`], ['Not yet', () => { }]]); }); if (G.away?.k === k && G.away.bag >= 0 && !G.away.got) o(D.claim[0], D.claim[1], 2.2, 'Grab your suitcase', () => { G.away.got = 1; bagBack(PK(['shades', 'cap', 'comic', 'towel'].filter(q => FOOD[q]))); }); }
-  const s = spots.school; if (s) o(s.x, s.z, 3, 'Pilot School', captain);
+  const s = spots.school; if (s) o(s.x, s.z, 3, 'Ask Captain Skye about flying', captain);
 }
 /* ---------- the pilot job ---------- */
 const payFor = k => round(50 + DEST[k].c * .9), score = r => clamp((r.smooth * .45 + r.rings / max(1, r.of) * .35 + r.centre * .2) - r.bumps * .1, .1, 1), starry = q => '★★★★★'.slice(0, round(q * 5)) + '☆☆☆☆☆'.slice(0, 5 - round(q * 5));
