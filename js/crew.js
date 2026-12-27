@@ -27,7 +27,9 @@ import { dropBeacon, follow } from './beacon.js';
 import { craneOut, craneClean, hearBoxes } from './crane.js';
 import { cardOut, cardClean, hearCard } from './cards.js';
 import { onStrip } from './airport.js';
-import { gush, sweep, setTell } from './splash.js';
+import { smash, setTell, scrape, sweep } from './smash.js';
+import { gush, explode, wrecks } from './chaos.js';
+import { knock } from './island.js';
 import { tidyK, dress, partsTick } from './carparts.js';
 import { putOn } from './custom.js';
 import { plateOut, plateIn, putPlate, friendTag, dropTag } from './plate.js';
@@ -62,7 +64,8 @@ function act(p, e) {
   if (e.k === 'say' && SAY[e.w]) hearChat(p, SAY[e.w]); else if (e.k === 'chat' && canType()) { const t = tidy(e.t); if (t && !(p.ct0 > performance.now())) { p.ct0 = performance.now() + 350; hearChat(p, t); } }
   else if (e.k === 'food') { const k = String(e.w || ''), ok = Object.hasOwn(FOOD, k) && edible(k) && !G.cell && G.state !== 'title' ? 1 : null; if (ok) { give(k, `A present from ${p.s.n}.`); SFX.win(); toast(`${p.s.n} gave you a ${FOOD[k][0]}!`); burst(P.x, P.y + 1.8, P.z, 14, ['#ff5b8a', '#ffd23f'], .12, 2, 3); } tell('ok', p.id, { r: num(e.r, 0, 1e10), v: ok }); }
   else if (e.k === 'cuff') posseHit(e.w, p);
-  else if (e.k === 'bonk' && p.s.pl && num(e.w, -999, 999) === -1 && Array.isArray(e.p) && Array.isArray(e.d) && !(p.bonk > performance.now())) { p.bonk = performance.now() + 350; gush(num(e.p[0], -14000, 7000), num(e.p[2], -14000, 7000), num(e.d[0], -80, 80), num(e.d[1], -80, 80)); }
+  else if (e.k === 'bonk' && p.s.pl && num(e.w, -999, 999) < 0 && Array.isArray(e.p) && Array.isArray(e.d)) { const w = Math.round(num(e.w, -999, -1)), [x, y, z] = [0, 1, 2].map(i => num(e.p[i], -14000, 7000)), a = num(e.d[0], -80, 80), b = num(e.d[1], -80, 80), now = performance.now(); if ((p.bang ||= []).filter(t => t > now - 1000).length > 5) return; p.bang = [...p.bang.filter(t => t > now - 1000), now]; if (w === -1) gush(x, z, a, b); else if (w === -2) explode(x, num(y, -10, 400), z, 5, { far: 1 }); else if (w <= -10) knock(-10 - w, a, b, num(y, -10, 400), 1); }
+  else if (e.k === 'bonk' && p.s.pl && Array.isArray(e.p) && Array.isArray(e.d) && !(p.bonk > performance.now())) { p.bonk = performance.now() + 350; smash(floor(num(e.w, 0, 999)), ...e.p.map(v => num(v, -1300, 1300)).slice(0, 3), num(e.d[0], -80, 80), num(e.d[1], -80, 80), 1); }
   else if (e.k === 'slap' && !P.car && !P.ride && !G.cell && p.vis && hypot(p.x - P.x, p.z - P.z) < 6) { Object.assign(P, { stun: .6, vx: num(e.x, -1, 1) * 9, vz: num(e.z, -1, 1) * 9, vy: 5, on: false }); SFX.slap(); G.shake = .2; toast(`${p.s.n} slapped you!`); }
   else if (e.k === 'fw' && Object.hasOwn(FW, String(e.w)) && Array.isArray(e.p) && !(p.fw0 > performance.now())) { p.fw0 = performance.now() + 400; const [x, y, z] = e.p.map(v => num(v, -1300, 6200)); if (hypot(x - p.x, z - p.z) < 30) lightAt(e.w, x, y, z, 1); }
   else if (e.k === 'free' && G.cell) { release(0); banner('Sprung!', `${p.s.n} slipped you a file.`, 3400); }
@@ -99,7 +102,7 @@ export function crewDraw(dt) {
     if (p.car) { const c = p.car, u = c.g.userData, v = s.vx * sin(p.h) + s.vz * cos(p.h); Object.assign(c, { x: p.x, y: p.y, z: p.z, h: p.h, vx: s.vx, vz: s.vz, v, on: s.c?.on, st: s.c?.st || 0 }); c.rp = damp(c.rp, s.c?.rp || 0, 10, dt); c.tz = damp(c.tz, s.c?.tz || 0, 10, dt); c.g.visible = vis; c.g.position.set(p.x, p.y, p.z); c.g.rotation.set(c.rp, p.h, c.tz, 'YXZ'); c.spin += v * dt / c.S.wr; u.wheels.forEach(([h, w, fr]) => { if (fr) h.rotation.y = c.st * .5; w.rotation.x = c.spin; }); if (u.spin?.length && vis) partsTick(c, dt, G.t); if (u.rotor) { c.rot += c.rs * dt; u.rotor.rotation.y = c.rot; u.tail.rotation.x = c.rot * 1.7; } sit(p.R, c, 0, dt, vis); }
     else if (host?.car) sit(p.R, host.car, 1, dt, vis);
     else { if (r.parent !== scene) { scene.add(r); r.scale.set(...p.R.HX.size); r.rotation.set(0, 0, 0); } r.visible = !!cab || vis && !s.a[8] && !s.rd && !s.pl; if (cab) { r.position.set(p.cq[0], p.cq[1], p.cq[2]); r.rotation.y = p.cq[3]; } else { r.position.set(p.x, p.y, p.z); r.rotation.y = p.h; } if (r.visible) p.R.setBag(s.b, s.bi), p.ot = s.o && s.o === p.o0 ? p.ot + dt : 0, p.o0 = s.o, animGator(p.R, { act: s.o && !['run', 'dance'].includes(s.o) ? poseAt(s.o, p.ot, Math.min(1, p.ot / 1.8)) : null, v: sp, run: s.a[3] && s.a[0], sneak: s.a[2] && s.a[0], air: !s.a[0] && !s.a[1], swim: s.a[1], whip: p.wh, glide: s.a[4], flap: 0, dead: s.a[5], dance: s.a[7] || s.o === 'dance', t: p.t, scared: s.w > 0, ski: s.sk ? { k: 'board', vx: s.vx, vz: s.vz, on: s.a[0] } : null }, dt); peerBoard(p, r); }
-    if (s.pl && p.pl && dt) { const q = p.pl.position, v = hypot(s.vx, s.vz); if (v > 9 && !onStrip(q.x, q.z)) { sweep({ x: q.x, y: q.y, z: q.z, vx: s.vx, vz: s.vz, n: s.n }, 1);} }
+    if (s.pl && p.pl && dt) { const q = p.pl.position, v = hypot(s.vx, s.vz); if (v > 9 && !onStrip(q.x, q.z)) { sweep({ x: q.x, y: q.y, z: q.z, vx: s.vx, vz: s.vz, n: s.n }, 1); const g = groundH(q.x, q.z, q.y + 3); if (wrecks() && v > 20 && g > -.6 && q.y - g < .5) scrape(p, q.x, g, q.z, s.vx, s.vz, dt); } }
     posseDraw(p, vis, dt);
     const top = p.y + (s.pl ? 7 : p.car ? p.car.S.hr + 1.1 : 2.55), d = hypot(p.x - cam.x, p.z - cam.z), z = clamp(d / 9, 1, 9), A = p.nm, on = vis && !s.rd && !(s.a[8] && !p.car); A.visible = on && d < 260; A.position.set(p.x, top + z * .1 + friendTag(p, A.visible, p.x, top, p.z, z), p.z); A.scale.set(A.userData.k[0] * z, A.userData.k[1] * z, 1); if (p.b) { p.bt -= dt; if (p.bt <= 0) { popB(p.b); p.b = null; } else { place(p.b, p.x, top + z * .3, p.z, vis); } }
   }

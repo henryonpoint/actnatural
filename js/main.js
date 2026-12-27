@@ -32,7 +32,9 @@ import { sparKey, sparStep, sparDraw, sparring, jonDot } from './spar.js';
 import { GROCER, grocDraw } from './grocer.js';
 import { buildAirport, airportTick, paneOff } from './airport.js';
 import { serveKey } from './attend.js';
-import { splashTick } from './splash.js';
+import { smashTick } from './smash.js';
+import { chaosTick, mess } from './chaos.js';
+import { damage } from './terminal.js';
 import { foodTick } from './foodrun.js';
 import { plateTick } from './plate.js';
 import { EVID, evidLoad, evidTick } from './evid.js';
@@ -284,7 +286,7 @@ export function closeSheets() { if (G.state !== 'menu') return; bagShut(); if (!
 $('#petb').onclick = () => { if (G.back === 'title') return; closeSheets(); pets.openPets(); };
 $('#bagb').onclick = () => { if (G.state === 'play') openPack(); };
 $('#pb2').onclick = () => snap(); $('#phb').onclick = () => openPhone(); $('#frb').onclick = () => G.state === 'play' && openCrew(); $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
-$('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
+const messT = G.messT = () => { $('#messb').textContent = 'Crash damage: ' + mess().n; }; setTimeout(messT, 0); $('#messb').onclick = () => { closeSheets(); damage(); }; $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
 $('#unstick').onclick = () => { if (G.back !== 'title') { if (P.in === 'room') { G.play.warp(1300, 3); closeSheets(); return; } if (P.car) play.exitCar(true); play.warp(P.in ? LX : -64, P.in ? 0 : 91); } closeSheets(); };
 $('#wipe').onclick = e => { if (e.target.dataset.s) { G.wiped = true; try { localStorage.removeItem(KEY); } catch { } location.reload(); } else { e.target.dataset.s = 1; e.target.textContent = 'Sure? Press again'; } };
 $('#how').onclick = () => { G.back = 'title'; openSheet('pause'); };
@@ -367,7 +369,7 @@ export function sim(dt) {
   G.t += dt; const S = G.state;
   if (S === 'play') { G.day = (G.day + dt / 780 * (nightV > .5 ? 2 : 1)) % 1; gamepad(dt); play.update(dt); snd.mode = G.heat || G.slide?.fast ? 'chase' : P.car ? 'drive' : 'walk'; }
   else { siren(0); engine(false, 0, 0, 0); if (S === 'title' || G.back === 'title') play.ambient(dt); if (S === 'dialog') typeLine(dt); if (S === 'mini') fun.miniStep(dt); if (S === 'spar') sparStep(dt); if (S === 'cook') cookStep(dt); if (S === 'custom') customStep(dt); if (S === 'menu') pcTick(dt); }
-  splashTick(dt); foodTick(dt); evidTick(dt); plateTick(dt); codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
+  smashTick(dt); chaosTick(dt); foodTick(dt); evidTick(dt); plateTick(dt); codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
 }
 G.sim = sim; G.thumb = thumb;
 let FAR0 = 0; const PALE = new THREE.Color('#eef2fb');
