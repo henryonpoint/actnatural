@@ -90,7 +90,7 @@ let recent = [];
 function goUp(c, r) { // up a glass pipe, and out of somebody's toilet
   const x = cx(c), z = cz(r); SFX.whip(); burst(x, .6, z, 30, ['#fff', '#b8ffd8'], .14, 3, 5); rideOn({ T: track([[x, .5, z], [x, 2.2, z + .01], [x, 5, z + .02]], .5), speed: 3.4, pose: 'hang', spin: 9, still: 1, shut: 1, low: 1, cam: 5.4, end: () => pop() });
 }
-const SKIP = ['prop', 'mine'], looDoors = () => { const k = {}; for (const d of spots.doors) if (!SKIP.includes(d.kind) && !d.prop && !recent.includes(d.name)) (k[d.kind] ||= []).push(d); const n = Object.keys(k); return random() < .4 ? k[PK(['home', 'cafe'])] : k[PK(n)]; };
+const SKIP = ['prop', 'mine'], looDoors = () => { const k = {}; for (const d of spots.doors) if (!SKIP.includes(d.kind) && !d.far && !d.prop && !recent.includes(d.name)) (k[d.kind] ||= []).push(d); const n = Object.keys(k); return random() < .4 ? k[PK(['home', 'cafe'])] : k[PK(n)]; };
 function conjure() { // no bathroom here? There is now
   const R = G.room, L = []; for (let z = -R.D / 2 + 1.5; z < R.D / 2 - 3; z += .7) for (let x = -R.W / 2 + 1.4; x < R.W / 2 - 1.2; x += .7) { const p = { x: 1300 + x, z }, q = { x: 1300 + x, z: z + 1.3 }; if (!pushOut(p, .95, .05, 2.2) && !pushOut(q, .6, .05, 2.2) && !R.npcs.some(n => hypot(n.x - q.x, n.z - q.z) < 1.4)) L.push([p.x, z]); } if (!L.length) return null; const [x, z] = L[floor(random() * min(L.length, 12))], k = kit(); looGeo(k, x, 0, z, 0, { room: 1 }); k.done(R.g); R.acts.push({ x, z: z + .75, r: 1.2, label: 'Flush yourself down the toilet', fn: () => flushDown(x, z, 0) }); return (R.loos = [[x, z]]);
 }
