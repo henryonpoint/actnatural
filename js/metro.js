@@ -45,7 +45,7 @@ export function buildMetro(city) {
   }); k.done(city);
 }
 export const metroSpots = () => LINE.filter(L => L.door).map(L => ({ x: L.door.x, z: L.door.z, n: `${L.n} Station`, c: L.c }));
-export function metroActs(o) { for (const L of LINE) if (L.door && abs(L.door.x - P.x) < 4) o(L.door.x, L.door.z, 2, `Subway: ${L.n}`, () => { if (G.heat) { G.lost = (G.lost || 0) + 1; G.play.clearHeat('They lost you on the stairs!'); } SFX.step?.(1); enter(L.door); if (!G.metro) { G.metro = { r: 0, s: {} }; toast('The Wiggle Line. It goes all the way around the city.'); } }, L.door.y); }
+export function metroActs(o) { for (const L of LINE) if (L.door && abs(L.door.x - P.x) < 4) o(L.door.x, L.door.z, 2, `Subway: ${L.n}`, () => { if (G.heat && G.seen) { toast('They would just get on the same train. Get out of sight first!', 1); return; } if (G.heat) { G.lost = (G.lost || 0) + 1; G.play.clearHeat('They lost you on the stairs!'); } SFX.step?.(1); enter(L.door); if (!G.metro) { G.metro = { r: 0, s: {} }; toast('The Wiggle Line. It goes all the way around the city.'); } }, L.door.y); }
 /* ---------- a station ---------- */
 function trainGeo(c) { // three cars, silver with a stripe. Forward is +x
   const g = new Geo(), n = new Geo(); for (const x of [-11.6, 0, 11.6]) { g.box(x, .25, 0, 11.2, 2.75, 2.5, '#dfe6ee'); g.box(x, .1, 0, 10.6, .3, 2.2, INK); g.box(x, 3, 0, 10.8, .16, 2.1, '#b8c2ce'); g.box(x, .62, 0, 11.26, .34, 2.56, c); g.box(x, 2.6, 0, 11.24, .1, 2.54, '#ffd23f'); for (let i = 0; i < 4; i++) { const u = x - 4.1 + i * 2.72; if (i === 1 || i === 3) { } n.box(u, 1.3, 1.26, 1.5, 1.05, .04, '#fff0b8'); g.box(u, 1.24, 1.255, 1.66, .07, .05, INK); g.box(u, 2.35, 1.255, 1.66, .07, .05, INK); } if (x < 11) g.box(x + 5.8, .5, 0, .6, 2.2, 1.7, INK); }

@@ -40,7 +40,7 @@ export const CARS = {
   sedan: { n: 'Beigemobile', L: 4.3, W: 1.9, hb: 1.0, hr: 1.66, zc: -.25, cl: 2.35, top: 30, acc: 13, grip: 8.5, wr: .42, cols: ['#3f7fd5', '#d9dee2', '#b03a4c', '#2f8d70', '#fff1d8', '#e8923d'] },
   sport: { n: 'Zoomerang', L: 4.2, W: 2, hb: .84, hr: 1.34, zc: -.35, cl: 1.9, top: 46, acc: 24, grip: 9.5, wr: .44, cols: ['#ff3d2e', '#1fb7ff', '#a4e22b', '#ff7a1a', '#8a4bff'], wing: 1 },
   pickup: { n: 'Hauler', L: 5.3, W: 2.12, hb: 1.24, hr: 2.1, zc: .42, cl: 1.75, top: 33, acc: 17, grip: 7.8, wr: .56, cols: ['#e8502e', '#2f7fbf', '#fff1d8', '#5b9f3f'], bed: 1 },
-  van: { n: 'Critter Control', L: 4.5, W: 2.06, hb: 1.2, hr: 2.3, top: 32, acc: 17, grip: 8, wr: .44, box: 1, cols: ['#f7f3ea'], cc: 1 },
+  van: { n: 'Critter Control', L: 4.5, W: 2.06, hb: 1.2, hr: 2.3, top: 37, acc: 20, grip: 8, wr: .44, box: 1, cols: ['#f7f3ea'], cc: 1 },
   icecream: { n: 'Ice Cream Truck', L: 4.8, W: 2.16, hb: 1.25, hr: 2.6, top: 29, acc: 14, grip: 7.5, wr: .46, box: 1, cols: ['#fff3e2'], ice: 1 },
   bus: { n: 'City Bus', L: 10, W: 2.7, hb: 1.3, hr: 3.15, top: 26, acc: 10, grip: 7, wr: .56, wz: 2.75, box: 1, cols: ['#2f9fe0', '#f0693f', '#2ba7a0'], bus: 1, snd: .55 },
   moped: { n: 'Putt Putt', L: 1.75, W: .62, hb: .8, hr: .82, top: 23, acc: 15, grip: 10, wr: .3, bike: 1, cols: ['#ff8fb4', '#36b6a8', '#ffd04a', '#ff5b4a'] },
@@ -51,7 +51,7 @@ Object.assign(CARS, {
   speedboat: { n: 'Knot Speeding', L: 7, W: 2.3, hb: .9, hr: .9, top: 46, acc: 19, grip: 2, wr: .5, boat: 1, fast: 1, cols: ['#ff3d2e', '#8a4bff', '#ff7a1a'] },
   sailboat: { n: 'Wind Breaker', L: 6, W: 2.2, hb: .8, hr: .8, top: 17, acc: 6, grip: 2.8, wr: .5, boat: 1, sail: 1, cols: ['#fff1d8', '#5fc4dc', '#f2b56b'] },
   heli: { n: 'Chop Suey', L: 4.6, W: 2, hb: 1.3, hr: 2.3, top: 38, acc: 14, grip: 3, wr: .4, fly: 1, cols: ['#ff5b4a', '#ffc21f', '#36b6a8'] }
-}); CARS.police = { ...CARS.sedan, n: 'Police Cruiser', top: 36, acc: 19, cols: ['#27396f'], police: 1 };
+}); CARS.police = { ...CARS.sedan, n: 'Police Cruiser', top: 42, acc: 23, cols: ['#27396f'], police: 1 };
 CARS.kart = { n: 'Go-kart', L: 2.1, W: 1.3, hb: .5, hr: .5, top: 31, acc: 23, grip: 8.8, wr: .3, kart: 1, cols: ['#ff3d2e', '#1fb7ff', '#a4e22b', '#8a4bff', '#ff7a1a', '#ff8fb4'] };
 CARS.limo = { ...CARS.sedan, n: 'Stretch Goal', L: 7.4, cl: 5.2, zc: -.4, hr: 1.72, top: 36, acc: 14, cols: ['#23262e'] };
 CARS.monster = { ...CARS.pickup, n: 'Big Dumb Truck', geo: 'pickup', lift: .85, W: 2.7, hb: 2, hr: 2.81, wr: .95, top: 36, acc: 19, grip: 8, cols: ['#a4e22b'] };

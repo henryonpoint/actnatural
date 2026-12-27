@@ -33,6 +33,8 @@ import { GROCER, grocDraw } from './grocer.js';
 import { buildAirport, airportTick, paneOff } from './airport.js';
 import { serveKey } from './attend.js';
 import { splashTick } from './splash.js';
+import { foodTick } from './foodrun.js';
+import { searchT } from './hunt.js';
 import { cabinLive, outsideCam, planeNow, hideMist } from './aloft.js';
 import { buildMetro, metroSpots, METRO } from './metro.js';
 import { robDots } from './rob.js';
@@ -349,7 +351,7 @@ function camera(dt) {
 /* ---------- hud ---------- */
 const ho = {}, put = (e, k, v) => { if (ho[k] !== v) { ho[k] = v; e.textContent = v; } }, show = (e, k, v) => { if (ho[k] !== v) { ho[k] = v; e.classList.toggle('hide', !v); } };
 function hud(dt) {
-  const act = G.act, o = G.obj, of = G.life ? null : G.offer || G.offers[0], lim = 6 + G.heat * 1.6; put(el.coins, 'c', '$' + G.coins); put(el.bag, 'b', `${G.snacks.length}/${G.cap}`); show(el.obj, 'o', !!(o || of));
+  const act = G.act, o = G.obj, of = G.life ? null : G.offer || G.offers[0], lim = searchT(); put(el.coins, 'c', '$' + G.coins); put(el.bag, 'b', `${G.snacks.length}/${G.cap}`); show(el.obj, 'o', !!(o || of));
   if (o || of) { put(el.obj.firstElementChild, 'ot', tr(o ? (o.title || G.mission?.n || '') : 'Next up')); let t = o ? (typeof o.t === 'function' ? o.t() : o.t) : of.lair ? 'See Mo in the lair. Any manhole will do.' : of.hint; const T = o || of; if (T.x < 900 && !P.in && (o || !of.lair)) t += `  ${Math.round(hypot(T.x - P.x, T.z - P.z))} m`; put(el.obj.lastElementChild, 'os', tr(t)); }
   if (ho.h !== G.heat) { ho.h = G.heat; [...el.heat.children].forEach((s, i) => s.classList.toggle('on', i < G.heat)); } el.heat.classList.toggle('cool', G.heat > 0 && !G.seen);
   el.cov.style.width = (G.heat ? max(0, 100 - G.unseen / lim * 100) : G.sus * 100) + '%'; el.cov.style.background = G.heat ? (G.seen ? '#ff5b3a' : '#7fd8ff') : G.sus > .66 ? '#ff5b3a' : G.sus > .33 ? '#ff9f2e' : '#ffc93d'; put(el.covt, 'ct', G.heat && P.in === 'room' && raid()?.msg ? raid().msg : G.heat ? (G.seen ? 'They see you!' : 'Stay hidden') : 'Suspicion'); put(el.covp, 'cp', G.heat || G.sus < .02 ? '' : G.sus > .66 ? 'Act natural!' : G.sus > .33 ? 'Hmm...' : 'Fine'); el.en.style.width = P.energy * 100 + '%'; { const h = P.energy < .22 ? 2 : P.energy < .5 ? 1 : 0; if (ho.eh !== h) { ho.eh = h; $('#en').dataset.h = h; $('#ent').textContent = h > 1 ? 'Starving! Eat (R)' : h ? 'Peckish' : 'Energy'; if (h > 1 && G.state === 'play') { SFX.moo(); toast('Your belly growls. Eat something to keep running.', 1); } } }
@@ -363,7 +365,7 @@ export function sim(dt) {
   G.t += dt; const S = G.state;
   if (S === 'play') { G.day = (G.day + dt / 780 * (nightV > .5 ? 2 : 1)) % 1; gamepad(dt); play.update(dt); snd.mode = G.heat || G.slide?.fast ? 'chase' : P.car ? 'drive' : 'walk'; }
   else { siren(0); engine(false, 0, 0, 0); if (S === 'title' || G.back === 'title') play.ambient(dt); if (S === 'dialog') typeLine(dt); if (S === 'mini') fun.miniStep(dt); if (S === 'spar') sparStep(dt); if (S === 'cook') cookStep(dt); if (S === 'custom') customStep(dt); if (S === 'menu') pcTick(dt); }
-  splashTick(dt); codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
+  splashTick(dt); foodTick(dt); codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
 }
 G.sim = sim; G.thumb = thumb;
 let FAR0 = 0; const PALE = new THREE.Color('#eef2fb');

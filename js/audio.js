@@ -37,6 +37,7 @@ export function jet(vol, v, air, thr = .6, muff = 1) { if (!A || !J) return; con
 const min2 = (a, b) => a < b ? a : b;
 export const S = {
   thud: (v = 1) => { thump(rnd(80, 130), 38, .16, .5 * v); rumble(.2, { f: 700, to: 90, v: .7 * v }); },
+  rotor: (v = 1) => { thump(78, 44, .07, .5 * v); hiss(.05, { f: 420, q: .8, v: .3 * v }); },
   geyser: (v = 1) => { thump(90, 28, .5, .8 * v); rumble(1.2, { f: 1600, to: 120, v: 1.3 * v }); hiss(1.5, { f: 2600, to: 500, q: .5, v: .55 * v, type: 'lowpass' }); hiss(2.4, { f: 5200, to: 1800, q: .5, v: .3 * v, t: .35 }); for (let i = 0; i < 12; i++) hiss(.08, { f: rnd(700, 2400), q: 2, v: .22 * v, t: .7 + Math.random() * 1.5 }); }, spray2: (v = 1) => hiss(.4, { f: 2400, to: 900, q: .5, v: .22 * v }),
   note: f => { tone(f, .7, { type: 'triangle', v: .34 }); tone(f * 2, .4, { v: .08 }); }, ding: () => { tone(988, .5, { v: .2 }); tone(784, .7, { v: .2, t: .18 }); },
   moo: () => { tone(150, .9, { type: 'sawtooth', to: 112, v: .3, lp: 620, a: .12 }); tone(152, .9, { type: 'triangle', to: 110, v: .3, a: .1 }); },
