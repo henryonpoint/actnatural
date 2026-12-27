@@ -16,7 +16,8 @@ import { warp, mkCar } from './play.js';
 import { wage, rank } from './work.js';
 import { DEST, HOME, pilot, piloting, makePlane, posePlane, planeOff, startOf, myJet, livery, walking, sitDown, quitFlight, autoPilot, setCabin } from './airport.js';
 import { warm } from './smash.js';
-import { MESS, setMess, messNow, picked, wrecks, bestFor } from './chaos.js';
+import { whenFree } from './oops.js';
+import { MESS, setMess, messNow, picked, bold, bestFor } from './chaos.js';
 import { skyRide, gateBird, takeBird, birdGone, giveBack, birdDoor, quiet } from './island.js';
 import { startService, serviceTick, endService } from './attend.js';
 import { takeOff, autoStep, flightLeft, skipToLanding, stopAuto, windowSeat, frontSeat, bailOut, dockAt, docked, rolling, planeNow, onQuiet } from './aloft.js';
@@ -198,15 +199,15 @@ export function travelActs(o) {
   const s = spots.school; if (s) o(s.x, s.z, 3, 'Ask Captain Skye about flying', captain);
 }
 /* ---------- the pilot job ---------- */
-const payFor = k => round(50 + DEST[k].c * .9), score = r => clamp((r.smooth * .45 + r.rings / max(1, r.of) * .35 + r.centre * .2) - r.bumps * .1, .1, 1), starry = q => '★★★★★'.slice(0, round(q * 5)) + '☆☆☆☆☆'.slice(0, 5 - round(q * 5));
+const payFor = k => round(50 + DEST[k].c * .9), score = r => clamp(r.smooth * .45 + r.rings / max(1, r.of) * .35 + r.centre * .2, .1, 1), starry = q => '★★★★★'.slice(0, round(q * 5)) + '☆☆☆☆☆'.slice(0, 5 - round(q * 5));
 function captain() {
   if (G.mission) { toast('Finish your mission first.', 1); return; } if (G.heat) { toast('"Come back without the sirens."', 1); return; } const n = (G.shifts || {}).pilot || 0; if (!G.pilot) { choices('Captain Skye', '"You want to FLY one? Love it. One loop around the airport, through the rings, and back down in one piece. Do that and you are hired."', [['Take the test flight', () => test()], ['How do I fly?', () => say(['captain', 'Hold Space to speed up. When you are fast, press S to pull the nose up.'], ['captain', 'In the air, S is nose up, W is nose down, A and D turn. Let go and she flies level.'], ['captain', 'To land, line up with the runway, come down gently, then hold C to brake. Soft landings pay better.'])], ['Maybe later', () => { }]]); return; }
   choices('Captain Skye', `"Where are we flying today?" ${['Trainee', 'Regular', 'Pro', 'Star', 'Legend'][rank('pilot')]} pilot, ${n} ${n === 1 ? 'flight' : 'flights'}. Smooth landings and rings pay more.`, [...ids.map(k => [`Fly to ${DEST[k].n}`, () => job(HOME, k), `Pays about $${round(payFor(k) * [1, 1.5, 2.25, 3.5, 5][rank('pilot')])}`]), ['Just practice', () => test(1), 'One loop around the airport'], [`Crash damage: ${MESS[messNow().lvl].n}`, () => setTimeout(() => damage(captain), 0), 'How much breaks when you hit something'], ['Serve drinks and snacks instead', attendant, 'The flight attendant job']]);
 }
 // how much breaks: asked once, before the first flight. After that it is in the menu, and Captain Skye has it too
 const NAMES = ['Off', 'Low', 'Medium', 'High'];
-export function damage(go, d = messNow().lvl) { choices('Crash damage', `When a plane hits a building, how much should break? Nobody gets hurt, and everything mends itself after about ten minutes.${picked() ? ` It is ${MESS[d].n} right now.` : ''}`, MESS.map((M, i) => [NAMES[i], () => { setMess(i); G.messT?.(); if (i) warm(); go?.(); }, M.d + (i === bestFor() ? ' Best for this device.' : '')])); }
-const ask = go => { if (!picked()) { damage(go); return; } if (wrecks()) warm(); go(); };
+export function damage(go, d = messNow().lvl) { choices('Crash damage', `When a plane hits a building, how much should break? Nobody gets hurt, nobody gets a bill, and it stays broken until you ask for a reset.${picked() ? ` It is ${MESS[d].n} right now.` : ''}`, MESS.map((M, i) => [NAMES[i], () => { setMess(i); G.messT?.(); if (i) warm(); go?.(); }, M.d + (i === bestFor() ? ' Best for this device.' : '')])); }
+const ask = go => { if (!picked()) { damage(go); return; } if (bold()) warm(); go(); };
 const LOOP = [[430, 38, 1350], [560, 62, 1290], [600, 78, 1120], [500, 84, 900], [250, 86, 790], [0, 84, 770], [-250, 82, 790], [-500, 74, 900], [-610, 62, 1130], [-560, 48, 1310], [-420, 26, 1350]], TOUR = [[430, 38, 1350], [560, 62, 1290], [610, 84, 1100], [560, 96, 700], [420, 98, 330], [250, 96, 60], [0, 96, -90], [-240, 96, 40], [-330, 96, 320], [-420, 92, 700], [-600, 80, 1000], [-650, 60, 1220], [-560, 44, 1340], [-430, 26, 1350]];
 /* ---------- the other job on board: drinks and snacks ---------- */
 export function attendant() {
@@ -222,7 +223,7 @@ function job2(from, k) {
   const home = k === 'home', to = home ? HOME : DEST[k]; if (P.in) dropR(); toast(PK(['"Ladies and gentlemen, this is your captain. MRRRGH."', '"Welcome aboard. I have done this at least once."'])); pilot(from, to, { title: `Flight to ${home ? 'the city' : to.n}`, end(r) {
     const place = () => { if (home) back(); else { warp(to.out[0], to.out[1], to.hy); P.h = to.up > 0 ? PI : 0; G.setCam(P.h, .22); } }; if (!r) { from === HOME ? back() : (warp(from.out[0], from.out[1], from.hy), G.setCam(from.up > 0 ? PI : 0, .22)); toast('You park the plane and tiptoe away. The passengers take the bus.'); return; }
     place(); const q = score(r); G.flights = (G.flights || 0) + 1; if (!home) { G.pport ||= { st: {} }; G.pport.st[k] = (G.pport.st[k] || 0) + 1; G.away = { k, bag: -1 }; } wage('pilot', round(payFor(home ? Object.keys(DEST).find(e => DEST[e] === from) || 'isle' : k) * (.45 + q * .75)), `${starry(q)}  ${r.smooth > .8 ? 'Smooth as butter.' : r.smooth > .4 ? 'A little bouncy.' : 'They kissed the ground.'}`); save();
-    if (!home) setTimeout(() => { if (G.state === 'play' && !P.in) choices(`Welcome to ${to.n}`, `Rings ${r.rings} of ${r.of}. Landing ${starry(r.smooth)}`, [['Fly the plane back home', () => job(to, 'home'), 'Another flight, another paycheck'], ['Stay and look around', () => toast('The desk by the runway takes you home whenever you like.')]]); }, 2600);
+    if (!home) setTimeout(() => whenFree(() => { if (!P.in) choices(`Welcome to ${to.n}`, `Rings ${r.rings} of ${r.of}. Landing ${starry(r.smooth)}`, [['Fly the plane back home', () => job(to, 'home'), 'Another flight, another paycheck'], ['Stay and look around', () => toast('The desk by the runway takes you home whenever you like.')]]); }), 2600);
   } });
 }
 export const inner = { job, test, job2, test2, attendant, captain, go, landNow, trip: () => trip };

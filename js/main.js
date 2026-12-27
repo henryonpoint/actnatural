@@ -33,7 +33,7 @@ import { GROCER, grocDraw } from './grocer.js';
 import { buildAirport, airportTick, paneOff } from './airport.js';
 import { serveKey } from './attend.js';
 import { smashTick } from './smash.js';
-import { chaosTick, mess } from './chaos.js';
+import { chaosTick, messNow } from './chaos.js';
 import { damage } from './terminal.js';
 import { foodTick } from './foodrun.js';
 import { plateTick } from './plate.js';
@@ -83,6 +83,7 @@ import { craneFocus } from './crane.js';
 import { gpsTick, openGps, gpsLine } from './gps.js';
 import { GARAGE } from './garage.js';
 import { AIRHOUSE } from './airhouse.js';
+import { OOPS } from './oops.js';
 import { DEALER, parkMine, keepMine, garage, myCars } from './dealer.js';
 import { touchDown, touchTick, trayButton } from './touch.js';
 import { eyeCam, eyes, toggleEyes, viewButton, viewLabel } from './view.js';
@@ -157,7 +158,7 @@ async function boot() {
   await step1(15, 'Painting storefronts'); makeMats(); initMats();
   await step1(40, 'Stacking skyscrapers'); city = buildCity(scene);
   { const d = spots.doors.find(d => d.name === 'Tale Waggers Books' && d.z > 100) || spots.doors.find(d => d.kind === 'shop'); d.kind = 'pets'; d.name = 'Paws & Claws'; spots.petshop = { x: d.x, z: d.z + d.nz * 1.5 }; const g = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 1.25), new THREE.MeshBasicMaterial({ map: petSign() })); g.position.set(d.x - d.nx * .75, 4.97, d.z - d.nz * .72); g.rotation.y = atan2(d.nx, d.nz); city.add ? city.add(g) : scene.add(g); }
-  { Object.assign(PLACE, DEALER, FIFI, LEO, HALL, GROCER, PORT, METRO, MUSEUMS, GARAGE, AIRHOUSE, EVID); evidLoad(); const q = setupWorld(); city.add(...q, ...setupPlaces(), ...setupPho()); setupHomes(city); buildHall(city); spots.doors.push(spots.late); buildFronts(city); buildOutside(city); buildSki(city); buildFar(city); buildAirport(city); buildAbroad(city); buildCaros(city); buildMetro(city); buildKart(city); buildFair(city); }
+  { Object.assign(PLACE, DEALER, FIFI, LEO, HALL, GROCER, PORT, METRO, MUSEUMS, GARAGE, AIRHOUSE, OOPS, EVID); evidLoad(); const q = setupWorld(); city.add(...q, ...setupPlaces(), ...setupPho()); setupHomes(city); buildHall(city); spots.doors.push(spots.late); buildFronts(city); buildOutside(city); buildSki(city); buildFar(city); buildAirport(city); buildAbroad(city); buildCaros(city); buildMetro(city); buildKart(city); buildFair(city); }
   await step1(65, 'Filling the harbor'); buildWater(); buildSkyline();
   await step1(72, 'Inflating the cars'); warmCars(); await step1(82, 'Waking up the city'); buildProps(); buildCarts(); buildLair(); lairWings(lair); buildMisc(); gfx.city = city; buildSewer(lair);
   crowd = G.crowd = new Crowd(scene, 110); setHero(G.hero || G.look, 1);
@@ -286,7 +287,7 @@ export function closeSheets() { if (G.state !== 'menu') return; bagShut(); if (!
 $('#petb').onclick = () => { if (G.back === 'title') return; closeSheets(); pets.openPets(); };
 $('#bagb').onclick = () => { if (G.state === 'play') openPack(); };
 $('#pb2').onclick = () => snap(); $('#phb').onclick = () => openPhone(); $('#frb').onclick = () => G.state === 'play' && openCrew(); $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
-const messT = G.messT = () => { $('#messb').textContent = 'Crash damage: ' + mess().n; }; setTimeout(messT, 0); $('#messb').onclick = () => { closeSheets(); damage(); }; $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
+const messT = G.messT = () => { $('#messb').textContent = 'Crash damage: ' + messNow().n; }; setTimeout(messT, 0); $('#messb').onclick = () => { closeSheets(); damage(); }; $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
 $('#unstick').onclick = () => { if (G.back !== 'title') { if (P.in === 'room') { G.play.warp(1300, 3); closeSheets(); return; } if (P.car) play.exitCar(true); play.warp(P.in ? LX : -64, P.in ? 0 : 91); } closeSheets(); };
 $('#wipe').onclick = e => { if (e.target.dataset.s) { G.wiped = true; try { localStorage.removeItem(KEY); } catch { } location.reload(); } else { e.target.dataset.s = 1; e.target.textContent = 'Sure? Press again'; } };
 $('#how').onclick = () => { G.back = 'title'; openSheet('pause'); };
