@@ -33,7 +33,7 @@ import { roofActs } from './outside.js';
 import { parkActs, rented } from './carpark.js';
 import { houseActs } from './airhouse.js';
 import { softRub } from './chaos.js';
-import { over, upside, lying, posed, shoved, flipStep, flipBack, flipActs } from './flip.js';
+import { over, upside, lying, posed, flipStep, flipBack, flipActs } from './flip.js';
 import { loopDrive } from './island.js';
 import { openGps, gpsTick } from './gps.js';
 import { garage, dealerTick } from './dealer.js';
@@ -167,7 +167,7 @@ function carPairs() {
     const a = cars[i], b = cars[j]; if (a.mode === b.mode && (a.mode === 'parked' || a.mode === 'traffic') || a.mode === 'parked' && b.mode === 'traffic' || a.mode === 'traffic' && b.mode === 'parked') continue; const dx = b.x - a.x, dz = b.z - a.z, R2 = (a.S.L + b.S.L) / 2; if (dx * dx + dz * dz > R2 * R2 || abs(a.y - b.y) > 1.5) continue;
     const oa = a.S.L / 2 - a.S.W / 2, ob = b.S.L / 2 - b.S.W / 2; let best = 0, nx, nz, pa, pb; for (const p of [oa, 0, -oa]) for (const q of [ob, 0, -ob]) { const x = b.x + sin(b.h) * q - a.x - sin(a.h) * p, z = b.z + cos(b.h) * q - a.z - cos(a.h) * p, d = hypot(x, z), o = a.r + b.r - d; if (o > best) { best = o; nx = x / (d || 1); nz = z / (d || 1); pa = p; pb = q; } } if (!best) continue;
     const ma = a.type === 'bus' ? 3 : 1, mb = b.type === 'bus' ? 3 : 1, t = ma + mb, vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; a.x -= nx * best * mb / t; a.z -= nz * best * mb / t; b.x += nx * best * ma / t; b.z += nz * best * ma / t; if (vn >= 0) continue;
-    const J = -vn * 1.35 / t; a.vx -= nx * J * mb; a.vz -= nz * J * mb; b.vx += nx * J * ma; b.vz += nz * J * ma; shoved(b, nx, nz, J * ma); shoved(a, -nx, -nz, J * mb); b.w += clamp((nx * cos(b.h) - nz * sin(b.h)) * pb * J * .22, -3, 3); a.w -= clamp((nx * cos(a.h) - nz * sin(a.h)) * pa * J * .14, -2, 2);
+    const J = -vn * 1.35 / t; a.vx -= nx * J * mb; a.vz -= nz * J * mb; b.vx += nx * J * ma; b.vz += nz * J * ma; b.w += clamp((nx * cos(b.h) - nz * sin(b.h)) * pb * J * .22, -3, 3); a.w -= clamp((nx * cos(a.h) - nz * sin(a.h)) * pa * J * .14, -2, 2);
     if (vn < -3 && (a === P.car || b === P.car)) { a.hit && a.hit(-vn); b.hit && b.hit(-vn); } if (vn < -3) { crashFx(P.car === b ? b : a, -vn, a.x + nx * a.r, a.z + nz * a.r); for (const c of [a, b]) if (c.mode === 'traffic') { SFX.horn(); emote(c.x, 2.6, c.z, '!'); } } for (const c of [a, b]) if (c.mode === 'traffic' || c.mode === 'parked') { c.mode = 'loose'; unslot(c); }
   }
 }

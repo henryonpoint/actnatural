@@ -1,4 +1,4 @@
-// Cars that get hit hard enough go over: onto one side, onto the roof, and sometimes all the way round. Then somebody has to push them back.
+// Cars that get hit by a plane, or by what a plane blows up, go over. Cars bumping into each other never do. They land onto one side, onto the roof, and sometimes all the way round. Then somebody has to push them back.
 import { G, P, cars, crowd, toast, burst, PK, rr } from './main.js';
 import { groundH, pushOut } from './city.js';
 import { puff } from './play.js';
@@ -13,8 +13,6 @@ export const lying = c => { const s = abs(sin(c.fl)), k = abs(cos(c.fl)); return
 export function posed(c, g) { if (!c.fl) return; const a = c.fl, h = H2(c), e = W2(c) * abs(sin(a)) + h * abs(cos(a)), s = sin(a) * h; g.position.x += cos(c.h) * s; g.position.z -= sin(c.h) * s; g.position.y += e - cos(a) * h; g.rotation.z += a; }
 const wake = c => { if (c.mode === 'traffic' && !c.rd) { const p = crowd.add({ x: c.x + cos(c.h) * 2.4, z: c.z - sin(c.h) * 2.4, y: c.y }); if (p) { p.st = 'flee'; p.tm = 5; p.fa = c.h + Q; p.y = c.y; } SFX.scream(rr(.8, 1.3)); if (hypot(c.x - P.x, c.z - P.z) < 40) toast(PK(['"I am fine! My sandwich is not!"', '"Which way is up?!"', '"This is NOT how I parked it."', '"My coffee is on the ceiling!"'])); } if (c.mode === 'traffic' || c.mode === 'parked') { c.mode = 'loose'; if (c.slot) { c.slot.car = null; c.slot.off = G.t + 90; c.slot = null; } } };
 export function tip(c, w, up = 0) { if (!can(c) || c === P.car && (G.krace || G.race)) return; wake(c); c.fl ||= 1e-4 * sign(w); c.fv = max(-11, min(11, (c.fv || 0) + w)); c.fix = 0; c.ly = 0; if (up) { c.vy = max(c.vy || 0, up); c.on = false; c.airT = 0; c.y += .08; } }
-// car c has just been shoved dv along the direction n. A push from the side is what does it
-export function shoved(c, nx, nz, dv) { if (!can(c)) return; const s = nx * cos(c.h) - nz * sin(c.h), mine = c === P.car, big = c.type === 'bus' ? 1.7 : 1, k = abs(s) * dv / big; if (k > (mine ? 9.5 : 6.4)) tip(c, -sign(s) * min(9, 2.4 + k * .3), min(8, 2 + dv * .22)); else if (!mine && dv / big > 13 && random() < .5) tip(c, (random() < .5 ? -1 : 1) * rr(3.4, 6), 5); }
 export function flipBack(c) { if (!upside(c)) return; c.fix = -sign(norm(c.fl)) || 1; c.vy = 3.4; c.on = false; c.y += .05; SFX.grab(); P.sw = .3; toast(PK(['HEAVE! And over she goes.', 'You are stronger than you look.', 'One, two, three, FLIP!'])); G.flips = (G.flips || 0) + 1; }
 export function flipActs(o) { if (P.car || P.in) return; for (const c of cars) if (upside(c) && !c.fv && abs(c.x - P.x) < 6 && abs(c.z - P.z) < 6 && abs(c.y - P.y) < 2.6) o(c.x, c.z, max(2.6, c.S.L / 2 + 1.2), 'Flip the car back over', () => flipBack(c)); }
 // a small world of its own while the car is not on its wheels
