@@ -1,4 +1,5 @@
 // Interiors. Every door in the city leads to one of these. A room is built when you walk in and thrown away when you leave.
+import { evidDesk, says } from './evid.js';
 import { placeAll, openDecor } from './decor.js';
 import * as THREE from 'three';
 import { arrive, homeAt, doorbell } from './visit.js';
@@ -184,7 +185,7 @@ function jail(S) {
   const { b, bs, c, act, npc, sign, R, talk, s } = S, bar = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / .42); for (let i = 0; i <= n; i++) c(x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .055, 3.4, '#7a8698'); for (const y of [.12, 1.7, 3.3]) b((x0 + x1) / 2, y, (z0 + z1) / 2, Math.abs(x1 - x0) + .16, .12, Math.abs(z1 - z0) + .16, '#5a6678', .03); s((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) + .2, Math.abs(z1 - z0) + .2, 4); };
   bar(-7.4, 1.4, -1.6, 1.4); bar(-1.6, -5.4, -1.6, 1.4); bs(-6.2, .5, -4.4, 2.4, .16, 1.4, '#8a96a8'); b(-6.2, .66, -4.4, 2.3, .22, 1.3, '#fff4e0', .1); b(-7, .86, -4.4, .6, .2, 1, '#8fd8ee', .09); for (const x of [-7.2, -5.2]) c(x, 0, -3.9, .06, .5, '#5a6678'); c(-2.5, 0, -4.8, .34, .5, '#fff', .42); c(-2.5, .5, -4.8, .44, .1, '#dfe6ee'); b(-4.4, 1.3, -5.42, 1.3, 1.7, .06, '#ff8a5a', .02); b(-4.4, 1.5, -5.38, 1, 1, .05, '#8fe3f2', .02); sign('Hang in there', -4.4, 1.5, -5.33, 1.1, .3, '#ff8a5a', '#fff');
   for (let i = 0; i < 9; i++) b(-6.9 + i * .16 + (i > 3 ? .12 : 0), 2.4, -5.45, .05, .45, .04, '#5a6678', .01); bs(4, 0, -3, 3.6, 1.05, 1.1, '#4a5f8a'); b(4, 1.05, -3, 3.8, .1, 1.3, '#fff4e0'); b(3.2, 1.15, -3, .7, .5, .2, '#2a2438'); c(5, 1.15, -3, .13, .22, '#ff6b4a'); sign('Police station', 3.4, 3.05, -5.42, 5, 1, '#22346a', '#ffd04a', 'Shrikhand'); plant(S, 6.7, 4.6); bs(6.8, 0, .6, .8, .5, 3, '#8a5a3c');
-  const q = npc(4, -4.2, { law: 1 }); if (q) q.fixed = 1; if (!G.cell) { talk(4, -1.7, 'Act natural', ['"Lost property? We have eleven hats and a tuba."', '"If you see a gator, call us. Tall? Green? No reason."', '"Nice coat, sir."']); return; }
+  const q = npc(4, -4.2, { law: 1 }); if (q) q.fixed = 1; if (!G.cell) { talk(4.4, -1.7, 'Act natural', says()); evidDesk(S, q); return; }
   const g = npc(1, 3.4, { law: 1, path: [[1.2, 3.4], [-6.4, 3.4], [.6, 3.4], [.6, -3.6]], post: 1, calm: 1, sp: 1 }); act(-6.1, -3, 1.7, 'Sleep until they let you out', () => release());
   const dig = act(-4.4, -4.6, 1.5, 'Dig behind the poster with a spoon', () => { if (G.cell.cd > G.t) return; G.cell.cd = G.t + 1.3; if (g && inCone(g, 7.5, P.x, P.z)) { G.cell.n = 0; toast('"What was that scraping?" He patched the hole. Wait until he looks away.', 1); SFX.bust(); return; } G.cell.n++; SFX.clank(); burst(P.x, 1.6, P.z - .5, 12, ['#b9aeb8', '#8a96a8'], .12, 3); if (G.cell.n >= 5) release(1); else toast(PK(['Scrape scrape.', 'Tiny rocks. Big dreams.', 'You can smell the sewer. Beautiful.']) + ` ${5 - G.cell.n} to go`); }); dig.big = 1;
 }

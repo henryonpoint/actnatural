@@ -1,0 +1,2 @@
+// What the officer at the desk says when he has something of yours downstairs.
+export const inside = (n, i) => n || i ? [`"Lost property? Yes. We have ${n ? `$${n}` : `${i} things`} downstairs. It belongs to somebody with a very guilty tail."`, '"The evidence room is right behind me. Lasers, cameras, the works. Nobody has EVER got in."', '"I turn around for my coffee now and then. The key card is perfectly safe on my desk."'] : ['"Lost property? We have eleven hats and a tuba."', '"If you see a gator, call us. Tall? Green? No reason."', '"Nice coat, sir."'];

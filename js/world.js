@@ -1,4 +1,5 @@
 // Life outside the city, and trouble everywhere: country drivers, porch loot, cows, crimes, the police station and jail.
+import { seize } from './evid.js';
 import * as THREE from 'three';
 import { spots, mats, Geo, pushOut, groundH, losClear } from './city.js';
 import { landH, roadPts, nearRoad } from './terrain.js';
@@ -54,7 +55,7 @@ export function worldActs(o) {
 }
 /* ---------- arrest and jail ---------- */
 export function arrest() {
-  const lost = G.coins, n = G.snacks.length; G.arrests = (G.arrests || 0) + 1; G.coins = 0; G.snacks = []; G.heat = 0; G.sus = 0; G.law = 0; endJob(); for (const p of [...crowd.list]) if (p.role === 'agent') crowd.remove(p); for (const c of cars) if (c.mode === 'copstop' || c.mode === 'cop') c.sunk = true; const d = spots.jail; G.cell = { n: 0, cd: 0 }; enterRoom(d); warp(1300 - 4.6, -1.5, 0); banner('Busted!', lost || n ? `They took ${[lost ? '$' + lost : '', n ? `${n} item${n > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ')}. Your safe is still safe.` : 'You had nothing on you. Smart.', 4200); save();
+  const lost = G.coins, n = G.snacks.length; G.arrests = (G.arrests || 0) + 1; const kept = [...G.snacks]; seize(lost, kept); G.coins = 0; G.snacks = []; G.heat = 0; G.sus = 0; G.law = 0; endJob(); for (const p of [...crowd.list]) if (p.role === 'agent') crowd.remove(p); for (const c of cars) if (c.mode === 'copstop' || c.mode === 'cop') c.sunk = true; const d = spots.jail; G.cell = { n: 0, cd: 0 }; enterRoom(d); warp(1300 - 4.6, -1.5, 0); banner('Busted!', lost || n ? `They took ${[lost ? '$' + lost : '', n ? `${n} item${n > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ')}. Your safe is still safe, and the rest is in the evidence room at the police station.` : 'You had nothing on you. Smart.', 4200); save();
 }
 export function release(t) { G.cell = null; const d = spots.jail; if (t) { G.escaped = (G.escaped || 0) + 1; G.play.leaveRoom(); toLair(); banner('Jailbreak!', 'You tunnelled all the way home. Check your safe.', 3600); SFX.win(); } else { G.play.leaveRoom(); popOut(d); G.day = (G.day + .22) % 1; banner('Free to go', 'Your safe at home still has everything you stashed.', 3600); SFX.clear(); } save(); }
 /* ---------- every frame ---------- */
