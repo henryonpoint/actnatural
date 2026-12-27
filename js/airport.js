@@ -18,7 +18,8 @@ export const DEST = {
   yep: { n: 'Mount Yep', c: 50, col: '#3f7fd5', r: [250, -446], y: .9, hut: [250, -460], deck: 1, bridge: [250, -464, -496], gift: 'cocoa', d: 'Snow. Lots of snow.' },
   bistro: { n: 'Croissant City', c: 80, col: '#d5487f', r: [ABROAD.bistro[0], ABROAD.bistro[1] + 193], y: 2.2, hut: [ABROAD.bistro[0], ABROAD.bistro[1] + 176], far: 1, gift: 'croissant', d: 'Boulevards, bread, and the Louvre.' },
   sands: { n: 'Sandy Triangles', c: 90, col: '#e0922a', r: [ABROAD.sands[0], ABROAD.sands[1] + 67], y: 2.4, hut: [ABROAD.sands[0], ABROAD.sands[1] + 50], far: 1, gift: 'mask', d: 'Very old. Very pointy.' },
-  bloom: { n: 'Blossom Island', c: 100, col: '#ff7aa8', r: [ABROAD.bloom[0], ABROAD.bloom[1] + 67], y: 2.2, hut: [ABROAD.bloom[0], ABROAD.bloom[1] + 50], far: 1, gift: 'snowglobe', d: 'Pink trees and neon lights.' }
+  bloom: { n: 'Blossom Island', c: 100, col: '#ff7aa8', r: [ABROAD.bloom[0], ABROAD.bloom[1] + 67], y: 2.2, hut: [ABROAD.bloom[0], ABROAD.bloom[1] + 50], far: 1, gift: 'snowglobe', d: 'Pink trees and neon lights.' },
+  asia: { n: 'Hong Kong Island', c: 110, col: '#c2307a', r: [ABROAD.asia[0], ABROAD.asia[1] + 268], y: 2.2, hut: [ABROAD.asia[0], ABROAD.asia[1] + 251], far: 1, gift: 'teddy', d: 'Hong Kong, Japan, China, Thailand, Singapore, Malaysia.' }
 };
 export const HOME = { n: 'home', r: [RUNWAY.x, RUNWAY.z], y: AIR.y };
 /* ---------- planes ---------- */

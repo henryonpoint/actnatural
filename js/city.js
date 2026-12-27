@@ -105,8 +105,15 @@ export function losClear(ax, ay, az, bx, by, bz) {
 /* ---------- geometry builder ---------- */
 const C = new THREE.Color();
 export const rgb = c => { C.set(c); return [C.r, C.g, C.b]; };
+// a list of numbers that grows. Plain arrays took four times the memory, and phones ran out
+class Buf {
+  constructor() { this.a = new Float32Array(192); this.length = 0; }
+  room(n) { const l = this.length + n; if (l > this.a.length) { const b = new Float32Array(Math.max(l, Math.ceil(this.a.length * 1.6))); b.set(this.a.subarray(0, this.length)); this.a = b; } return this.a; }
+  push(...v) { const a = this.room(v.length); for (let i = 0; i < v.length; i++) a[this.length++] = v[i]; }
+}
+const gm = new THREE.Matrix4(), gn = new THREE.Matrix3(), gp = new THREE.Vector3(), gs = new THREE.Vector3(), gq = new THREE.Quaternion(), ge = new THREE.Euler();
 class Geo {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
+  constructor() { this.p = new Buf(); this.n = new Buf(); this.u = new Buf(); this.c = new Buf(); }
   quad(a, b, c, d, uv, col, col2) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (nx * nx + ny * ny + nz * nz < 1e-12) { const wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; nx = wy * vz - wz * vy; ny = wz * vx - wx * vz; nz = wx * vy - wy * vx; if (nx * nx + ny * ny + nz * nz < 1e-12) ny = 1; } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -124,16 +131,18 @@ class Geo {
     if (y > .4) this.quad([a, y, e], [b, y, e], [b, y, f], [a, y, f], [0, 0, 1, 0, 1, 1, 0, 1], col);
   }
   add(g, x = 0, y = 0, z = 0, col = '#fff', sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) {
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
-    const q = (g.index ? g.toNonIndexed() : g.clone()), wide = a => { if (!a || a.itemSize === 3 && !a.normalized) return a; const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } return new THREE.BufferAttribute(f, 3); }; q.setAttribute('normal', wide(q.attributes.normal)); if (q.attributes.color) q.setAttribute('color', wide(q.attributes.color)); q.applyMatrix4(m); const k = rgb(col || '#fff'), P = q.attributes.position.array, M = q.attributes.normal.array, K = col === null && q.attributes.color ? q.attributes.color.array : null;
-    for (let i = 0; i < P.length; i++) { this.p.push(P[i]); this.n.push(M[i]); }
-    for (let i = 0; i < P.length / 3; i++) { this.u.push(0, 0); K ? this.c.push(K[i * 3], K[i * 3 + 1], K[i * 3 + 2]) : this.c.push(...k); }
+    const E = gm.compose(gp.set(x, y, z), gq.setFromEuler(ge.set(rx, ry, rz)), gs.set(sx, sy, sz)).elements, F = gn.getNormalMatrix(gm).elements, A = g.attributes, I = g.index, n = I ? I.count : A.position.count, k = rgb(col || '#fff'), C = col === null ? A.color : null, P = this.p.room(n * 3), M = this.n.room(n * 3), U = this.u.room(n * 2), K = this.c.room(n * 3); let o = this.p.length, w = this.u.length;
+    for (let i = 0; i < n; i++, o += 3) {
+      const v = I ? I.getX(i) : i, a = A.position.getX(v), b = A.position.getY(v), c = A.position.getZ(v), d = A.normal.getX(v), e = A.normal.getY(v), f = A.normal.getZ(v), X = F[0] * d + F[3] * e + F[6] * f, Y = F[1] * d + F[4] * e + F[7] * f, Z = F[2] * d + F[5] * e + F[8] * f, l = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
+      P[o] = E[0] * a + E[4] * b + E[8] * c + E[12]; P[o + 1] = E[1] * a + E[5] * b + E[9] * c + E[13]; P[o + 2] = E[2] * a + E[6] * b + E[10] * c + E[14]; M[o] = X / l; M[o + 1] = Y / l; M[o + 2] = Z / l;
+      if (C) { K[o] = C.getX(v); K[o + 1] = C.getY(v); K[o + 2] = C.getZ(v); } else { K[o] = k[0]; K[o + 1] = k[1]; K[o + 2] = k[2]; } U[w++] = 0; U[w++] = 0;
+    }
+    this.p.length = this.n.length = this.c.length = o; this.u.length = w;
     return this;
   }
   build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.userData.geo = 1; return g;
+    const g = new THREE.BufferGeometry(); for (const [k, b, w] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) { b.a = b.a.slice(0, b.length); g.setAttribute(k, new THREE.BufferAttribute(b.a, w)); }
+    g.userData.geo = 1; return g;
   }
 }
 export { Geo };
@@ -281,7 +290,7 @@ function rows(a, b, k) {
     if (shop) {
       const id0 = sp ? sp.sign : Math.floor(rnd() * 32), id = sea && i === 1 && !sp && id0 !== 27 ? 38 : id0; sign(x, 4.42, fz, side, id, Math.min(lw - 1.2, 6)); if (!sp || sp.aw !== 0) awning(x, fz, side, lw - .9, 3.05, sp ? sp.awc : pick(['#d8452f', '#1e8a7a', '#e59a22', '#2f5fa8', '#c2307a']));
       if (noodle) { const c = pick(['#ff4f7a', '#39e0d0', '#ffd23f', '#ff7a3d', '#8f7bff']), nx = x + lw / 2 - .7; for (let q = 0; q < 3; q++) G('neon', x, z).box(nx, 5.6 + q * 1.35, fz + s * .75, .16, 1.1, 1.1, c); gg.box(nx, 5.4, fz + s * .75, .1, 4.3, 1.3, '#2a2f36'); if (rnd() < .6) for (let q = 0; q < 4; q++) G('neon', x, z).add(new THREE.SphereGeometry(.3, 10, 8), x - lw * .35 + q * lw * .23, 4.05, fz + s * 1.75, '#ff5a3c', 1, .85, 1); }
-      if (sp) spots[sp.key] = { x, z: fz + s * 2.6, side: s }; if (!sp || sp.key !== 'paint') door(x, fz, side, sp && sp.key === 'costume' ? 'costume' : id === 27 || id === 38 ? 'arcade' : FOODY.includes(id) ? 'cafe' : 'shop', nameOf(id)), enters(B);
+      if (sp) spots[sp.key] = { x, z: fz + s * 2.6, side: s }; if (sp && sp.key === 'paint') { door(x, fz, side, 'custom', 'Fender Bender Customs', .15, '#ff4fa0'); const d = spots.late = spots.doors.pop(); d.i = 985; } /* it joins the list last, so that every other door keeps its number */ else door(x, fz, side, sp && sp.key === 'costume' ? 'costume' : id === 27 || id === 38 ? 'arcade' : FOODY.includes(id) ? 'cafe' : 'shop', nameOf(id)), enters(B);
       if (rnd() < .45 && !sp) { prop('table', x - 1.6, fz + s * 2.2); prop('table', x + 1.8, fz + s * 2.2); }
     } else {
       // stoop, door and a little fire escape
