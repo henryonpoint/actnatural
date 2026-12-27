@@ -22,7 +22,7 @@ let duckG = null; function trim(c) { // put the extras on
   if (u.glow) { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(S.W * 1.5, S.L * 1.2).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff4fd0', transparent: true, opacity: .42, depthWrite: false, blending: THREE.AdditiveBlending })), c.g); m.position.y = .1; }
 }
 function bring(o, x, z, h) { const c = mkCar(o.t, x, z, h, 'loose'); c.keep = 1; c.own = o; c.y = max(groundH(x, z, o.x === x && o.z === z && o.y !== undefined ? o.y + .5 : 60), c.S.boat ? WATER : -99); c.g.userData.setPaint(o.c); trim(c); putOn(c, o.c, o.k); mine.push(c); return c; }
-export function parkMine() { for (const o of G.garage ||= []) if (CARS[o.t] && SALE[o.t]) { let { x, z, h } = o; if (!Number.isFinite(x) || onMoon(z)) [x, z, h] = lot(); try { bring(o, x, z, h || 0); } catch (e) { console.error('car', o.t, e); } } }
+export function parkMine() { for (const o of G.garage ||= []) if (CARS[o.t] && SALE[o.t]) { let { x, z, h } = o; if (!Number.isFinite(x) || z > 1420) [x, z, h] = lot(); try { bring(o, x, z, h || 0); } catch (e) { console.error('car', o.t, e); } } }
 export function keepMine() { for (const c of mine) { const o = c.own; o.c = c.g.userData.col; if (!c.sunk && c.on && Number.isFinite(c.x)) { o.x = round(c.x * 10) / 10; o.y = round(c.y * 10) / 10; o.z = round(c.z * 10) / 10; o.h = round(c.h * 100) / 100; } } }
 // a clear bit of road close to somewhere
 const clearAt = (x, z, r = 2.6) => !cars.some(c => hypot(c.x - x, c.z - z) < r + c.S.L / 2) && !pushOut({ x, z }, 1.3, groundH(x, z, 60) + .5, groundH(x, z, 60) + 1.6);

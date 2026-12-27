@@ -33,6 +33,7 @@ import { GROCER, grocDraw } from './grocer.js';
 import { buildAirport, airportTick, paneOff } from './airport.js';
 import { serveKey } from './attend.js';
 import { smashTick } from './smash.js';
+import { chaosTick } from './chaos.js';
 import { cabinLive, outsideCam, planeNow, hideMist } from './aloft.js';
 import { buildMetro, metroSpots, METRO } from './metro.js';
 import { robDots } from './rob.js';
@@ -363,12 +364,12 @@ export function sim(dt) {
   G.t += dt; const S = G.state;
   if (S === 'play') { G.day = (G.day + dt / 780 * (nightV > .5 ? 2 : 1)) % 1; gamepad(dt); play.update(dt); snd.mode = G.heat || G.slide?.fast ? 'chase' : P.car ? 'drive' : 'walk'; }
   else { siren(0); engine(false, 0, 0, 0); if (S === 'title' || G.back === 'title') play.ambient(dt); if (S === 'dialog') typeLine(dt); if (S === 'mini') fun.miniStep(dt); if (S === 'spar') sparStep(dt); if (S === 'cook') cookStep(dt); if (S === 'custom') customStep(dt); if (S === 'menu') pcTick(dt); }
-  smashTick(dt); codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
+  smashTick(dt); chaosTick(dt); codeTick(); play.updParts(dt); if (S !== 'title' && G.back !== 'title') { coTick(dt); cardTick(dt); airportTick(dt); abroadTick(dt); louvreTick(dt); }
 }
 G.sim = sim; G.thumb = thumb;
 let FAR0 = 0; const PALE = new THREE.Color('#eef2fb');
 // everything on the moon, so it can stay out of sight from the airport
-function moonBits() { const L = [], b = new THREE.Box3(); for (const g of [scene, city]) for (const o of g.children) { if (o === city || o === lair || o === sky || o === water || o === gator.root || !o.geometry && !o.children.length || o === crowd.mesh || o.isLight) continue; b.setFromObject(o); if (!b.isEmpty() && b.min.z > 1500 && b.max.z < 2200) L.push(o); } return L; }
+function moonBits() { const L = [], b = new THREE.Box3(); for (const g of [scene, city]) for (const o of g.children) { if (o === city || o === lair || o === sky || o === water || o === gator.root || !o.geometry && !o.children.length || o === crowd.mesh || o.isLight) continue; b.setFromObject(o); if (!b.isEmpty() && b.min.z > 5400 && b.max.z < 6200) L.push(o); } return L; }
 // what is outside the cabin windows: the whole world, from where the plane really is
 function skyPass(dt) {
   const w = outsideCam(cam), f = planeNow(), g = G.room.g, was = gator.root.visible, home = f.z > -1500 && f.z < 520; city.visible = sky.visible = water.visible = true; if (gfx.isles) gfx.isles.visible = true; for (const q of gfx.fars) q.visible = home; if (f.m) { f.m.visible = true; f.m.children[1].visible = false; } else paneOff(false); g.visible = gator.root.visible = crowd.mesh.visible = false; const bg = scene.background; scene.background = null; water.position.set(Math.round(f.x / 100) * 100, WATER, Math.round(f.z / 100) * 100);

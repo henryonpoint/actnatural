@@ -16,7 +16,7 @@ export function posseOut() {
   if (A.length > MAX) A.sort((a, b) => hypot(a[2] - P.x, a[3] - P.z) - hypot(b[2] - P.x, b[3] - P.z)); return A.length ? A.slice(0, MAX) : undefined;
 }
 const num = (v, a, b) => Number.isFinite(v) ? min(b, max(a, v)) : 0;
-export const posseClean = q => (Array.isArray(q) ? q : []).slice(0, MAX).filter(Array.isArray).map(a => ({ i: floor(num(a[0], 0, 1e9)), k: floor(num(a[1], 0, 4)), x: num(a[2], -950, 1400), z: num(a[3], -13500, 2200), y: num(a[4], -20, 900), h: num(a[5], -4, 4), v: num(a[6], -60, 60), s: floor(num(a[7], 0, ST.length - 1)) }));
+export const posseClean = q => (Array.isArray(q) ? q : []).slice(0, MAX).filter(Array.isArray).map(a => ({ i: floor(num(a[0], 0, 1e9)), k: floor(num(a[1], 0, 4)), x: num(a[2], -950, 1400), z: num(a[3], -13500, 6200), y: num(a[4], -20, 900), h: num(a[5], -4, 4), v: num(a[6], -60, 60), s: floor(num(a[7], 0, ST.length - 1)) }));
 /* drawing a friend's chase */
 const gone = (p, i, o) => { if (o.car) scene.remove(o.g); else { const j = crowd.extra.indexOf(o); if (j >= 0) crowd.extra.splice(j, 1); } p.law.delete(i); };
 export const posseDrop = p => { if (p.law) for (const [i, o] of [...p.law]) gone(p, i, o); };
