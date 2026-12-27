@@ -33,7 +33,7 @@ import { GROCER, grocDraw } from './grocer.js';
 import { buildAirport, airportTick, paneOff } from './airport.js';
 import { serveKey } from './attend.js';
 import { smashTick } from './smash.js';
-import { chaosTick } from './chaos.js';
+import { chaosTick, mess, setMess, messNow } from './chaos.js';
 import { cabinLive, outsideCam, planeNow, hideMist } from './aloft.js';
 import { buildMetro, metroSpots, METRO } from './metro.js';
 import { robDots } from './rob.js';
@@ -281,7 +281,7 @@ export function closeSheets() { if (G.state !== 'menu') return; bagShut(); if (!
 $('#petb').onclick = () => { if (G.back === 'title') return; closeSheets(); pets.openPets(); };
 $('#bagb').onclick = () => { if (G.state === 'play') openPack(); };
 $('#pb2').onclick = () => snap(); $('#phb').onclick = () => openPhone(); $('#frb').onclick = () => G.state === 'play' && openCrew(); $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
-$('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
+const messT = () => { $('#messb').textContent = 'Crash mess: ' + mess().n; }; setTimeout(messT, 0); $('#messb').onclick = () => { setMess(messNow().lvl + 1); messT(); toast(['Low: a few chunks and a little fire. Smoothest.', 'Medium: a good mess, still smooth.', 'Maximum: total chaos. Needs a fast computer.'][messNow().lvl]); }; $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
 $('#unstick').onclick = () => { if (G.back !== 'title') { if (P.in === 'room') { G.play.warp(1300, 3); closeSheets(); return; } if (P.car) play.exitCar(true); play.warp(P.in ? LX : -64, P.in ? 0 : 91); } closeSheets(); };
 $('#wipe').onclick = e => { if (e.target.dataset.s) { G.wiped = true; try { localStorage.removeItem(KEY); } catch { } location.reload(); } else { e.target.dataset.s = 1; e.target.textContent = 'Sure? Press again'; } };
 $('#how').onclick = () => { G.back = 'title'; openSheet('pause'); };
@@ -372,8 +372,8 @@ let FAR0 = 0; const PALE = new THREE.Color('#eef2fb');
 function moonBits() { const L = [], b = new THREE.Box3(); for (const g of [scene, city]) for (const o of g.children) { if (o === city || o === lair || o === sky || o === water || o === gator.root || !o.geometry && !o.children.length || o === crowd.mesh || o.isLight) continue; b.setFromObject(o); if (!b.isEmpty() && b.min.z > 5400 && b.max.z < 6200) L.push(o); } return L; }
 // what is outside the cabin windows: the whole world, from where the plane really is
 function skyPass(dt) {
-  const w = outsideCam(cam), f = planeNow(), g = G.room.g, was = gator.root.visible, home = f.z > -1500 && f.z < 520; city.visible = sky.visible = water.visible = true; if (gfx.isles) gfx.isles.visible = true; for (const q of gfx.fars) q.visible = home; if (f.m) { f.m.visible = true; f.m.children[1].visible = false; } else paneOff(false); g.visible = gator.root.visible = crowd.mesh.visible = false; const bg = scene.background; scene.background = null; water.position.set(Math.round(f.x / 100) * 100, WATER, Math.round(f.z / 100) * 100);
-  setSky(w.position.x, w.position.z); sky.position.copy(w.position); ink.behind(scene, w); hideMist(); if (f.m) { f.m.visible = false; f.m.children[1].visible = true; } else paneOff(true); g.visible = crowd.mesh.visible = true; gator.root.visible = was; city.visible = sky.visible = water.visible = false; if (gfx.isles) gfx.isles.visible = false; for (const q of gfx.fars) q.visible = false; scene.background = bg;
+  const w = outsideCam(cam), f = planeNow(), g = G.room.g, was = gator.root.visible, home = f.z > -1500 && f.z < 520; city.visible = sky.visible = water.visible = true; if (gfx.isles) gfx.isles.visible = true; for (const q of gfx.fars) q.visible = home; paneOff(); if (f.m) f.m.visible = false; g.visible = gator.root.visible = crowd.mesh.visible = false; const bg = scene.background; scene.background = null; water.position.set(Math.round(f.x / 100) * 100, WATER, Math.round(f.z / 100) * 100);
+  setSky(w.position.x, w.position.z); sky.position.copy(w.position); ink.behind(scene, w); hideMist();  g.visible = crowd.mesh.visible = true; gator.root.visible = was; city.visible = sky.visible = water.visible = false; if (gfx.isles) gfx.isles.visible = false; for (const q of gfx.fars) q.visible = false; scene.background = bg;
 }
 export function draw(dt) {
   if (sparring()) { sparDraw(dt); return; } if (cooking()) { cookDraw(dt); return; } if (customizing()) { customDraw(dt); return; }
@@ -384,7 +384,7 @@ export function draw(dt) {
   if (P.in) { const d = G.day; G.day = .7; setSky(P.x, P.z); G.day = d; const sw = P.in === 'sewer', rx = sw ? P.x : P.in === true ? LX : 1300, rz = sw ? P.z : 0; sun.position.set(rx + 60, 170, rz + 110); sun.target.position.set(rx, 0, rz); sun.color.set('#ffe6c0'); sun.intensity = 2.2; hemi.intensity = 2; hemi.color.set('#fff0d8'); hemi.groundColor.set(P.in === true ? '#6a9a98' : '#c8a890'); if (sw) { sun.intensity = G.slide ? 2.7 : 1.7; sun.color.set('#fff2d8'); hemi.intensity = G.slide?.flush ? 3.3 : 2.35; hemi.color.set('#f2f4e4'); hemi.groundColor.set('#8fb8a8'); } }
   else { const k = G.state === 'title' ? 0 : 28; setSky(cam.position.x + sin(camYaw) * k, cam.position.z + cos(camYaw) * k); }
   { const w = inHall() ? 1 : 0; G.lit = (G.lit || 0) + (w - (G.lit || 0)) * min(1, dt * 4); if (G.lit > .01) { hemi.intensity += (3.1 - hemi.intensity) * G.lit; hemi.groundColor.lerp(PALE, G.lit); hemi.color.lerp(PALE, G.lit * .7); } }
-  if (farSky()) { skyU.top.value.set('#05060f'); skyU.hor.value.set('#0b0d1c'); skyU.nt.value = 1; scene.fog.color.set('#0b0d1c'); hemi.color.set('#cfd6ff'); hemi.intensity = 1.5; sun.color.set('#fff'); sun.intensity = 3; water.visible = false; for (const f of gfx.fars) f.visible = false; } sky.position.copy(cam.position); if (G.state !== 'title') { hud(dt); gpsTick(dt); } touchTick(); if (live) scene.background = null; const nose = live && G.slide?.front; if (nose) G.room.g.visible = crowd.mesh.visible = false; if (!G.noRender) ink.render(scene, cam, 0, live); if (nose) G.room.g.visible = crowd.mesh.visible = true; afterDraw();
+  if (farSky()) { skyU.top.value.set('#05060f'); skyU.hor.value.set('#0b0d1c'); skyU.nt.value = 1; scene.fog.color.set('#0b0d1c'); hemi.color.set('#cfd6ff'); hemi.intensity = 1.5; sun.color.set('#fff'); sun.intensity = 3; water.visible = false; for (const f of gfx.fars) f.visible = false; } sky.position.copy(cam.position); if (G.state !== 'title') { hud(dt); gpsTick(dt); } touchTick(); if (live) scene.background = null; if (!G.noRender) ink.render(scene, cam, 0, live); afterDraw();
 }
 G.draw = draw; G.R = R; let last = 0, slow = 0, fr = 0;
 function loop(t) {

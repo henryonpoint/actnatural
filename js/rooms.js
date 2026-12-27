@@ -59,6 +59,7 @@ const PAL = { cafe: [['#ffd98a', '#d9543f', '#fff4e0'], ['#a7dfd6', '#2f8f86', '
 const AIRY = /^(port|gates|claim|cabin|metrocar|louvre|orsay)$/; // rooms that should never look like somebody's living room
 function shell({ a, R, b, s, sign }, T) {
   R.H = T?.h || 4.2; R.airy = AIRY.test(R.kind);
+  if (T?.hull) { R.hull = 1; R.pal = T.pal; return; } // a plane brings its own walls
   const { W, D, kind } = R, H = R.H, [wal, tr, fl] = T?.pals?.[R.door.term] || T?.pal || PAL[kind][R.door.i % PAL[kind].length], hw = W / 2, hd = D / 2; R.pal = [wal, tr, fl]; const dk = new THREE.Color(fl).multiplyScalar(.86).getStyle(), ck = ['pets', 'cafe', 'arcade', 'museum', 'costume', 'post', 'bank', 'clinic', 'laundry', 'market', 'yum', 'fern', 'toys', 'fire'].includes(kind) || T?.ck;
   a.box(RX, -.3, 0, W + .8, .3, D + .8, tr); const t = ck ? 1.25 : 1; if (ck) for (let i = 0; i < W / t; i++) for (let j = 0; j < D / t; j++) a.top(RX - hw + i * t, -hd + j * t, RX - hw + Math.min(W, (i + 1) * t), -hd + Math.min(D, (j + 1) * t), .012, (i + j) % 2 ? fl : dk); else if (R.airy) { const q = 3; for (let i = 0; i < W / q; i++) for (let j = 0; j < D / q; j++) a.top(RX - hw + i * q, -hd + j * q, RX - hw + Math.min(W, (i + 1) * q) - .04, -hd + Math.min(D, (j + 1) * q) - .04, .012, W > 30 && (i + j) % 5 === 0 ? dk : fl); } else for (let j = 0; j < D / .7; j++) a.top(RX - hw, -hd + j * .7, RX + hw, -hd + Math.min(D, (j + 1) * .7) - .03, .012, j % 3 ? fl : dk);
   addBox(RX, hd + (R.fl ? .1 : .5), W + 2, .3, 0, 5, { room: 1, thin: 1 }); if (R.door.seal && R.airy) { } else if (R.fl) { b(0, 0, hd + .05, W, .42, .24, tr, .05); b(0, .42, hd + .05, W + .1, .08, .34, '#fff4e0', .03); } else b(0, .012, hd - .5, 2.2, .04, .9, '#8a6a52', .02);
@@ -67,12 +68,12 @@ function shell({ a, R, b, s, sign }, T) {
   for (const x of [-hw * .5, hw * .5]) { b(x, H - .1, 0, .06, .1, .06, '#444'); }
 }
 // the outer walls go up last, so there can be a gap for the elevator
-function walls({ a, R, b, s, fx }) {
+function walls({ a, R, b, s, fx }) { if (R.hull) return;
   const { W, D } = R, H = R.H, hw = W / 2, hd = D / 2, [wal, tr] = R.pal, L = R.lf, wall = (x, z, w, d, y0 = 0, h = H) => { a.box(RX + x * fx, y0, z, w, h, d, wal); if (!y0 && R.airy) b(x, 0, z, w + .06, .3, d + .06, tr, .02); else if (!y0) { b(x, 0, z, w + .1, 1.05, d + .1, tr, .04); b(x, 1.05, z, w + .18, .12, d + .18, '#fff4e0', .04); } b(x, H - .25, z, w + .2, .3, d + .2, '#fff4e0', .06); s(x, z, w, d, 5, y0); };
   if (R.kind === 'cabin') s(0, -hd - .15, W + .6, .3, 5, 0); else wall(0, -hd - .15, W + .6, .3); for (const q of [-1, 1]) { const x = q * (hw + .15); if (!L || L.s !== q) { wall(x, 0, .3, D); continue; } const a0 = L.z - 1.1, b0 = L.z + 1.1; wall(x, (-hd + a0) / 2, .3, a0 + hd); wall(x, (b0 + hd) / 2, .3, hd - b0); wall(x, L.z, .3, 2.2, 2.7, H - 2.7); }
 }
 // wallpaper on every face, plus a front wall and a ceiling that only show from inside, so the camera can still look in
-function paper({ pa, pf, R, fx }) {
+function paper({ pa, pf, R, fx }) { if (R.hull) return;
   let a = pa;
   const { W, D } = R, H = R.H, hw = W / 2, hd = D / 2, [wal, tr] = R.pal, C = (c, w, k) => new THREE.Color(c).lerp(new THREE.Color(w), k).getStyle(), dk = C(wal, tr, .16), lt = C(wal, '#fff', .42), kind = ['ware', 'fire', 'metro'].includes(R.kind) || /Basement|vault/i.test(R.fn) ? 4 : (R.door.i * 3 + R.fl * 2 + 1) % 4, uv = [0, 0, 1, 0, 1, 1, 0, 1];
   const face = (w, y1, solid) => { // a flat drawing surface: t along the wall, y up
@@ -199,7 +200,7 @@ function mine(S) {
 /* ---------- coming and going ---------- */
 function drop() { dropOrder(cur); if (!cur) return; (cur.pets || []).forEach(p => p.drop()); scene.remove(cur.g); cur.g.traverse(m => { if (m.isMesh) { if (!m.isSkinnedMesh) m.geometry.dispose(); m.material.map?.dispose(); } }); for (const p of cur.npcs) { freeCone(p.cone); p.cone = null; crowd.remove(p); } for (const [k, l] of [...grid.m]) if (l.some(b => b.room)) grid.m.delete(k); cur = null; }
 export function redo() { const x = P.x, z = P.z, d = cur.door, f = cur.fl; drop(); cur = G.room = build(d, f); scene.add(cur.g); holRoom(cur); }
-export function enter(d, keep) { G.lastDoor = d; drop(); if (!keep) arrive(d); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; holRoom(cur); warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); SFX.door(); (G.visited ||= {})[d.kind] = 1; }
+export function enter(d, keep, hush) { G.lastDoor = d; drop(); if (!keep) arrive(d); cur = G.room = build(d); scene.add(cur.g); P.in = 'room'; P.sneak = false; G.sus = 0; holRoom(cur); warp(RX, cur.D / 2 - 1.3, 0); P.h = Math.PI; G.setCam(Math.PI, .34); if (!hush) SFX.door(); (G.visited ||= {})[d.kind] = 1; }
 export const dropRoom = () => { drop(); G.room = null; P.in = false; };
 export function leave() { if (G.cell || cur?.door.seal) return; const d = cur.door; drop(); G.room = null; P.in = false; popOut(d); SFX.door(); }
 export const roomActs = o => { for (const a of cur.acts) if (!a.ok || a.ok()) o(a.x, a.z, a.r, typeof a.label === 'function' ? a.label() : a.label, a.fn); if (!G.cell && !cur.fl && !cur.door.seal) o(RX, cur.D / 2 - .5, 1.5, 'Go outside', leave); };

@@ -5,7 +5,7 @@ import { G, P, toast, save, PK, burst, rr } from './main.js';
 import { PLACE, counter, till, clerk, sofa, crates, desk, body, sit, snack, mat, art, bedF, buy } from './biz.js';
 import { POP, chair, table, plant, leave } from './rooms.js';
 import { makeCar } from './models.js';
-import { planeGeo } from './airport.js';
+import { makePlane } from './jet.js';
 import { warp } from './play.js';
 import { inner } from './terminal.js';
 import { choices, rest, full } from './items.js';
@@ -14,7 +14,7 @@ import { AIR } from './lands.js';
 import { S as SFX } from './audio.js';
 const { sin, cos, PI, random, floor, min } = Math, RX = 1300, W = '#ffffff', CR = '#fff4e0', INK = '#2a2438', NV = '#22346a', MT = '#c9d3dd', ST = '#8a96a8', WD = '#c98d5a', Y = AIR.y;
 const as = (k, n) => S => { const s = S.sign; S.sign = (t, ...r) => s(t === PLACE[k].n ? n : t, ...r); PLACE[k].build(S); S.sign = s; };
-const rig = (S, k, x, z, ry, s, y = 0) => { const [a, b] = planeGeo(k), g = new THREE.Group(); g.add(new THREE.Mesh(a.build(), mats.plain), new THREE.Mesh(b.build(), mats.plain)); g.children[0].castShadow = true; g.position.set(RX + x * S.fx, y, z); g.rotation.y = ry * S.fx; g.scale.setScalar(s); S.g.add(g); return g; };
+const rig = (S, k, x, z, ry, s, y = 0) => { const g = makePlane(k); s /= 1.4; g.position.set(RX + x * S.fx, y, z); g.rotation.y = ry * S.fx; g.scale.setScalar(s); S.g.add(g); return g; };
 const pay = n => { G.coins += n; SFX.coin(); save(); };
 // a quick quiz: n rounds, each one a question with answers, one of them right
 function quiz(title, n, each, ask, done) { let i = 0, ok = 0; const next = () => { if (i++ >= n) { if (ok) pay(ok * each); toast(done(ok, n)); return; } const q = ask(); choices(`${title}: ${i} of ${n}`, q.t, q.a.map(([l, r, sub]) => [l, () => { if (r) { ok++; SFX.win(); } else { SFX.beep?.(); toast(q.no, 1); } setTimeout(next, 420); }, sub])); }; next(); }
