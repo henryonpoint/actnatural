@@ -1,5 +1,6 @@
 // The parking garages at the airport: real ones. Drive in, go round and up, park on the roof, forget where you parked.
 import * as THREE from 'three';
+import { useKit, garage } from './facade.js';
 import { Geo, mats, addBox, ramps } from './city.js';
 import { G, P, cars, toast, save, PK } from './main.js';
 import { sign } from './far.js';
@@ -27,7 +28,7 @@ export function carPark(k, x, z, c) {
   k.bx(x + 13.8, Y, z, .24, LH - .5, 8.2, wallC); addBox(x + 13.8, z, .3, 8.2, Y - 1, Y + LH - .5); // under the first ramp
   { const y = level(NL); for (const s of [-1, 1]) { k.bx(x, y, z + s * 4.1, RL, 1.1, .24, c); addBox(x, z + s * 4.1, RL, .26, y - .4, y + 1.1, { thin: 1 }); } k.bx(x - 14, y, z, .24, 1.1, 8.4, c); addBox(x - 14, z, .26, 8.4, y - .4, y + 1.1, { thin: 1 }); }
   // rails around the edge, columns, lights, and painted lines
-  const door = a => abs(abs(a) - 30) < 6; for (let l = 0; l <= NL; l++) {
+  useKit(k); garage(x, z, BW, BD, level, NL, c); const door = a => abs(abs(a) - 30) < 6; for (let l = 0; l <= NL; l++) {
     const y = level(l), col = LC[l], rail = (a, b, w, d) => { k.bx(x + a, y - (l ? .42 : 0), z + b, w, 1.5, d, l % 2 ? W : c); k.bx(x + a, y + 1.08, z + b, w + .06, .12, d + .06, '#8a86a0'); addBox(x + a, z + b, w, d, y - .42, y + 1.2, { thin: 1 }); };
     for (const s of [-1, 1]) { rail(s * (hw - .12), 0, .24, BD); if (l) rail(0, s * (hd - .12), BW, .24); else for (const [a, w] of [[0, 48], [-41, 10], [41, 10]]) rail(a, s * (hd - .12), w, .24); }
     if (l < NL) { for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { const a = x - 42 + i * 12, b = z + s * 12.2; k.bx(a, y, b, .8, LH - .42, .8, '#d8d4e4'); k.bx(a, y + .9, b, .84, .9, .84, col); addBox(a, b, .8, .8, y - .3, y + LH - .4); } for (const s of [-1, 1]) for (let i = 0; i < 6; i++) k.bx(x - 37 + i * 14.8, y + LH - .55, z + s * 8.2, 5, .1, .3, '#fff6d8', 'neon'); }

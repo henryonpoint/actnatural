@@ -11,6 +11,7 @@ import { inner } from './terminal.js';
 import { choices, rest, full } from './items.js';
 import { rental } from './carpark.js';
 import { towerActs } from './tower.js';
+import { useKit, rentOffice } from './facade.js';
 import { AIR } from './lands.js';
 import { S as SFX } from './audio.js';
 const { sin, cos, PI, random, floor, min } = Math, RX = 1300, W = '#ffffff', CR = '#fff4e0', INK = '#2a2438', NV = '#22346a', MT = '#c9d3dd', ST = '#8a96a8', WD = '#c98d5a', Y = AIR.y;
@@ -70,7 +71,7 @@ const TANKS = []; const at = (x, z, nz, kind, i) => spots.doors.push({ x, z: z +
 export function houseDoors(k) {
   const D = (x, z, nz, kind, i, c, y = Y) => { const f = nz; k.bx(x, y, z + f * .06, 2.3, 3, .24, CR); k.bx(x, y, z + f * .14, 1.9, 2.7, .22, c); k.bx(x, y + 1.3, z + f * .26, 1.3, 1, .06, '#8fd8ee', 'neon'); k.bx(x + .7, y + 1.1, z + f * .28, .14, .14, .12, '#ffd23f'); k.bx(x, y + 3.05, z + f * .7, 3.2, .2, 1.6, c); k.bx(x, y + .02, z + f * 1.1, 2.4, .08, 1.5, '#8a6a52'); k.bx(x, y + 2.86, z + f * .5, .5, .12, .4, '#fff0b8', 'neon'); at(x, z, nz, kind, i); };
   D(86, 1013 + 15.3, 1, 'layover', 992, '#c2487f'); D(-78, 1013 + 7, 1, 'ctower', 993, '#ff7a4a'); D(-210.2, 962 + 12, 1, 'boxhop', 994, '#e8792a'); D(-110, 962 + 11, 1, 'apfire', 995, '#d5402f'); D(-330, 960 + 12.4, 1, 'flyschool', 996, '#2f8fb0'); D(312, 948 + 17.3, 1, 'planewash', 997, '#4f9a4a'); D(372, 948 + 17.3, 1, 'wingshop', 998, '#3f6fd8');
-  { const x = 146, z = 962; k.bx(x, Y, z, 13, 4.4, 9, '#ffe4f0'); k.bx(x, Y + 4.4, z, 14, .5, 10, '#c2307a'); for (const s of [-1, 1]) { k.bx(x + s * 4, Y + 1.2, z + 4.52, 3.2, 1.8, .1, '#8fd8ee', 'neon'); k.bx(x + s * 4, Y + 1.05, z + 4.6, 3.5, .16, .3, W); } addBox(x, z, 13, 9, Y - 2, Y + 4.9); D(x, z + 4.5, 1, 'rentcar', 999, '#c2307a'); }
+  { const x = 146, z = 962; k.bx(x, Y, z, 13, 4.4, 9, '#ffe4f0'); k.bx(x, Y + 4.4, z, 14, .5, 10, '#c2307a'); for (const s of [-1, 1]) { k.bx(x + s * 4, Y + 1.2, z + 4.52, 3.2, 1.8, .1, '#8fd8ee', 'neon'); k.bx(x + s * 4, Y + 1.05, z + 4.6, 3.5, .16, .3, W); } addBox(x, z, 13, 9, Y - 2, Y + 4.9); useKit(k); rentOffice(x, z); D(x, z + 4.5, 1, 'rentcar', 999, '#c2307a'); }
   // floors to stand on up high, and rails so that nobody walks off
   addBox(86, 1013, 57, 18.4, Y + 33, Y + 35); for (const s of [-1, 1]) { k.bx(86, Y + 35, 1013 + s * 9, 57, 1.1, .2, W); addBox(86, 1013 + s * 9, 57, .3, Y + 34, Y + 36.2, { thin: 1 }); k.bx(86 + s * 28.3, Y + 35, 1013, .2, 1.1, 18.2, W); addBox(86 + s * 28.3, 1013, .3, 18.4, Y + 34, Y + 36.2, { thin: 1 }); }
   k.bx(86 - 26.4, Y + 35, 1013 + 6.6, 3, 2.9, 2.6, '#c2487f'); addBox(86 - 26.4, 1013 + 6.6, 3, 2.6, Y + 34, Y + 37.9); for (let i = 0; i < 5; i++) { const x = 86 + 4 + i * 4.4; k.bx(x, Y + 35.25, 1013 - 7.9 + 15.8, 1, .14, 1.4, POP[i]); }
