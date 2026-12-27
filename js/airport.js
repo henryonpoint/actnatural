@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { gush, wake, sweep, shout } from './splash.js';
 import { touchPlane } from './island.js';
-import { makePlane, near, slide, paint } from './jet.js';
+import { makePlane, near, slide, paint, FY } from './jet.js';
 import { Geo, mats, spots, addBox, groundH } from './city.js';
 import { landH } from './terrain.js';
 import { RUNWAY, ABROAD, AIR, zoneAt } from './lands.js';
@@ -57,7 +57,7 @@ const crewOn = () => { const n = [...G.crew.peers.values()].filter(p => p.s.av &
 /* ================= you are the pilot ================= */
 let hud = null, rings = [], F = null; const RG = new THREE.TorusGeometry(12, .65, 10, 44);
 export const piloting = () => F;
-const panel = () => { if (!hud) { hud = document.createElement('div'); hud.id = 'plhud'; hud.innerHTML = '<div><b></b><span>speed</span></div><div><b></b><span>height</span></div><div><b></b><span>to go</span></div><p></p>'; $('#hud').append(hud); } hud.style.display = ''; document.body.classList.add('flying'); return hud; };
+const panel = () => { if (!hud) { hud = document.createElement('div'); hud.id = 'plhud'; hud.innerHTML = '<div><b></b><span>speed</span></div><div><b></b><span>height</span></div><div><b></b><span>to go</span></div><nav class="pk"></nav><p></p>'; $('#hud').append(hud); } hud.style.display = ''; document.body.classList.add('flying'); return hud; };
 const say = t => { const p = panel().querySelector('p'); if (p.textContent !== t) { p.textContent = t; p.style.opacity = 1; clearTimeout(p.tm); p.tm = setTimeout(() => p.style.opacity = 0, 9000); } };
 const final = (to, q) => { const [x, z] = to.r, e = x - L0(to) / 2; return [[e - 290, to.y + 60, z + q * 95], [e - 190, to.y + 42, z], [e - 75, to.y + 20, z]]; };
 // a far flight has two halves: out over the ocean and up into the clouds, then down to somewhere completely different
@@ -71,14 +71,33 @@ export function pilot(from, to, o = {}) { // from and to are places with a runwa
   const [ax, az] = from.r, L = L0(from), pts = o.path || plan(from, to);
   hoops(pts, to);
   white = 0; F = { jump: pts.jump, at: pts.at, all: pts.length, x: ax - L / 2 + 14, y: from.y, z: az, h: PI / 2, v: 0, vy: 0, pit: 0, rol: 0, air: 0, i: 0, got: 0, bumps: 0, t: 0, from, to, o, up: 0, done: 0, best: 0, slowT: 0 }; P.in = false; P.doing = null; P.car && 0; pose(F.x, F.y, F.z, F.h, 0, 0); G.cam.position.set(F.x - 42, F.y + 12, F.z); panel(); document.exitPointerLock?.();
-  G.slide = { lock: 1, inside: 1, still: 1, pilot: 1, act: { label: 'Give up', fn: () => { if (F.quit > F.t) return bail(); F.quit = F.t + 3; toast('Press it again to give up this flight.'); } }, step: pilotStep, view: (R, dt) => { chase(dt, 39 + F.v * .07, 11 - F.pit * 10, 18); G.cam.rotateZ(-F.rol * .16); } };
+  G.slide = { lock: 1, inside: 1, still: 1, pilot: 1, act: { label: 'Give up', fn: () => { if (F.quit > F.t) return bail(); F.quit = F.t + 3; toast('Press it again to give up this flight.'); } }, step: pilotStep, view: (R, dt) => { if (cock()) { pilotEyes(); return; } chase(dt, 39 + F.v * .07, 11 - F.pit * 10, 18); G.cam.rotateZ(-F.rol * .16); }, swap: () => { G.cock = cock() ? 0 : 1; save(); SFX.ui(); if (!cock()) G.cam.position.set(F.x - sin(F.h) * 42, F.y + 12, F.z - cos(F.h) * 42); toast(cock() ? 'You are in the pilot seat. Look at all those buttons.' : 'Back to watching the plane from behind.'); keys(); } }; F.slide = G.slide; F.quitA = G.slide.act; F.upA = { label: 'Get up and walk around', fn: getUp }; keys(); G.av = null;
 }
+/* ---------- through the front window ---------- */
+const cock = () => G.cock ?? (G.eyes ? 1 : 0), PV = new THREE.Vector3(), PQ = new THREE.Quaternion(), TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), PI);
+function pilotEyes() { const c = G.cam, k = (G.shake || 0) * .12, j = () => (random() - .5) * k; G.shake = max(0, (G.shake || 0) - .018); PQ.copy(fly.quaternion); PV.set(.5 + j(), FY + 1.8 + j(), 11.42).applyQuaternion(PQ); c.position.set(fly.position.x + PV.x, fly.position.y + PV.y, fly.position.z + PV.z); c.quaternion.copy(PQ).multiply(TURN).multiply(DOWN); const fv = c.aspect < 1 ? 80 : 68; if (c.fov !== fv) { c.fov = fv; c.updateProjectionMatrix(); } }
+const DOWN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -.06);
+// little buttons under the dials, for the mouse and for thumbs
+function keys() { const r = panel().querySelector('.pk'); if (!r.childElementCount) for (const f of [() => G.slide?.swap?.()]) { const b = document.createElement('button'); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; r.append(b); } r.firstChild.textContent = (cock() ? 'Outside view' : 'Cockpit view') + (G.touch ? '' : ' (X)'); }
+/* ---------- the autopilot: you can get up, walk around the cabin, and come back to land ---------- */
+const lastRing = () => max(0, rings.length - 3), canUp = () => !!F && F.air && !white && F.y - max(-1.4, groundH(F.x, F.z, F.y + 3)) > 20 && F.i < rings.length && hypot(F.x - F.to.r[0], F.z - F.to.r[1]) > 170;
+function getUp() { if (!canUp()) { toast(F?.air ? 'Not now, captain! Get a little higher first.' : 'You have to be in the air first.', 1); return; } F.walk = 1; F.hold = 0; G.slide = null; if (hud) hud.style.display = 'none'; document.body.classList.remove('flying'); cabinIn(); toast(PK(['Click. The autopilot is flying. It is a very calm robot.', 'You tell the plane to be good, and you get up.'])); }
+export const walking = () => !!F?.walk; export function sitDown() { const f = F; if (!f?.walk) return; f.walk = 0; f.h = atan2(sin(f.h), cos(f.h)); fog(0); if (white > 1) white = 0; G.slide = f.slide; panel(); pose(f.x, f.y, f.z, f.h, f.pit, f.rol); G.cam.position.set(f.x - sin(f.h) * 42, f.y + 12, f.z - cos(f.h) * 42); f.vy = 0; keys(); SFX.ding(); toast(f.hold ? 'You have the controls! Turn toward the runway and follow the rings down.' : 'You have the controls, captain.'); }
+export function quitFlight() { const f = F; F = null; white = 0; fog(0); clearRings(); planeOff(); return f; }
+export function autoPilot(dt) {
+  const f = F; if (!f?.walk) return; f.t += dt; if (f.jump && f.i >= f.jump && !white) { white = .01; toast('Into the clouds. It is a long way.'); } if (white) { white += dt * .8; if (white >= 1 && f.jump) { const [x, y, z] = f.at; Object.assign(f, { x, y, z, h: PI / 2, vy: 0, rol: 0, jump: 0 }); toast(f.to === HOME ? 'Hours later. There is the city!' : `Hours later. ${f.to.n} is right there!`); } if (white > 2.4) white = 0; } f.white = white <= 0 ? 0 : white < 1 ? white : clamp(2.4 - white, 0, 1);
+  const L = lastRing(), e0 = f.to.r[0] - L0(f.to) / 2 - 300, ring = f.i < L ? rings[f.i]?.position : null; let tx, ty, tz; if (ring) { tx = ring.x; ty = ring.y - 3.6; tz = ring.z; } else { if (!f.hold) { f.hold = 1; SFX.ding(); toast('"Captain? We are here. The robot does not know how to land. Please come back."'); } const a = atan2(f.x - e0, f.z - f.to.r[1]) + .55; tx = e0 + sin(a) * 150; tz = f.to.r[1] + cos(a) * 150; ty = f.to.y + 78; }
+  const w = atan2(tx - f.x, tz - f.z), e = atan2(sin(w - f.h), cos(w - f.h)); f.v += (54 - f.v) * min(1, dt * .7); f.rol += (clamp(-e * 1.2, -.5, .5) - f.rol) * min(1, dt * 2); f.h -= f.rol * dt * 1.05; const s = sin(f.h), c = cos(f.h), top = max(groundH(f.x + s * 60, f.z + c * 60, 400), groundH(f.x + s * 20, f.z + c * 20, 400)), want = clamp(((top > ty - 14 && top < 200 ? top + 16 : ty) - f.y) * .5, -10, 16); f.vy += (want - f.vy) * min(1, dt * 1.6); f.y = max(f.y + f.vy * dt, max(-1.4, groundH(f.x, f.z, f.y + 3)) + 8); f.pit += (clamp(f.vy / 42, -.3, .35) - f.pit) * min(1, dt * 3); f.x += s * f.v * dt; f.z += c * f.v * dt; posePlane(f.x, f.y, f.z, f.h, f.pit, f.rol);
+  if (ring) { const d = hypot(tx - f.x, tz - f.z), ahead = (tx - f.x) * s + (tz - f.z) * c; if (d < 16 || ahead < 0 && d < 150) { f.i++; rings[f.i - 1].visible = false; } } if (f.o.title && random() < dt * .05) G.shake = max(G.shake || 0, .08);
+  G.obj = { port: 1, title: 'The autopilot is flying', t: f.hold ? `We are at ${f.to === HOME ? 'the airport' : f.to.n}. Go back to your seat and land!` : 'Walk around. Go to the front to fly again', x: f.hold ? RXC + 9.3 : 9999, z: f.hold ? .8 : 9999, r: 1 };
+}
+let cabinIn = () => { }; const RXC = 1300; export const setCabin = f => { cabinIn = f; };
 const clearRings = () => { for (const m of rings) scene.remove(m); rings = []; if (hud) hud.style.display = 'none'; document.body.classList.remove('flying'); G.obj = null; };
 function bail() { const f = F; F = null; white = 0; fog(0); clearRings(); off(); f.o.end?.(null); }
 let white = 0, veil = null; const fog = v => { if (!veil) { veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#f4fbff;pointer-events:none;z-index:1;opacity:0'; document.querySelector('#hud').before(veil); } veil.style.opacity = v; };
 function pilotStep(R, dt) {
   if (F?.jump && F.i >= F.jump && !white) { white = .01; toast('Into the clouds. It is a long way.'); } if (white) { white += dt * .8; if (white >= 1 && F.jump) { const [x, y, z] = F.at; Object.assign(F, { x, y, z, h: PI / 2, vy: 0, rol: 0, jump: 0 }); G.cam.position.set(x - 42, y + 11, z); toast(F.to === HOME ? 'Hours later. There is the city!' : `Hours later. ${F.to.n}, straight ahead!`); } fog(white < 1 ? white : max(0, 2.4 - white)); if (white > 2.4) { white = 0; fog(0); } }
-  const f = F; if (!f) return; f.t += dt; const [mx, my] = axis(), go = K.Space || K.ShiftLeft || P.jb > 0, br = K.KeyC || K.ControlLeft; P.jb = 0; const on = r => abs(f.x - r.r[0]) < L0(r) / 2 + 6 && abs(f.z - r.r[1]) < (r === HOME ? 14 : 10), strip = on(f.to) ? f.to : on(f.from) ? f.from : null, gy = groundH(f.x, f.z, f.y + 3), floorY = max(gy, -1.4);
+  const f = F; if (!f) return; { const u = canUp() ? 1 : 0; if (u !== f.u0) { f.u0 = u; G.slide.act = u ? f.upA : f.quitA; keys(); } } f.t += dt; const [mx, my] = axis(), go = K.Space || K.ShiftLeft || P.jb > 0, br = K.KeyC || K.ControlLeft; P.jb = 0; const on = r => abs(f.x - r.r[0]) < L0(r) / 2 + 6 && abs(f.z - r.r[1]) < (r === HOME ? 14 : 10), strip = on(f.to) ? f.to : on(f.from) ? f.from : null, gy = groundH(f.x, f.z, f.y + 3), floorY = max(gy, -1.4);
   if (!f.air) { // on the wheels
     const push = go || !f.up && my > .2; f.v = push ? min(64, f.v + dt * 15) : max(0, f.v - dt * (br || f.up && my < -.2 ? 26 : f.up ? 13 : 4)); f.h -= mx * dt * min(1, f.v / 12) * .7; f.y = strip ? strip.y : gy; f.pit += (0 - f.pit) * min(1, dt * 4); f.rol += (0 - f.rol) * min(1, dt * 5); G.shake = max(G.shake || 0, f.v * .0009);
     if (f.v > 40 && (!f.up && my < -.2 || f.v > 58)) { f.air = 1; f.up = 1; f.vy = 3; SFX.whip(); say('You are flying!'); } if (!strip && f.v > 4) { f.v = max(4, f.v - dt * 30); if (random() < dt * 9) puff(f.x, f.y + .4, f.z, '#e8dcc0', .7); if (!f.grass) { f.grass = 1; toast('That is not the runway. The passengers noticed.'); } }
@@ -103,5 +122,5 @@ function touch(f, s, c) {
 const burstRing = m => { m.pop = 1; m.material.color.set('#7ff0a8'); };
 function land() { const f = F; F = null; white = 0; fog(0); const n = f.all, r = { smooth: f.smooth ?? .5, rings: min(n, f.got), of: n, centre: clamp(1 - abs(f.z - f.to.r[1]) / 9, 0, 1), bumps: f.bumps, time: f.t }; clearRings(); off(); f.o.end?.(r); }
 export { makePlane } from './jet.js';
-export const airportTick = dt => { islandTick(dt); planeTick(dt); };
+export const airportTick = dt => { if (F?.walk && !(P.in === 'room' && G.room?.kind === 'cabin')) { quitFlight(); toast('The robot parks the plane by itself. It took two hours.'); } islandTick(dt); planeTick(dt); };
 import { planeTick } from './terminal.js';

@@ -1,7 +1,7 @@
 // Being a passenger. The plane really flies its route, and the cabin windows are holes that look out at the real world going by.
 import * as THREE from 'three';
 import { G, P, scene, toast, clamp, banner, PK, yaw, pitchNow, burst } from './main.js';
-import { DEST, HOME, plan, posePlane, planeOff, startOf } from './airport.js';
+import { DEST, HOME, plan, posePlane, planeOff, startOf, piloting, walking } from './airport.js';
 import { groundH } from './city.js';
 import { S as SFX } from './audio.js';
 import { RX } from './rooms.js';
@@ -41,8 +41,8 @@ export function autoStep(dt) {
 }
 export function stopAuto() { if (A) { A = null; planeOff(); } }
 /* ---------- which plane am I sitting in? my own flight, or one that a friend is flying ---------- */
-const peer = () => G.av && G.crew.peers.get(G.av); export const cabinLive = () => P.in === 'room' && G.room?.kind === 'cabin' && (A || peer()?.pl) ? 1 : 0;
-export const planeNow = () => { const p = peer(); if (p?.pl) { const r = p.pl.rotation; return { x: p.pl.position.x, y: p.pl.position.y, z: p.pl.position.z, h: r.y, pit: -r.x, rol: r.z, white: p.cloud || 0, m: p.pl }; } if (A) A.own = 1; return A; };
+const peer = () => G.av && G.crew.peers.get(G.av); export const cabinLive = () => P.in === 'room' && G.room?.kind === 'cabin' && (A || walking() || peer()?.pl) ? 1 : 0;
+export const planeNow = () => { const p = peer(); if (p?.pl) { const r = p.pl.rotation; return { x: p.pl.position.x, y: p.pl.position.y, z: p.pl.position.z, h: r.y, pit: -r.x, rol: r.z, white: p.cloud || 0, m: p.pl }; } if (walking()) return piloting(); if (A) A.own = 1; return A; };
 const wc = new THREE.PerspectiveCamera(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), off = V(0, 0, 0), Y = V(0, 1, 0); let mist = null;
 // where the camera really is: the cabin is bolted to the plane, so wherever the plane goes, it goes
 export function outsideCam(cam) {

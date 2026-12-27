@@ -2,7 +2,7 @@
 import { G, P, cam, gator, clamp, wrap, damp, toast, save, axis } from './main.js';
 const { sin, cos, min, max, abs, hypot } = Math; let bob = 0, y = 0, was = false;
 export const eyes = () => !!G.eyes && !G.slide && !G.chair && !G.golf && !G.wheel && !G.crane && !G.sport && !P.doing && !P.lamp && !P.hide && !P.ride && !(P.net > 0) && !(G.ski?.crash > 0) && !(G.skate?.crash > 0) && !['title', 'mini'].includes(G.state) && G.back !== 'title';
-export function toggleEyes() { G.eyes = G.eyes ? 0 : 1; save(); toast(G.eyes ? 'You are looking through your own eyes. They are great eyes.' : 'Back to looking at the back of your own head.'); label(); }
+export function toggleEyes() { if (G.slide?.swap) return G.slide.swap(); G.eyes = G.eyes ? 0 : 1; save(); toast(G.eyes ? 'You are looking through your own eyes. They are great eyes.' : 'Back to looking at the back of your own head.'); label(); }
 const btns = []; export const viewButton = b => { btns.push(b); label(); }; const label = () => { for (const b of btns) b.textContent = G.eyes ? 'View: your eyes' : 'View: behind you'; }; export const viewLabel = label;
 // puts the camera behind the eyes. Returns false when the normal camera should do it
 export function eyeCam(dt, yaw, pitch) {

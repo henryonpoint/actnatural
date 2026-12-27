@@ -21,7 +21,7 @@ import { sewerActs, sewerTick, sewerTop, looActs } from './sewer.js';
 import { holTick, holActs, festive } from './holiday.js';
 import { susTick, susActs } from './sus.js';
 import { enter as enterRoom, roomActs, roomTick, dropRoom as leaveRoom } from './rooms.js';
-import { searchT, SEE, target, onFoot, heliSees, huntTick } from './hunt.js';
+import { searchT, SEE, target, onFoot, heliSees, huntTick, away, awaySpot } from './hunt.js';
 import { west, countryCar, countryDrive, countryPed, nextNode, chaseTo, copSpot, tilt, crime, arrest, worldActs, worldTick } from './world.js';
 import { jobActs, endJob } from './jobs.js';
 import { openSafe } from './safe.js';
@@ -198,13 +198,14 @@ export function aim(c, x, z, dt, vmax) { // steer a physics car at a point
 const node = v => clamp(Math.round(v / PITCH) + 4, 0, N);
 function cop(c, dt) {
   const T = target(c, 60), d = hypot(T.x - c.x, T.z - c.z); c.tm += dt; if (d > 260 && c.tm > 6) { c.sunk = true; return; }
+  if (away()) { if (!P.car && !c.crew && (d < 15 || c.tm > 3 && d < 60 && abs(c.v) < 1.6) && onFoot() < 3 + G.heat * 2) { c.crew = [spawnAgent(c, 1), spawnAgent(c, -1)]; c.mode = 'copstop'; return; } if (d > 5) aim(c, T.x, T.z, dt, G.seen ? 34 + G.heat * 2 : 22); else stepCar(c, dt, 0, 0, 1); return; }
   if (!P.car && d < 13 && G.seen && !c.crew && onFoot() < 3 + G.heat * 2) { c.crew = [spawnAgent(c, 1), spawnAgent(c, -1)]; c.mode = 'copstop'; return; }
   if (d < 30 && (G.seen || d > 5)) { const L = P.car && G.seen ? .4 : 0; aim(c, T.x + P.vx * L, T.z + P.vz * L, dt, G.seen ? 40 + G.heat : 24); return; }
   let goal = T; const via = chaseTo(c, T, dt); if (Array.isArray(via)) { aim(c, via[0], via[1], dt, 29 + G.heat * 2.6); c.nd = null; return; } if (via) goal = via;
   if (!c.nd) c.nd = [node(c.x), node(c.z)]; else if (hypot(X(c.nd[0]) - c.x, X(c.nd[1]) - c.z) < 10) { const [i, j] = c.nd; let b = 1e9, bn = [i, j]; for (const [a, e] of DIRS) if (edgeOK(i, j, a, e)) { const q = hypot(X(i + a) - goal.x, X(j + e) - goal.z) + (c.pn && c.pn[0] === i + a && c.pn[1] === j + e ? 60 : 0) + random() * 10; if (q < b) { b = q; bn = [i + a, j + e]; } } c.pn = [i, j]; c.nd = bn; }
   aim(c, X(c.nd[0]), X(c.nd[1]), dt, 30 + G.heat * 2.6);
 }
-function spawnCop() { const type = G.law ? 'police' : 'van'; if (west(P.x)) { const s = copSpot(ahead); return s && mkCar(type, ...s, 'cop'); } for (let t = 0; t < 40; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(14, 48)), D = hypot(x - P.x, z - P.z); if (D < 45 || D > 115 || (D < 80 && ahead(x, z)) || cars.some(c => hypot(c.x - x, c.z - z) < 8)) continue; return mkCar(type, x, z, atan2(...d), 'cop'); } }
+function spawnCop() { const type = G.law ? 'police' : 'van'; if (west(P.x)) { const s = copSpot(ahead); return s && mkCar(type, ...s, 'cop'); } if (away()) { const s = awaySpot(ahead); G.noVan = s ? 0 : (G.noVan || 0) + 1; return s && mkCar(type, ...s, 'cop'); } G.noVan = 0; for (let t = 0; t < 40; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(14, 48)), D = hypot(x - P.x, z - P.z); if (D < 45 || D > 115 || (D < 80 && ahead(x, z)) || cars.some(c => hypot(c.x - x, c.z - z) < 8)) continue; return mkCar(type, x, z, atan2(...d), 'cop'); } }
 function updCars(dt) {
   if ((G.ck = (G.ck || 0) - dt) < 0) {
     G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'moped', 'taxi', 'sport', 'chopper', 'racer', 'pickup', 'bug', 'muscle', 'jeep', 'rosso', 'hotrod']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }

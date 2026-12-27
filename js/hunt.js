@@ -1,7 +1,10 @@
 // The people chasing you do not give up easily. They remember where you went, spread out, search the streets, call for backup, and at three stars somebody brings a helicopter.
 import * as THREE from 'three';
 import { G, P, cars, crowd, scene, toast, wrap, PK, rr } from './main.js';
-import { groundH, baseH } from './city.js';
+import { groundH, baseH, losClear, pushOut } from './city.js';
+import { west } from './world.js';
+import { onMoon, atAir, LOOPS, LOOPN, EW } from './lands.js';
+import { inHall } from './concourse.js';
 import { makeCar } from './models.js';
 import { S as SFX } from './audio.js';
 const { sin, cos, abs, min, max, hypot, random, atan2, PI } = Math;
@@ -12,6 +15,19 @@ export const onFoot = () => crowd.list.filter(p => p.role === 'agent' && !p.post
 export function target(o, r0) {
   if (G.seen) { o.look2 = null; return P; } if (G.unseen < 1.5 + G.heat * .5 || !G.last) return G.last || P; // they saw which way you ran
   const q = o.look2; if (!q || G.t > q.t || hypot(q.x - o.x, q.z - o.z) < (r0 > 20 ? 9 : 2)) { const a = random() * 6.28, r = rr(.3, 1) * min(r0, 8 + G.unseen * (r0 > 20 ? 2.2 : 1)), k = P.in ? 0 : .3 + G.heat * .05; o.look2 = { x: G.last.x + (P.x - G.last.x) * k + cos(a) * r, z: G.last.z + (P.z - G.last.z) * k + sin(a) * r, t: G.t + rr(5, 9) }; } return o.look2;
+}
+/* ---------- everywhere that is not the city: the airport, the islands, the other side of the ocean ---------- */
+export const away = () => !P.in && !west(P.x) && !onMoon(P.z) && (P.z > 320 || P.z < -262 || abs(P.x) > 262);
+const upHigh = () => inHall() || P.y - baseH(P.x, P.z) > 2.6, flat = (x, z, y) => { const g = groundH(x, z, y); if (g < -.5 || abs(g - y) > 2.4) return null; for (const [a, b] of [[0, 0], [2.4, 2.4], [-2.4, 2.4], [2.4, -2.4], [-2.4, -2.4]]) if (abs(groundH(x + a, z + b, 300) - g) > .5) return null; return g; };
+// a van needs somewhere flat to pull up. At the airport it comes along the road out front
+export function awaySpot(ahead) {
+  if (upHigh() || !(P.on || P.car)) return null; const road = atAir(P.x, P.z) && P.z < 1062; for (let t = 0; t < 60; t++) { const a = random() * 6.28, r = rr(32, 72); let x = P.x + cos(a) * r, z = P.z + sin(a) * r, h = atan2(P.x - x, P.z - z); if (road && t < 34) { const s = random() < .5; x = P.x + (random() < .5 ? -1 : 1) * rr(30, 75); if (abs(x) > EW - 6) continue; z = s ? LOOPS + 3.6 : LOOPN - 3.4; h = x < P.x ? PI / 2 : -PI / 2; } if (ahead(x, z) && t < 44 || cars.some(c => hypot(c.x - x, c.z - z) < 8) || flat(x, z, max(baseH(x, z), P.y)) === null) continue; return [x, z, h]; } return null;
+}
+// officers on foot, from a door you did not notice: used indoors, on roofs, and where no van fits
+let guardT = 0; function guards(dt) {
+  for (const p of crowd.list) if (p.gd && !p.bye && p.role === 'agent') { p.gt = (abs(p.y - P.y) > 2.5 || hypot(p.x - P.x, p.z - P.z) > 34) && !P.in ? (p.gt || 0) + dt : 0; } const lost = crowd.list.filter(p => p.gd && (p.gt > 3 || P.in)); for (const p of lost) crowd.remove(p);
+  if (!away() || P.swim || P.car || P.net || G.slide || !(upHigh() || G.noVan > 2)) { guardT = max(guardT, 3.5); return; } if (!G.seen && G.unseen > searchT() * .5) return; if ((guardT -= dt) > 0) return; guardT = rr(3, 5) - G.heat * .3; if (onFoot() >= 1 + G.heat) return;
+  for (let t = 0; t < 70; t++) { const a = random() * 6.28, r = t < 45 ? rr(13, 26) : rr(5, 11), x = P.x + cos(a) * r, z = P.z + sin(a) * r, y = groundH(x, z, P.y + .8); if (abs(y - P.y) > .7 || pushOut({ x, z }, .45, y + .5, y + 1.5) || !losClear(x, y + 1.3, z, P.x, P.y + 1.2, P.z)) continue; const p = crowd.add({ role: 'agent', x, z, y, h: atan2(P.x - x, P.z - z), law: G.law ? 1 : 0 }); if (p) { p.st = 'chase'; p.gd = 1; SFX.door(); if (!(G.gdT > G.t)) { G.gdT = G.t + 30; toast(inHall() ? G.law ? '"Airport security! Stop right there!"' : '"Critter in the terminal! I repeat, critter in the terminal!"' : G.law ? '"There! Up there!"' : '"It climbed! They CLIMB?"', 1); } } return; }
 }
 /* ---------- the helicopter ---------- */
 let H = null, beam = null, spot = null;
@@ -28,7 +44,7 @@ function heli(dt) {
 }
 /* ---------- the longer they can see you, the more of them come ---------- */
 let was = 0, seenT = 0, told = 0; export function huntTick(dt) {
-  heli(dt); if (!G.heat) { seenT = was = 0; return; } if (P.in) { was = 0; return; } if (G.seen) { was = 1; if (!G.mission && !G.co && !G.lockHeat && !P.net && (seenT += dt) > 22 + G.heat * 8) { seenT = 0; if (G.heat < (G.law ? 5 : 4)) { G.heat++; SFX.alert(); toast(PK(G.law ? ['"We need more cars over here!"', '"Requesting backup! Yes, for the one with the tail!"'] : ['"Send more vans! And a bigger net!"', '"All units! It is a BIG one!"']), 1); } } }
+  heli(dt); if (G.heat) guards(dt); if (!G.heat) { seenT = was = 0; return; } if (P.in) { was = 0; return; } if (G.seen) { was = 1; if (!G.mission && !G.co && !G.lockHeat && !P.net && (seenT += dt) > 22 + G.heat * 8) { seenT = 0; if (G.heat < (G.law ? 5 : 4)) { G.heat++; SFX.alert(); toast(PK(G.law ? ['"We need more cars over here!"', '"Requesting backup! Yes, for the one with the tail!"'] : ['"Send more vans! And a bigger net!"', '"All units! It is a BIG one!"']), 1); } } }
   else if (was && G.unseen > 2.2) { was = 0; if (!(told > G.t)) { told = G.t + 14; toast(PK(['They lost sight of you. Now they are searching. Stay hidden!', '"Spread out! He cannot be far!"', '"Check the alleys! Check the dumpsters!"'])); } }
 }
 export const heliNow = () => H && ({ x: H.x, y: H.y, z: H.z, lx: H.lx, lz: H.lz, on: H.on });
