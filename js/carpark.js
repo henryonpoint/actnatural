@@ -56,4 +56,4 @@ export function parkActs(o) {
 }
 // paying at the desk means the next car you take from the lot is not stealing
 export function rental() { if (G.rental) { toast('"You already have the keys to one. Any car in the lot. Try not to choose a good one."'); return; } if (G.coins < 20) { toast('"Twenty dollars. The wheels are extra. Kidding. Mostly."', 1); return; } G.coins -= 20; G.rental = 1; SFX.coin(); save(); toast('"Take ANY car in the lot. Bring it back with most of it still on it."'); }
-export function rented(c) { if (!c.slot?.lot || !G.rental) return false; G.rental = 0; c.mode = 'loose'; c.keep = true; toast('All paid for. Nobody is calling anybody.'); return true; }
+export function rented(c) { if (!c.slot?.lot || !G.rental) return false; G.rental = 0; c.mode = 'loose'; c.keep = true; c.rent = 1; toast('All paid for. Nobody is calling anybody.'); return true; }

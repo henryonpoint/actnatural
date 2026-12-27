@@ -178,7 +178,6 @@ function build(D, k) {
   return { A, T, E, Q };
 }
 let softT = null; function soft() { if (softT) return softT; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 8, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.5, '#999'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return softT = new THREE.CanvasTexture(c); } const FX = {}, fxG = (k, f) => FX[k] ||= f(), bm = c => fxG('m' + c, () => new THREE.MeshBasicMaterial({ color: c })), am = (c, o) => fxG('a' + c + o, () => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending }));
-const plates = {}; function plateM(t) { if (plates[t]) return plates[t]; const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#2358b8'; g.lineWidth = 9; g.strokeRect(5, 5, 246, 86); g.fillStyle = '#2358b8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 54px Lexend, sans-serif'; g.fillText(t, 128, 52, 222); const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace; return plates[t] = new THREE.MeshBasicMaterial({ map: T }); }
 /* ---------- putting it on ---------- */
 export function dress(g, type, k0) {
   const u = g.userData, S = CARS[type], k = u.k = tidyK(k0); for (const m of u.parts || []) { m.removeFromParent(); if (m.userData.own) m.geometry.dispose(); } u.parts = []; u.spin = []; if (!u.wheels || S.boat || S.fly) return;
@@ -195,7 +194,6 @@ export function dress(g, type, k0) {
       if (q === 'key') { const G = fxG('key', () => { const c = new Geo(); rod(c, [0, 0, 0], [0, .42, 0], .055, GD); for (const s of [-1, 1]) c.add(new THREE.TorusGeometry(.19, .065, 10, 26), s * .23, .56, 0, GD); ball(c, 0, .5, 0, .1, GD); return c.build(); }); on(G, M.trim).rotation.x = -.5; }
       u.spin.push([q, o, i || 0]); } }
   if (K.gl) { const m = add(new THREE.Mesh(fxG('gp', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), fxG('gm' + K.gl, () => new THREE.MeshBasicMaterial({ color: K.gl, map: soft(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))), g); m.scale.set(S.W * 2.3, 1, S.L * 1.6); m.position.y = .1; }
-  if (K.pl && !S.bike && !S.kart) { const D = feel(type, body.children.filter(m => m.isMesh && !u.parts.includes(m)).slice(0, 2)), y = S.hb * .72, m = add(new THREE.Mesh(fxG('pp', () => new THREE.PlaneGeometry(.52, .19).rotateY(PI)), plateM(K.pl))); m.position.set(0, y, min(D.back(y), D.back(y, .24), D.back(y, -.24)) - .025); }
   paintUp(u.col);
 }
 // moving bits: flames flicker, eyes wobble, propellers propel
