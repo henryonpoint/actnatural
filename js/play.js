@@ -32,6 +32,7 @@ import { SLOTS } from './clothes.js';
 import { roofActs } from './outside.js';
 import { parkActs, rented } from './carpark.js';
 import { houseActs } from './airhouse.js';
+import { loopDrive } from './island.js';
 import { openGps, gpsTick } from './gps.js';
 import { garage, dealerTick } from './dealer.js';
 import { poseAt } from './doing.js';
@@ -181,7 +182,7 @@ export function spawnTraffic(any) {
   for (let t = 0; t < 12; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(12, 48)), D = hypot(x - P.x, z - P.z); if (D > 190 || (!any && (D < 60 || (D < 130 && ahead(x, z)))) || cars.some(c => hypot(c.x - x, c.z - z) < 11)) continue; const c = mkCar(PK(TYPES), x, z, atan2(...d), 'traffic'); Object.assign(c, { i, j, d, sp: rr(8.5, 12.5) }); if (c.S.bike) rider(c); c.v = c.sp; route(c); return c; }
 }
 function traffic(c, dt) {
-  if (c.gn) return countryDrive(c, dt);
+  if (c.gn) return countryDrive(c, dt); if (c.loop !== undefined) return loopDrive(c, dt);
   const [dx, dz] = c.d, f = sin(c.h), k = cos(c.h), hl = c.S.L / 2; let want = c.pass ? min(c.sp, 7.5) : c.sp, blk = false;
   if (!c.pass && c.bi > 0 && c.bj > 0 && c.bi < N && c.bj < N) { const ph = phase(c.bi, c.bj), red = dz ? ph !== 0 : ph !== 2, ds = (c.stop[0] - c.x) * dx + (c.stop[1] - c.z) * dz - hl; if (red && ds > -2.5) want = min(want, sqrt(max(0, ds - .8) * 9)); }
   const see = (x, z, r) => { const a = (x - c.x) * f + (z - c.z) * k, b = abs((x - c.x) * k - (z - c.z) * f); if (a > hl * .8 && a < 16 + hl && b < r) { want = min(want, max(0, (a - hl - 2.6) * 1.5)); return a < hl + 6; } };
@@ -209,7 +210,7 @@ function spawnCop() { const type = G.law ? 'police' : 'van'; if (west(P.x)) { co
 function updCars(dt) {
   if ((G.ck = (G.ck || 0) - dt) < 0) {
     G.ck = .4; let n = 0; for (const s of spots.parks) { const D = hypot(s[0] - P.x, s[1] - P.z); if (!s.car && D < 105 && !(s.off > G.t) && (s.r ??= random()) < .5 && n < 8) { if (G.t > 2 && D < 45 && ahead(s[0], s[1]) || cars.some(c => hypot(c.x - s[0], c.z - s[1]) < 4.5)) continue; s.car = mkCar(s.ty ||= PK(['compact', 'sedan', 'sport', 'pickup', 'compact', 'moped', 'taxi', 'sport', 'chopper', 'racer', 'pickup', 'bug', 'muscle', 'jeep', 'rosso', 'hotrod']), s[0], s[1], s[2], 'parked'); s.car.slot = s; n++; } else if (s.car && D > 130) delCar(s.car); }
-    if (cars.filter(c => c.mode === 'traffic').length < 24) spawnTraffic(); if (G.heat && cars.filter(c => c.mode === 'cop' || c.mode === 'copstop').length < min(6, G.heat + 1)) spawnCop();
+    if (cars.filter(c => c.mode === 'traffic' && c.loop === undefined).length < 24) spawnTraffic(); if (G.heat && cars.filter(c => c.mode === 'cop' || c.mode === 'copstop').length < min(6, G.heat + 1)) spawnCop();
     for (const c of [...cars]) { const D = hypot(c.x - P.x, c.z - P.z); if (c === P.car || c.keep && !c.sunk || c.S.boat || c.S.fly) continue; if (c.sunk || (['traffic', 'loose'].includes(c.mode) && D > 200) || (!G.heat && c.mode === 'copstop' && D > 60) || (!G.heat && c.mode === 'cop' && D > 50)) delCar(c); }
   }
   for (const c of [...cars]) { if (c === P.car) continue; const m = c.mode; if (m === 'traffic') traffic(c, dt); else if (m === 'cop' && G.heat) cop(c, dt); else if (m === 'ai') c.brain(c, dt); else if (m !== 'parked') { if (c.wh) c.wh = damp(c.wh, 0, 5, dt); const q = exp(-1.6 * dt); c.vx *= q; c.vz *= q; c.w *= exp(-2 * dt); if (hypot(c.vx, c.vz) > .05 || !c.on || abs(c.w) > .05 || (c.rs || 0) > .3) stepCar(c, dt, 0, 0, 0); } place(c, dt); if (c.rd) ride(c); if (hypot(c.vx, c.vz) > 4) for (const p of crowd.list) dodge(p, c); } carPairs();
@@ -225,7 +226,7 @@ function nearCar(r = 3.6) {
 function carKey() { if (G.skate) return stepOff(); if (G.slide) return hopOffRide(); if (G.chair) return hopOff(); if (G.wheel) return wheelOff(); if (G.crane) return craneOff(); if (G.sport) return sportOff(); if (P.ride) return hopOut(); if (G.ski) { if (hypot(P.vx, P.vz) < 5) takeOff(); return; } if (P.car) { if (P.car.S.fly && !P.car.on && !(gator.kind === 'pigeon' || G.owned.includes('umb'))) { toast('Land first. Hold C to go down.', 1); return; } exitCar(); return; } if (P.in || P.net || G.golf) return; const b = nearCar(); if (b) enter(b); }
 export function enter(c) {
   if (c.mode === 'cop') { toast(c.S.police ? 'There is an officer in there.' : 'Nice try. That van has a crew in it.', 1); return; } const nab = Math.random() < .5, got = () => { G.clean = (G.clean || 0) + 1; toast(PK(['Nobody called it in. Lucky tail.', 'No sirens. You got away with it.', 'Everybody looked the other way.'])); }; /* half the time, somebody calls the police */ if (c.mode === 'parked' && !rented(c) && !G.mission) { if (nab) { SFX.scream(); toast('"Hey! That is my CAR! POLICE!"', 1); addHeat(1, 1); } else got(); } if (c.S.police && c.mode === 'copstop') { toast('You stole a POLICE CAR.'); if (nab) addHeat(1, 1); }
-  if (c.mode === 'traffic') { if (c.rd) { crowd.remove(c.rd); c.rd = null; } const p = crowd.add({ x: c.x + cos(c.h) * 1.9, z: c.z - sin(c.h) * 1.9 }); if (p) { p.st = 'flee'; p.tm = 5; p.fa = c.h + PI / 2; } SFX.scream(); toast(PK(['"Take it! It\'s a GATOR!"', '"Keep the change?!"', '"I was walking anyway!"', '"My podcast was almost over!"'])); if (nab) addHeat(1, G.mission ? 0 : 1); else got(); }
+  if (c.mode === 'traffic') { if (c.rd) { crowd.remove(c.rd); c.rd = null; } const who = { x: c.x + cos(c.h) * 1.9, z: c.z - sin(c.h) * 1.9, y: c.y }; let p = crowd.add(who); if (!p) { const o = crowd.list.filter(o => !o.role && o.st === 'walk').sort((a, b) => hypot(b.x - P.x, b.z - P.z) - hypot(a.x - P.x, a.z - P.z))[0]; if (o) { crowd.remove(o); p = crowd.add(who); } } if (p) { p.st = 'flee'; p.tm = 5; p.fa = c.h + PI / 2; p.y = c.y; } SFX.scream(); toast(PK(['"Take it! It\'s a GATOR!"', '"Keep the change?!"', '"I was walking anyway!"', '"My podcast was almost over!"'])); if (nab) addHeat(1, G.mission ? 0 : 1); else got(); }
   unslot(c); c.mode = 'player'; if (!G.drove && !c.S.sail) { G.drove = 1; toast('W to go, S to brake, Space to drift, F to get out'); } if (c.S.fly) toast('Hold Space to take off, C to come down, W A S D to steer'); P.car = c; P.sneak = false; P.hide = null; P.swim = false; SFX.grab(); banner('', c.S.n, 1500);
 }
 export function exitCar(force) {

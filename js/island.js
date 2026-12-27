@@ -1,14 +1,13 @@
 // Act Natural Intercontinental: the outside of the airport. Terminals A to E in a row, piers full of planes, five runways, a train on stilts, garages, a hotel, cargo, a fire station, and planes that come and go all day.
 import * as THREE from 'three';
 import { Geo, mats, spots, addBox } from './city.js';
-import { G, P, scene, PK, rr } from './main.js';
+import { G, P, scene, PK, rr, cars, crowd } from './main.js';
 import { AIR, STRIPS, atAir, TERMS, FRONT, BACK, PIER, TW, CURB, LOOPN, LOOPS, EW } from './lands.js';
 import { kit, sign } from './far.js';
-import { makeCar } from './models.js';
 import { POP } from './rooms.js';
 import { S as SFX } from './audio.js';
 import { groundH } from './city.js';
-import { puff } from './play.js';
+import { puff, mkCar } from './play.js';
 import { makePlane, near, slide, paint } from './jet.js';
 import { carPark, rentLot, parkDone, parkTick } from './carpark.js';
 import { houseDoors, tank } from './airhouse.js';
@@ -96,19 +95,28 @@ export function buildIsland(c) {
   city = c; group = new THREE.Group(); c.add(group); k = kit(); ground(); TERMS.forEach(terminal); middle(); north(); skyway(); houseDoors(k); k.done(group); parkDone(group);
   for (const p of live.planes) { const o = makePlane(p.k); near(o, false); o.position.set(p.x, Y + .06, p.z); o.rotation.y = p.h; group.add(o); p.o = o; }
   // planes with somewhere to be: one runway for landing, one for taking off, and one rolling along the taxiway
-  for (let i = 0; i < 4; i++) { const o = makePlane((i * 2 + 1) % 7); near(o, false); group.add(o); live.ai.push({ o, k: i, t: i * 9 }); }
+  for (let i = 0; i < 4; i++) { const o = makePlane((i * 2 + 1) % 7); near(o, false); o.position.y = -400; o.visible = false; group.add(o); live.ai.push({ o, k: i, t: i * 9 }); }
   // little trains of suitcases
-  { const g = new Geo(); g.box(0, .4, 0, 1.7, .9, 2.6, '#ffc53d'); g.box(0, 1.3, -.3, 1.5, .9, 1.2, '#fff4e0'); for (let i = 1; i < 4; i++) { g.box(0, .45, -i * 3.1, 1.6, .3, 2.4, '#8a96a8'); for (let q = 0; q < 4; q++) g.box((q % 2) * .7 - .35, .75, -i * 3.1 - .5 + (q >> 1), .6, .8, .9, POP[(i * 3 + q) % 7]); } for (let i = 0; i < 4; i++) for (const s of [-.8, .8]) for (const q of [-.8, .8]) g.add(new THREE.CylinderGeometry(.3, .3, .22, 14).rotateZ(PI / 2), s, .3, -i * 3.1 + q, INK); const G0 = g.build(); live.carts = [0, 1, 2, 3, 4, 5].map(i => { const m = new THREE.Mesh(G0, mats.plain); m.castShadow = true; group.add(m); return m; }); }
+  { const g = new Geo(); g.box(0, .4, 0, 1.7, .9, 2.6, '#ffc53d'); g.box(0, 1.3, -.3, 1.5, .9, 1.2, '#fff4e0'); for (let i = 1; i < 4; i++) { g.box(0, .45, -i * 3.1, 1.6, .3, 2.4, '#8a96a8'); for (let q = 0; q < 4; q++) g.box((q % 2) * .7 - .35, .75, -i * 3.1 - .5 + (q >> 1), .6, .8, .9, POP[(i * 3 + q) % 7]); } for (let i = 0; i < 4; i++) for (const s of [-.8, .8]) for (const q of [-.8, .8]) g.add(new THREE.CylinderGeometry(.3, .3, .22, 14).rotateZ(PI / 2), s, .3, -i * 3.1 + q, INK); const G0 = g.build(); live.carts = [0, 1, 2, 3, 4, 5].map(i => { const m = new THREE.Mesh(G0, mats.plain); m.castShadow = true; m.position.y = -400; group.add(m); return m; }); }
   radarFrom(() => [...live.planes.filter(p => !p.away).map(p => ({ x: p.x, z: p.z, h: p.h })), ...live.ai.filter(a => a.o.visible).map(a => ({ x: a.o.position.x, z: a.o.position.z, h: a.o.rotation.y, moving: 1 }))]); spots.port = { x: 0, z: FRONT - 6 }; live.g = group;
 }
 /* a loop of taxis, buses and cars that stop for you */
 const LOOP = 2 * (2 * EW + LOOPS - LOOPN), onLoop = u => { u = (u % LOOP + LOOP) % LOOP; const w = 2 * EW, d = LOOPS - LOOPN; return u < w ? [-EW + u, LOOPS - 3.4 + 7, PI / 2] : u < w + d ? [EW + 3.4, LOOPS - (u - w), PI] : u < 2 * w + d ? [EW - (u - w - d), LOOPN - 3.4, -PI / 2] : [-EW - 3.4, LOOPN + (u - 2 * w - d), 0]; };
+// real cars, like the ones in the city: they brake for you, honk, get bumped off the road, and somebody can take one
+const RIDES = ['taxi', 'bus', 'taxi', 'sedan', 'limo', 'taxi', 'compact', 'pickup', 'taxi', 'sport', 'bug', 'bus', 'jeep', 'sedan']; let rk = 0, rt = 0;
 function traffic(dt, on) {
-  if (!on) { for (const c of live.cars) c.g.removeFromParent(); live.cars = []; return; } if (!live.cars.length) for (let i = 0; i < 11; i++) { const t = ['taxi', 'bus', 'taxi', 'sedan', 'limo', 'taxi', 'compact', 'bus', 'pickup', 'taxi', 'sedan'][i], g = makeCar(t); group.add(g); live.cars.push({ g, u: i * LOOP / 11, v: 9, L: t === 'bus' ? 9 : 5, w: 0, h: 0 }); }
-  const me = P.car || P; for (const c of live.cars) { const [x, z, h] = onLoop(c.u), dx = me.x - x, dz = me.z - z, a = dx * sin(h) + dz * cos(h), b = abs(dx * cos(h) - dz * sin(h)); let go = 10; if (a > 0 && a < c.L + 7 && b < 2.6 && abs(P.y - Y) < 4) go = 0; for (const o of live.cars) if (o !== c) { const g = ((o.u - c.u) % LOOP + LOOP) % LOOP; if (g < c.L / 2 + o.L / 2 + 5) go = min(go, o.v * .6); } if (c.w > 0) { c.w -= dt; go = 0; } else if (z > LOOPS && TERMS.some(t => abs(t.x - x) < .6) && c.L < 6 && !(c.sk > G.t) && random() < .5) { c.w = 3; c.sk = G.t + 8; } c.v += max(-22 * dt, min(6 * dt, go - c.v)); if (c.v < .05) c.v = 0; c.u += c.v * dt; c.h += atan2(sin(h - c.h), cos(h - c.h)) * min(1, dt * 5); c.g.position.set(x, Y + .12, z); c.g.rotation.y = c.h; c.g.userData.wheels?.forEach(([, w]) => { w.rotation.x += c.v * dt / .4; }); }
+  if (!on || (rt -= dt) > 0) return; rt = .5; const L = cars.filter(c => c.loop !== undefined && c.mode === 'traffic'); if (L.length >= 13) return; const me = P.car || P;
+  for (let t = 0; t < 14; t++) { const u = random() * LOOP, [x, z, h] = onLoop(u), d = hypot(x - me.x, z - me.z); if (d > 190 || d < (L.length < 5 ? 26 : 62) || cars.some(c => hypot(c.x - x, c.z - z) < 13)) continue; const c = mkCar(RIDES[rk++ % RIDES.length], x, z, h, 'traffic'); Object.assign(c, { loop: u, sp: rr(9, 12), y: groundH(x, z, Y + 1.5), sk: 0, w2: 0 }); c.v = c.sp; if (L.push(c) >= 13) return; }
+}
+export function loopDrive(c, dt) {
+  const [x0, z0, h0] = onLoop(c.loop), f = sin(c.h), k2 = cos(c.h), hl = c.S.L / 2; let go = c.sp, blk = 0; const see = (x, z, r) => { const a = (x - c.x) * f + (z - c.z) * k2, b = abs((x - c.x) * k2 - (z - c.z) * f); if (a > hl * .8 && a < 17 + hl && b < r) { go = min(go, max(0, (a - hl - 2.6) * 1.5)); return a < hl + 6; } };
+  for (const o of cars) if (o !== c && o.mode !== 'parked' && abs(o.x - c.x) < 24 && abs(o.z - c.z) < 24 && abs(o.y - c.y) < 2 && see(o.x - sin(o.h) * o.S.L * .3, o.z - cos(o.h) * o.S.L * .3, 1.8) && o === P.car) blk = 1; if (!P.car && !P.in && abs(P.y - c.y) < 2 && see(P.x, P.z, 1.7)) blk = 1; for (const p of crowd.list) if (abs(p.x - c.x) < 14 && abs(p.z - c.z) < 14 && abs(p.y - c.y) < 2) see(p.x, p.z, 1.3);
+  if (c.w2 > 0) { c.w2 -= dt; go = 0; } else if (z0 > LOOPS && c.S.L < 6 && !(c.sk > G.t) && TERMS.some(t => abs(t.x - x0) < .8) && random() < .6) { c.w2 = rr(2, 4); c.sk = G.t + 8; } // letting somebody out at the door
+  const [, , h1] = onLoop(c.loop + 7); if (abs(atan2(sin(h1 - h0), cos(h1 - h0))) > .3) go = min(go, 6.5); c.v += max(-17 * dt, min(6 * dt, go - c.v)); if (c.v < .05) c.v = 0; c.jam = c.v < .3 && !(c.w2 > 0) ? (c.jam || 0) + dt : 0; if (c.jam > 20 && hypot(c.x - P.x, c.z - P.z) > 45) { c.sunk = true; return; } if (blk && c.v < .3) { c.hn = (c.hn || 0) + dt; if (c.hn > 2.2) { c.hn = -rr(1, 4); SFX.horn(c.type === 'bus' ? 1 : 0); } }
+  c.loop += c.v * dt; const [x, z] = onLoop(c.loop), m = min(1, dt * 5), nx = c.x + (x - c.x) * m + sin(h0) * c.v * dt * (1 - m), nz = c.z + (z - c.z) * m + cos(h0) * c.v * dt * (1 - m), dh = atan2(sin(h0 - c.h), cos(h0 - c.h)); c.x = nx; c.z = nz; c.h += max(-2.4 * dt, min(2.4 * dt, dh)); c.st = max(-1, min(1, dh * 3)); c.vx = sin(c.h) * c.v; c.vz = cos(c.h) * c.v; c.y = groundH(c.x, c.z, c.y + 1); c.roll *= 1 - min(1, dt * 5); c.pitch *= 1 - min(1, dt * 5);
 }
 let tick = 0; export function islandTick(dt) {
-  if (!group) return; towerTick(dt); hallTick(dt); parkTick(dt); const me = cabinLive() ? planeNow() : P, D = P.in && me === P ? 1e9 : hypot(max(0, abs(me.x) - 480), max(0, 880 - me.z, me.z - 1390)), Z = me.z > -1500 && me.z < 1520; group.visible = Z && D < 1100; const on = (!P.in || me !== P) && D < 380 || G.sky2; traffic(dt, !P.in && D < 200); if (P.in && me === P || !group.visible) return; for (const p of live.planes) if (p.dr !== undefined) { p.dr0 += (p.dr - p.dr0) * min(1, dt * 3); slide(p.o, 1, p.dr0); if (!p.dr && p.dr0 < .01) p.dr = undefined; }
+  if (!group) return; towerTick(dt); hallTick(dt); parkTick(dt); const me = cabinLive() ? planeNow() : P, D = P.in && me === P ? 1e9 : hypot(max(0, abs(me.x) - 480), max(0, 880 - me.z, me.z - 1390)), Z = me.z > -1500 && me.z < 1520; group.visible = Z && D < 1100; const on = (!P.in || me !== P) && D < 380 || G.sky2; traffic(dt, !P.in && D < 200 && !G.slide?.pilot); if (P.in && me === P || !group.visible) return; for (const p of live.planes) if (p.dr !== undefined) { p.dr0 += (p.dr - p.dr0) * min(1, dt * 3); slide(p.o, 1, p.dr0); if (!p.dr && p.dr0 < .01) p.dr = undefined; }
   if ((tick -= dt) < 0) { tick = .4; const c = G.cam.position; for (const p of live.planes) { const d = hypot(p.x - c.x, p.z - c.z); p.o.visible = !p.away && d < 620; near(p.o, d < 75); p.o.children[0].castShadow = d < 160; if (p.away === 2 && !P.in && hypot(p.x - P.x, p.z - P.z) > 90) giveBack(p); } } if (!on) return;
   live.fan.rotation.y += dt * 1.1; live.beacon.visible = G.t % 1.4 < .7; live.tram.position.x = live.hold ?? tramX(G.t); live.carts.forEach((m, i) => { const w = 60, d = 9, per = 2 * (w + d), q = (G.t * 5 + i * 31) % per, X = AIR.term[i % 5] + (i > 4 ? 40 : 0), z0 = 1240; let x, z, h; if (q < w) { x = q; z = 0; h = PI / 2; } else if (q < w + d) { x = w; z = -(q - w); h = PI; } else if (q < 2 * w + d) { x = w - (q - w - d); z = -d; h = -PI / 2; } else { x = 0; z = -d + (q - 2 * w - d); h = 0; } m.position.set(X - 30 + x, Y + .1, z0 + z); m.rotation.y += atan2(sin(h - m.rotation.y), cos(h - m.rotation.y)) * min(1, dt * 4); });
   for (const a of live.ai) { if (a.k < 3 && towerBusy()) { a.o.visible = false; continue; } const T = 36, t = (G.t + a.k * 9.3) % T, o = a.o; if (a.k < 2) { // taking off, then somebody landing
