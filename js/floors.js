@@ -8,7 +8,7 @@ import { rest, chew, treat, full, stash, openPack } from './items.js';
 import { arcadeGame, pickGame } from './games.js';
 import * as fun from './fun.js';
 import { MORE } from './stories.js';
-import { penthouseF } from './homes.js';
+import { penthouseF, superF } from './homes.js';
 import { officeB } from './hall.js';
 import { caseRoom, ciaFloors } from './agency.js';
 import { mi6Floors } from './london.js';
@@ -137,8 +137,8 @@ const pick1 = k => (OLD[k] || more(k))(), CITY = ['cafeteria', 'servers', 'dayca
 const deal = (L, id, n) => { let s = id * 7919 + 13; const o = []; while (o.length < n) { const D = [...L]; while (D.length) { s = (s * 211 + 1663) % 78750; o.push(D.splice(Math.floor(s / 78750 * D.length), 1)[0]); } } return o; };
 const stack = B => B.fl ||= (() => { const n = B.n, D = deal(CITY, B.id, n + 24), l = [null]; for (let k = 1; k < n; k++) l.push(Object.assign(k === n - 1 ? pick1('deck') : k === n - 2 ? execF(1) : k === 12 ? pick1('spooky') : pick1(D[k]), { sh: 1 })); return l; })();
 function rise(d, l, g) {
-  const B = d.b; if (!B) return l; const n = B.n, own = l.slice(g + 1); let up;
-  if (B.tower) { const T = stack(B), pent = own.at(-1)?.n === 'Penthouse' ? own.pop() : null; if (d.kind === 'office') own.pop(); up = []; for (let k = 1; k < n; k++) up.push(k === n - 1 && pent ? pent : d.kind === 'office' && k >= n - 2 ? T[k] : own[k - 1] || T[k]); }
+  const B = d.b; if (!B) return l; const n = B.n, own = l.slice(g + 1), sky = d.prop === 'super' ? own.splice(0) : null; let up;
+  if (B.tower) { const T = stack(B), pent = own.at(-1)?.n === 'Penthouse' ? own.pop() : null; if (d.kind === 'office') own.pop(); up = []; for (let k = 1; k < n; k++) up.push(k === n - 1 && pent ? pent : d.kind === 'office' && k >= n - 2 ? T[k] : own[k - 1] || T[k]); if (sky) up.splice(-3, 3, ...sky); }
   else { up = own.slice(0, Math.max(1, n - 1)); const top = d.kind === 'home' ? own.find(f => f.k === 'attic') || F('Attic', 'attic', attic, [20, 13], ['#d9b48a', '#8a5a3c', '#b8865a'], 'Dusty secrets') : null; if (top) { up = up.filter(f => f !== top); } const D = deal(d.kind === 'home' ? HOMEY : LOFT, B.id, n); while (up.length < n - 1 - (top ? 1 : 0)) up.push(pick1(D.pop())); if (top && n > 2) up.push(top); }
   up.forEach((f, i) => { if (!f.fix && !['Penthouse', 'Attic', 'Mayor\'s office'].includes(f.n) && (f.n !== 'Viewing deck')) f.n = ord(i + 2); }); return [...l.slice(0, g + 1), ...up];
 }
@@ -147,7 +147,7 @@ export function floorsOf(d) {
   if (/^(metro|metrocar|cabin|port|gates|claim|louvre|orsay)$/.test(d.kind)) return null;
   if (memo.has(d)) return memo.get(d); const i = d.i || 0, H = [['#ffd7a8', '#a86c48', '#e8b98a'], ['#cde6c4', '#7a5bd0', '#d9a878'], ['#ffd0d8', '#2f8f86', '#e8c39a'], ['#c9dcf5', '#c96a58', '#d9b48a']][i % 4]; let l = null, g = 0, stairs = false;
   if (d.kind === 'home') { stairs = true; const up = { ...bedF2(), pal: H }, at = F('Attic', 'attic', attic, [20, 13], ['#d9b48a', '#8a5a3c', '#b8865a'], 'Dusty secrets'), ba = F('Basement', 'home', cellarHome, [20, 14], ['#c8d0d8', '#5a6b86', '#a8a4b0'], 'Laundry and games'); l = [[base(), up, at], [ba, base(), up], [ba, base(), up, at]][i % 3]; g = i % 3 ? 1 : 0; }
-  else if (d.kind === 'prop') l = d.prop === 'pent' ? [base('Lobby'), penthouseF(d)] : d.b ? [base('Your floor')] : null;
+  else if (d.kind === 'prop') l = d.prop === 'super' ? [base('Lobby'), ...superF(d)] : d.prop === 'pent' ? [base('Lobby'), penthouseF(d)] : d.b ? [base('Your floor')] : null;
   else if (d.kind === 'shop') { const t = SHOP[d.name] || SHOP['Juice Almighty']; l = [stockF(), base(), F(N(1), 'shop', S => showroom(S, t), [22, 15], t.pal, 'More of everything')]; g = 1; } else if (d.kind === 'cafe') { const t = EAT[d.name] || EAT['Lettuce Eat']; l = [F('Basement', 'food', cellar, [20, 14], P2.ce, 'Barrels, freezer, secrets'), base(), F(N(1), 'food', S => party(S, t), [22, 15], t.pal, 'Party room and terrace')]; g = 1; }
   else if (d.kind === 'office') l = [base('Lobby'), cubesF(1), i % 2 ? labF(2) : funF(2), execF(3)];
   else if (d.kind === 'museum') { l = [F('Basement', 'stock', vaultM, [26, 17], P2.st, 'Storage. Staff only'), base('Bones'), F(N(1), 'museum', ancient, [26, 17], P2.old, 'Ye Olde Stuff'), F(N(2), 'museum', space, [26, 17], P2.sp, 'Space, Mostly'), F(N(3), 'museum', gallery, [26, 17], P2.art, 'Art and gift shop')]; g = 1; }

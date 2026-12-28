@@ -4,7 +4,8 @@ import { Geo, mats, addBox, pushOut } from './city.js';
 import { S as SFX } from './audio.js';
 import { G, $, P, scene, toast, save, openSheet, closeSheets, portraits, PK, burst, cam, rr } from './main.js';
 import { rbox, redo, RX } from './rooms.js';
-import { owned, furnish, sellHome } from './homes.js';
+import { owned, furnish, sellHome, inOwn } from './homes.js';
+import { level } from './tippy.js';
 import { guestHere } from './visit.js';
 import { settle } from './doing.js';
 import { rest, treat } from './items.js';
@@ -70,19 +71,19 @@ export function piece(k, hue) {
 const foot = (D, r) => { const s = abs(sin(r)), c = abs(cos(r)); return [D[2] * c + D[3] * s, D[2] * s + D[3] * c]; };
 // everything you have put down in this home, built along with the room
 export function placeAll(S, H) {
-  const R = S.R; for (const q of H.put ||= []) { const D = ALL[q.k]; if (!D) continue; const m = piece(q.k, q.c); q.X = RX + q.x; q.Z = q.z; m.position.set(q.X, 0, q.Z); m.rotation.y = q.r; S.g.add(m); const [w, d] = foot(D, q.r); if (D[4]) { addBox(q.X, q.Z, w * .92, d * .92, 0, D[4], { room: 1 }); R.bx.push([q.x * S.fx - w / 2, q.x * S.fx + w / 2, q.z - d / 2, q.z + d / 2, 0, D[4]]); }
+  const R = S.R; for (const q of H.put ||= []) { const D = ALL[q.k]; if (!D || (q.v || 0) !== level(R)) continue; const m = piece(q.k, q.c); q.X = RX + q.x; q.Z = q.z; m.position.set(q.X, 0, q.Z); m.rotation.y = q.r; S.g.add(m); const [w, d] = foot(D, q.r); if (D[4]) { addBox(q.X, q.Z, w * .92, d * .92, 0, D[4], { room: 1 }); R.bx.push([q.x * S.fx - w / 2, q.x * S.fx + w / 2, q.z - d / 2, q.z + d / 2, 0, D[4]]); }
     if (D[7]) { const f = D[3] / 2 + .55, a = { x: q.X + (D[4] ? sin(q.r) * f : 0), z: q.Z + (D[4] ? cos(q.r) * f : 0), r: D[4] ? 1.3 : 1.2, label: D[7][0], fn: () => D[7][1](q) }; a.ok = () => !on; R.acts.push(a); } }
 }
 /* ---------- decorating ---------- */
 let on = false, held = null, ghost = null, gk = ''; const box = new THREE.Mesh(new THREE.BoxGeometry(1, .04, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false }));
-export const homeHere = () => { if (P.in !== 'room' || !G.room || guestHere()) return null; const R = G.room; if (R.kind === 'mine') return G.home?.own ? G.home : null; const id = R.door.prop; return id && owned(id) && (id !== 'pent' || R.fl) ? owned(id) : null; };
+export const homeHere = () => { if (P.in !== 'room' || !G.room || guestHere()) return null; const R = G.room; if (R.kind === 'mine') return G.home?.own ? G.home : null; const id = R.door.prop; return id && owned(id) && inOwn(R) ? owned(id) : null; };
 const store = () => G.decoS ||= [];
 export function decorate() { if (!homeHere()) { toast('You can only do that in a home you own.', 1); return; } on = true; toast(G.touch ? 'Walk up to anything you placed and tap Pick up.' : 'Walk up to anything you placed and press E to pick it up.'); }
 function hold(q) { held = q; q.r ??= round(P.h / (PI / 4)) * PI / 4 + PI; on = true; drawG(); SFX.grab(); }
 function drawG() { if (ghost) scene.remove(ghost); ghost = null; if (!held) { box.visible = false; return; } ghost = piece(held.k, held.c); scene.add(ghost, box); }
-function spot() { const D = ALL[held.k], [w, d] = foot(D, held.r), R = G.room, f = max(1.1, (abs(sin(P.h)) * w + abs(cos(P.h)) * d) / 2 + .75), sn = v => round(v * 4) / 4; let x = sn(P.x - RX + sin(P.h) * f), z = sn(P.z + cos(P.h) * f); x = max(-R.W / 2 + w / 2 + .05, min(R.W / 2 - w / 2 - .05, x)); z = max(-R.D / 2 + d / 2 + .05, min(R.D / 2 - d / 2 - .05, z)); let ok = true; if (D[4]) { if (abs(x) < w / 2 + .9 && z + d / 2 > R.D / 2 - 1.7) ok = false; for (let i = 0; i <= 4 && ok; i++) for (let j = 0; j <= 4 && ok; j++) if (pushOut({ x: RX + x + (i / 4 - .5) * w * .84, z: z + (j / 4 - .5) * d * .84 }, .04, .06, max(.3, D[4] - .05))) ok = false; } return { x, z, w, d, ok }; }
-function put() { const s = spot(); if (!s.ok) { toast('It does not fit there.', 1); SFX.bust(); return; } const H = homeHere(); if (!H) return; (H.put ||= []).push({ k: held.k, c: held.c, r: held.r, x: s.x, z: s.z }); held = null; drawG(); SFX.land(); burst(P.x + sin(P.h), .4, P.z + cos(P.h), 14, ['#fff', '#ffd23f'], .12, 3); redo(); save(); }
-const nearest = () => { const H = homeHere(); let b = null, bd = 9; for (const q of H?.put || []) { const D = ALL[q.k], d = Math.hypot(RX + q.x - P.x, q.z - P.z) - max(D[2], D[3]) / 2; if (d < bd && d < 1.5) { bd = d; b = q; } } return b; };
+function spot() { const D = ALL[held.k], [w, d] = foot(D, held.r), R = G.room, f = max(1.1, (abs(sin(P.h)) * w + abs(cos(P.h)) * d) / 2 + .75), sn = v => round(v * 4) / 4; let x = sn(P.x - RX + sin(P.h) * f), z = sn(P.z + cos(P.h) * f); x = max(-R.W / 2 + w / 2 + .05, min(R.W / 2 - w / 2 - .05, x)); z = max(-R.D / 2 + d / 2 + .05, min(R.D / 2 - d / 2 - .05, z)); let ok = !(R.pool && z < -7.6 && x < 9.2); if (D[4]) { if (abs(x) < w / 2 + .9 && z + d / 2 > R.D / 2 - 1.7) ok = false; for (let i = 0; i <= 4 && ok; i++) for (let j = 0; j <= 4 && ok; j++) if (pushOut({ x: RX + x + (i / 4 - .5) * w * .84, z: z + (j / 4 - .5) * d * .84 }, .04, .06, max(.3, D[4] - .05))) ok = false; } return { x, z, w, d, ok }; }
+function put() { const s = spot(); if (!s.ok) { toast('It does not fit there.', 1); SFX.bust(); return; } const H = homeHere(); if (!H) return; (H.put ||= []).push({ k: held.k, c: held.c, r: held.r, x: s.x, z: s.z, v: level(G.room) }); held = null; drawG(); SFX.land(); burst(P.x + sin(P.h), .4, P.z + cos(P.h), 14, ['#fff', '#ffd23f'], .12, 3); redo(); save(); }
+const nearest = () => { const H = homeHere(); let b = null, bd = 9; for (const q of H?.put || []) { if ((q.v || 0) !== level(G.room)) continue; const D = ALL[q.k], d = Math.hypot(RX + q.x - P.x, q.z - P.z) - max(D[2], D[3]) / 2; if (d < bd && d < 1.5) { bd = d; b = q; } } return b; };
 function lift() { const q = nearest(), H = homeHere(); if (!q) { toast('Get closer to something you placed.'); return; } H.put.splice(H.put.indexOf(q), 1); redo(); hold({ k: q.k, c: q.c, r: q.r }); }
 const turn = () => { held.r = (held.r + PI / 4) % (PI * 2); SFX.ui(); }, paint = () => { held.c = (held.c + 1) % HUES.length; drawG(); SFX.spray(); }, stash = () => { store().push({ k: held.k, c: held.c }); held = null; drawG(); SFX.grab(); toast('Back in storage.'); save(); }, done = () => { if (held) stash(); on = false; };
 export function decoKey(k) { if (!on) return false; const K = held ? { KeyE: put, KeyR: turn, KeyT: paint, KeyQ: stash } : { KeyE: lift, KeyR: () => openDecor(), KeyQ: done }; if (!K[k]) return false; K[k](); return true; }

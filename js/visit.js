@@ -2,7 +2,7 @@
 import { G, P, toast } from './main.js';
 import { spots } from './city.js';
 import { crew } from './crew.js';
-import { PROPS, saleSigns } from './homes.js';
+import { PROPS, saleSigns, inOwn } from './homes.js';
 import { pieces, HUES } from './decor.js';
 import { redo } from './rooms.js';
 const { floor, min, max, round, hypot, PI } = Math, CUT = 1100, MAXP = 300, idOf = d => d ? d.prop || (d.kind === 'mine' ? 'mine' : '') : '', word = s => String(s || '').replace(/[^\w]/g, '').slice(0, 16), bare = n => n; // friends' names carry an invisible mark so the game never swaps them for your own name
@@ -10,9 +10,9 @@ export const myHome = id => id === 'mine' ? G.home?.own ? G.home : null : (G.hom
 const known = id => id === 'mine' || Object.hasOwn(PROPS, id), hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 /* ---------- a home as one short line of text ---------- */
 export const wins = () => [G.kartWins, G.slalom && G.slalom < 28, G.fair, G.yeti, (G.dug || 0) > 0, G.escaped].map(v => v ? 1 : 0);
-const pack = H => [H.p || 0, H.f.join('.'), Object.keys(G.fish || {}).slice(0, 8).join('.'), wins().join(''), (H.put || []).slice(0, MAXP).map(q => [q.k, q.c ?? '', ((round(q.r / (PI / 4)) % 8) + 8) % 8, round(q.x * 100), round(q.z * 100)].join(',')).join(';')].join('|');
+const pack = H => [H.p || 0, H.f.join('.'), Object.keys(G.fish || {}).slice(0, 8).join('.'), wins().join(''), (H.put || []).slice(0, MAXP).map(q => [q.k, q.c ?? '', ((round(q.r / (PI / 4)) % 8) + 8) % 8, round(q.x * 100), round(q.z * 100), q.v || 0].join(',')).join(';')].join('|');
 const int = (v, a, b) => { const n = parseInt(v, 10); return Number.isFinite(n) ? min(b, max(a, n)) : 0; };
-function unpack(s) { const [p, f, fi, w, put] = s.split('|'), A = pieces(); return { p: int(p, 0, 7), f: (f || '').split('.').slice(0, 30).map(word).filter(Boolean), fi: (fi || '').split('.').slice(0, 8).map(word), w: [...(w || '')].slice(0, 6).map(c => c === '1' ? 1 : 0), put: (put || '').split(';').slice(0, MAXP).map(t => t.split(',')).filter(q => Object.hasOwn(A, q[0])).map(q => ({ k: q[0], c: q[1] === '' ? undefined : int(q[1], 0, HUES.length - 1), r: int(q[2], 0, 7) * PI / 4, x: int(q[3], -1500, 1500) / 100, z: int(q[4], -1000, 1000) / 100 })) }; }
+function unpack(s) { const [p, f, fi, w, put] = s.split('|'), A = pieces(); return { p: int(p, 0, 7), f: (f || '').split('.').slice(0, 30).map(word).filter(Boolean), fi: (fi || '').split('.').slice(0, 8).map(word), w: [...(w || '')].slice(0, 6).map(c => c === '1' ? 1 : 0), put: (put || '').split(';').slice(0, MAXP).map(t => t.split(',')).filter(q => Object.hasOwn(A, q[0])).map(q => ({ k: q[0], c: q[1] === '' ? undefined : int(q[1], 0, HUES.length - 1), r: int(q[2], 0, 7) * PI / 4, x: int(q[3], -2400, 2400) / 100, z: int(q[4], -1700, 1700) / 100, v: int(q[5], 0, 2) })) }; }
 // every home worth driving to: mine first, then each friend's. For the GPS and for searching
 export function homesToGo() {
   const at = id => { const d = id === 'mine' ? spots.doors.find(d => d.kind === 'mine') : PROPS[id].door; return d && { x: d.x + d.nx * 1.6, z: d.z + d.nz * 1.6, name: d.name }; }, L = [], put = (id, who) => { const q = at(id); if (q) L.push({ who, name: q.name, id, at: { x: q.x, z: q.z, n: who ? `${who}'s home` : q.name } }); }, ids = [...Object.keys(PROPS), 'mine'];
@@ -41,7 +41,7 @@ export const arrive = d => { V = first(d); };
 const look = d => V && V.d === d ? V : first(d);
 const EMPTY = { p: 0, f: [], put: [], fi: [], w: [] };
 export function homeAt(d) { const v = look(d); if (!v || !v.o) return { H: null, guest: false, n: '' }; if (v.o === 'me') return { H: myHome(v.id), guest: false, n: '' }; return { H: homeOf(v.o, v.id)?.H || EMPTY, guest: true, n: bare(v.n) }; }
-const inHome = R => !!R && !!idOf(R.door) && (R.door.prop === 'pent' ? R.fn === 'Penthouse' : !R.fl);
+const inHome = R => !!R && !!idOf(R.door) && inOwn(R);
 export const guestHere = () => P.in === 'room' && inHome(G.room) && homeAt(G.room.door).guest, safeHome = R => inHome(R) && !!homeAt(R.door).H;
 // two people in two versions of one home are not in the same room
 export const homeTag = () => { if (!crew.net || !inHome(G.room)) return ''; const v = look(G.room.door); return v && v.o ? '~' + hash(v.o === 'me' ? crew.net.id : v.o).slice(-4) : ''; };
