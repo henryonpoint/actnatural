@@ -271,7 +271,7 @@ const col = { x: 0, z: 0 };
 function updPeds(dt) {
   let n = 0; for (const p of [...crowd.list]) {
     const dx = P.x - p.x, dz = P.z - p.z, D = hypot(dx, dz), face = q => { p.h += wrap(atan2(dx, dz) - p.h) * min(1, dt * q); }; p.v = 0; p.look = 0; if (!p.role) { n++; if (D > 100) { crowd.remove(p); continue; } }
-    if (p.st === 'dive') { p.tm += dt; p.x += p.dvx * dt; p.z += p.dvz * dt; const q = exp(-2.2 * dt); p.dvx *= q; p.dvz *= q; p.hop = max(0, (p.hop || 0) + p.hv * dt); p.hv -= 14 * dt; pushOut(p, .3, .5, 1.5); if (p.tm > 1.3) { p.hop = 0; p.st = 'angry'; p.tm = 2; } }
+    if (p.spook > 0) agent(p, dt, D, dx, dz); else if (p.st === 'dive') { p.tm += dt; p.x += p.dvx * dt; p.z += p.dvz * dt; const q = exp(-2.2 * dt); p.dvx *= q; p.dvz *= q; p.hop = max(0, (p.hop || 0) + p.hv * dt); p.hv -= 14 * dt; pushOut(p, .3, .5, 1.5); if (p.tm > 1.3) { p.hop = 0; p.st = 'angry'; p.tm = 2; } }
     else if (p.st === 'angry') { p.tm -= dt; face(8); if (p.tm < 0) p.st = p.role === 'agent' && !p.post ? 'chase' : p.role ? 'post' : 'walk'; }
     else if (p.st === 'dizzy') { p.tm -= dt; if (random() < dt * 5) burst(p.x, p.y + 2, p.z, 1, ['#ffd23f'], .1, 1, 1, 2); if (p.tm < 0) p.st = p.post ? 'post' : p.role === 'agent' ? 'chase' : 'post'; }
     else if (p.post) guard(p, dt, D); else if (p.raid) raidAgent(p, dt, D); else if (p.role === 'agent') agent(p, dt, D, dx, dz); else if (p.role) { /* vendors are driven by their cart */ }
@@ -285,6 +285,8 @@ function updPeds(dt) {
 }
 const backToVan = p => { crowd.remove(p); const v = cars.find(c => c.crew && c.crew.includes(p)); if (v) { v.crew = null; if (G.heat) { v.mode = 'cop'; v.nd = null; } } };
 function agent(p, dt, D, dx, dz) {
+  if (p.spook > 0) { // running out of the dark woods, screaming
+    p.spook -= dt; p.st = 'flee'; p.bye = true; const south = wrap(0 - p.h); p.h += clamp(abs(wrap(p.fa - p.h)) < 1.9 && p.spook > 4.6 ? wrap(p.fa - p.h) : south, -1, 1) * min(1, dt * 6); p.v = 9.5; p.x += sin(p.h) * p.v * dt; p.z += cos(p.h) * p.v * dt; pushOut(p, .35, p.y + .5, p.y + 1.5); if (D > 60 || p.spook <= 0) crowd.remove(p); return; }
   if (p.st !== 'net') p.st = 'chase'; if (P.net > 0) { p.v = 0; p.h = atan2(dx, dz); return; }
   if (p.bye || !G.heat) { p.tm += dt; p.v = 1.5; p.h += .4 * dt; p.x += sin(p.h) * 1.5 * dt; p.z += cos(p.h) * 1.5 * dt; pushOut(p, .35, .5, 1.5); if (D > 45 || p.tm > 14) crowd.remove(p); return; } if (D > 60 || D > 38 && G.seen) { backToVan(p); return; }
   const T = target(p, 18); if (P.car && G.seen && D > 14) { p.back = (p.back || 0) + dt; if (p.back > 1) { backToVan(p); return; } }
