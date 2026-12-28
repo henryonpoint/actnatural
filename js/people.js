@@ -21,6 +21,10 @@ export const PIECES = {
   hands: () => arms((u, e) => [{ reg: SK, k: .028, h: .0125, P: [b(e, rc([0, -.14, 0], [0, -.22, 0], .046, .04)), b(e, el([0, -.255, .003], [.045, .055, .042])), ...[-1, 0, 1].map(i => b(e, rc([i * .026, -.285, .006], [i * .029, -.325, .016], .0205, .018))), b(e, rc([0, -.24, .035], [0, -.275, .064], .02, .0175))] }]),
   arms: () => [{ reg: SK, k: .04, h: .02, P: arms((u, e) => [b(u, rc([0, -.1, 0], [0, -.23, 0], .055, .053)), b(e, rc([0, 0, 0], [0, -.19, 0], .053, .043))]) }],
   legs: () => [{ reg: SK, k: .04, h: .02, P: legs((a, k) => [b(a, rc([0, -.1, 0], [0, -.33, 0], .07, .058)), b(k, rc([0, 0, 0], [0, -.26, 0], .06, .045))]) }],
+  // somebody who lifts things for fun: a barrel chest, round shoulders and arms that fill the sleeves
+  buffTee: () => [{ reg: TOP, k: .042, h: .019, P: [b(0, rc([0, -.15, 0], [0, 0, 0], .16, .155)), ...t1(rc([0, 0, 0], [0, .16, 0], .155, .16), el([0, .07, .045], [.15, .13, .125]), el([0, .29, -.045], [.2, .14, .115]), mir(rc([.06, .12, -.012], [.112, .29, -.014], .1, .12), el([.076, .275, .092], [.094, .076, .076], [0, 0, .18]), rc([.045, .43, -.022], [.15, .375, -.012], .066, .072))), ...arms((u, e) => { const s = u === 7 ? 1 : -1; return [b(u, el([s * .016, -.026, 0], [.118, .115, .116])), b(u, rc([0, -.06, .002], [0, -.2, .004], .108, .106))]; })], cut: [HEM, ...arms(u => [b(u, rb([0, -.268, 0], [.18, .11, .18], .01))])] }],
+  buffArms: () => [{ reg: SK, k: .032, h: .018, P: arms((u, e) => { const s = u === 7 ? 1 : -1; return [b(u, rc([0, -.06, 0], [0, -.22, 0], .084, .07)), b(u, el([0, -.145, .034], [.08, .085, .07])), b(u, el([0, -.13, -.03], [.074, .092, .062])), b(e, rc([0, 0, 0], [0, -.19, 0], .07, .05)), b(e, el([s * .016, -.066, .006], [.078, .088, .076]))]; }) }],
+  buffCollar: () => [{ reg: ACC, h: .0135, k: .02, P: t1(mir(rb([.052, .432, .108], [.046, .036, .012], .011, [-.75, .25, .5]), rc([.066, .455, .06], [.072, .468, -.06], .02), rc([.072, .468, -.06], [0, .472, -.095], .02))) }, { reg: ACC, h: .012, k: .01, P: t1(el([0, .355, .15], .0105), el([0, .285, .166], .0105)) }],
   // faces
   eyes: () => [{ reg: WHT, h: .0125, k: .005, P: EYE }, onEye(IRIS, .043, -.006, .0045), onEye(INK, .0265, -.006, .0075), onEye(WHT, .0115, .014, .0105, .013), { reg: INK, h: .009, k: .01, P: EYE, inf: .009, and: [b(EY, rb([0, .1, 0], [.2, .034, .2], .004))] }],
   lash: () => [{ reg: INK, h: .008, k: .008, P: mir(b(EY, rc([.132, .042, .022], [.168, .068, .008], .0095, .004)), b(EY, rc([.112, .066, .026], [.137, .1, .012], .0095, .004))) }],
@@ -88,7 +92,7 @@ const HM = ['crop', 'quiff', 'curls', 'spiky', 'crop', 'quiff', 'afro', 'balding
 export const CAST = {
   caro: { skin: '#f3c6a2', doll: 'caro', wr: ['long', 'hood', 'pants'], shirt: '#d8332e', acc: '#b3211f', pant: '#3f68a8', shoe: '#2b2f3d', s: 1, wd: 1, hz: 1.2 },
   leo: { skin: '#eab98f', doll: 'leo', wr: ['tee', 'arms', 'pants'], shirt: '#3f7fc4', acc: '#3f7fc4', pant: '#3a4a6e', shoe: '#e8384f', s: 1.1, wd: .94, hz: 1.06 },
-  tio: { skin: '#dba27c', doll: 'tio', wr: ['tee', 'arms', 'collar', 'pants'], shirt: '#23242e', acc: '#14151c', pant: '#3a4a6e', shoe: '#ff7a3d', s: 1.14, wd: 1.14, hz: 1.06 },
+  tio: { skin: '#dba27c', doll: 'tio', wr: ['buffTee', 'buffArms', 'buffCollar', 'pants'], shirt: '#23242e', acc: '#14151c', pant: '#3a4a6e', shoe: '#ff7a3d', s: 1.27, wd: 1.42, hz: .98 },
   fifi: { skin: '#efbd96', doll: 'fifi', wr: ['long', 'pants'], shirt: '#22305c', acc: '#f0c050', pant: '#efe2c8', shoe: '#b5764a', s: 1.04, wd: .96, hz: 1.18 },
   santa: { skin: '#ffd3b0', hair: '#ffffff', hat: '#e0303a', wr: ['santa', 'under', 'beard', 'stache', 'specs', 'eyes', 'browA', 'noseB', 'grin', 'blush', 'long', 'cuffs', 'pants'], shirt: '#e0303a', acc: '#ffffff', pant: '#e0303a', shoe: '#2a2438', s: 1.16, wd: 1.55 },
   brock: { role: 'agent', skin: '#f0bd95', hair: '#4a3226', face: ['shades', 'stache', 'browA', 'noseB'], s: 1.16, wd: 1.28 },
