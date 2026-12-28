@@ -1,4 +1,5 @@
 // Your phone. Calls 911, and keeps everything else one tap away. The screen has been cracked since the day you got it.
+import { readMine } from './comics.js';
 import { G, P, $, toast, openSheet, closeSheets, save, PK, openMap } from './main.js';
 import { S as SFX } from './audio.js';
 import { snap } from './photo.js';
@@ -28,7 +29,7 @@ function home() {
   if (H && !S.cop) { const c = el('div', '', 'phm hot'); c.append(el('b', `Robbers at ${H.n}!`)); const r = el('div', '', 'phr'), a = el('button', 'Call 911'), b = el('button', 'Take me there'); a.onclick = () => call('home'); b.onclick = go(() => { const w = breakWay(); if (w) { G.guide = 0; setWay(w); } }); r.append(a, b); c.append(r); u.append(c); }
   const big = el('button', '', 'ph911'); big.append(el('b', '911'), el('span', S ? 'Emergency' : 'Only for emergencies')); big.onclick = () => call(); u.append(big);
   const g = el('div', '', 'phg'), app = (n, k, c, f) => { const b = el('button'), i = el('i'); i.style.background = c; i.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${I[k]}</svg>`; b.append(i, el('span', n)); b.onclick = f; g.append(b); };
-  app('Map', 'map', '#4cc98a', go(() => openMap())); app('GPS', 'gps', '#2f9bff', go(openGps)); app('Camera', 'cam', '#8a6be8', go(snap)); app('Chat', 'chat', '#4fc3e0', go(openChat)); app('Friends', 'pals', '#5fae3f', go(() => openCrew())); app('Pets', 'pet', '#f0933a', go(() => openPets())); app('Subway', 'metro', '#1287a8', subway); app('Pizza', 'pizza', '#e8593f', pizza); app('Guber', 'gub', '#12a594', () => openGuber(back)); app('Invest', 'inv', '#1f9a5a', () => openInvest(back)); if (hasKit()) app('Spy Kit', 'spy', '#10131c', go(spyApp)); app(G.life ? 'Story' : 'Take a break', 'book', '#e8628a', go(() => setLife(!G.life))); u.append(g);
+  app('Map', 'map', '#4cc98a', go(() => openMap())); app('GPS', 'gps', '#2f9bff', go(openGps)); app('Camera', 'cam', '#8a6be8', go(snap)); app('Chat', 'chat', '#4fc3e0', go(openChat)); app('Friends', 'pals', '#5fae3f', go(() => openCrew())); app('Pets', 'pet', '#f0933a', go(() => openPets())); app('Subway', 'metro', '#1287a8', subway); app('Pizza', 'pizza', '#e8593f', pizza); app('Guber', 'gub', '#12a594', () => openGuber(back)); app('Invest', 'inv', '#1f9a5a', () => openInvest(back)); app('Comics', 'book', '#ffb800', go(readMine)); if (hasKit()) app('Spy Kit', 'spy', '#10131c', go(spyApp)); app(G.life ? 'Story' : 'Take a break', 'book', '#e8628a', go(() => setLife(!G.life))); u.append(g);
   if (msgs.length) { const m = el('div', '', 'phl'); m.append(el('h3', 'Messages')); for (const q of msgs.slice(0, 3)) m.append(el('p', q.t)); u.append(m); }
 }
 const back = (t, s) => { const u = $('#phs'); u.textContent = ''; u.className = ''; const b = el('button', 'Back', 'phx'); b.onclick = () => { clearTimeout(tm); home(); }; const h = el('div', '', 'phh'); h.append(b, el('b', t)); u.append(h); if (s) u.append(el('p', s)); return u; };
