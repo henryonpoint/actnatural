@@ -17,7 +17,7 @@ import { wage, rank } from './work.js';
 import { DEST, HOME, pilot, piloting, makePlane, posePlane, planeOff, startOf, myJet, livery, walking, sitDown, quitFlight, autoPilot, setCabin, SPD, topSpeed, setTop } from './airport.js';
 import { warm } from './smash.js';
 import { whenFree } from './oops.js';
-import { MESS, setMess, messNow, picked, bold, bestFor } from './chaos.js';
+import { MESS, setMess, messNow, picked, bold, bestFor, CRASH } from './chaos.js';
 import { skyRide, gateBird, takeBird, birdGone, giveBack, birdDoor, quiet } from './island.js';
 import { startService, serviceTick, endService } from './attend.js';
 import { takeOff, autoStep, flightLeft, skipToLanding, stopAuto, windowSeat, frontSeat, bailOut, dockAt, docked, rolling, planeNow, onQuiet } from './aloft.js';
@@ -211,7 +211,7 @@ export function travelActs(o) {
 const payFor = k => round(50 + DEST[k].c * .9), score = r => clamp(r.smooth * .45 + r.rings / max(1, r.of) * .35 + r.centre * .2, .1, 1), starry = q => '★★★★★'.slice(0, round(q * 5)) + '☆☆☆☆☆'.slice(0, 5 - round(q * 5));
 function captain() {
   if (G.mission) { toast('Finish your mission first.', 1); return; } if (G.heat) { toast('"Come back without the sirens."', 1); return; } const n = (G.shifts || {}).pilot || 0; if (!G.pilot) { choices('Captain Skye', '"You want to FLY one? Love it. One loop around the airport, through the rings, and back down in one piece. Do that and you are hired."', [['Take the test flight', () => test()], ['How do I fly?', () => say(['captain', 'Hold Space to speed up. When you are fast, press S to pull the nose up.'], ['captain', 'In the air, S is nose up, W is nose down, A and D turn. Let go and she flies level.'], ['captain', 'To land, line up with the runway, come down gently, then hold C to brake. Soft landings pay better.'])], ['Maybe later', () => { }]]); return; }
-  choices('Captain Skye', `"Where are we flying today?" ${['Trainee', 'Regular', 'Pro', 'Star', 'Legend'][rank('pilot')]} pilot, ${n} ${n === 1 ? 'flight' : 'flights'}. Smooth landings and rings pay more.`, [...ids.map(k => [`Fly to ${DEST[k].n}`, () => job(HOME, k), `Pays about $${round(payFor(k) * [1, 1.5, 2.25, 3.5, 5][rank('pilot')])}`]), ['Just practice', () => test(1), 'One loop around the airport'], [`Crash damage: ${MESS[messNow().lvl].n}`, () => setTimeout(() => damage(captain), 0), 'How much breaks when you hit something'], ['Serve drinks and snacks instead', attendant, 'The flight attendant job']]);
+  choices('Captain Skye', `"Where are we flying today?" ${['Trainee', 'Regular', 'Pro', 'Star', 'Legend'][rank('pilot')]} pilot, ${n} ${n === 1 ? 'flight' : 'flights'}. Smooth landings and rings pay more.`, [...ids.map(k => [`Fly to ${DEST[k].n}`, () => job(HOME, k), `Pays about $${round(payFor(k) * [1, 1.5, 2.25, 3.5, 5][rank('pilot')])}`]), ['Just practice', () => test(1), 'One loop around the airport'], ...(CRASH ? [[`Crash damage: ${MESS[messNow().lvl].n}`, () => setTimeout(() => damage(captain), 0), 'How much breaks when you hit something']] : []), ['Serve drinks and snacks instead', attendant, 'The flight attendant job']]);
 }
 // how much breaks: asked once, before the first flight. After that it is in the menu, and Captain Skye has it too
 const NAMES = ['Off', 'Low', 'Medium', 'High'];

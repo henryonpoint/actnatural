@@ -33,7 +33,7 @@ import { GROCER, grocDraw } from './grocer.js';
 import { buildAirport, airportTick, paneOff } from './airport.js';
 import { serveKey } from './attend.js';
 import { smashTick } from './smash.js';
-import { chaosTick, messNow } from './chaos.js';
+import { chaosTick, messNow, CRASH } from './chaos.js';
 import { damage } from './terminal.js';
 import { foodTick } from './foodrun.js';
 import { plateTick } from './plate.js';
@@ -298,7 +298,7 @@ export function closeSheets() { if (G.state !== 'menu') return; bagShut(); if (!
 $('#petb').onclick = () => { if (G.back === 'title') return; closeSheets(); pets.openPets(); };
 $('#bagb').onclick = () => { if (G.state === 'play') openPack(); };
 $('#pb2').onclick = () => snap(); $('#phb').onclick = () => openPhone(); $('#frb').onclick = () => G.state === 'play' && openCrew(); $('#mb').onclick = () => G.state === 'play' && openSheet('pause'); $('#snd').onclick = e => { initAudio(); mute(snd.on); e.target.textContent = 'Sound: ' + (snd.on ? 'on' : 'off'); };
-const messT = G.messT = () => { $('#messb').textContent = 'Crash damage: ' + messNow().n; }; setTimeout(messT, 0); $('#messb').onclick = () => { closeSheets(); damage(); }; $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
+const messT = G.messT = () => { $('#messb').hidden = !CRASH; $('#messb').textContent = 'Crash damage: ' + messNow().n; }; setTimeout(messT, 0); $('#messb').onclick = () => { closeSheets(); damage(); }; $('#gfx').onclick = e => { G.hi = !G.hi; dpr = min(devicePixelRatio || 1, G.hi ? 1.75 : 1); const z = G.hi ? 2048 : 1024; sun.shadow.mapSize.set(z, z); sun.shadow.map?.dispose(); sun.shadow.map = null; resize(); e.target.textContent = 'Graphics: ' + (G.hi ? 'high' : 'fast'); };
 $('#unstick').onclick = () => { if (G.back !== 'title') { if (P.in === 'room') { G.play.warp(1300, 3); closeSheets(); return; } if (P.car) play.exitCar(true); play.warp(P.in ? LX : -64, P.in ? 0 : 91); } closeSheets(); };
 $('#wipe').onclick = e => { if (e.target.dataset.s) { G.wiped = true; try { localStorage.removeItem(KEY); } catch { } location.reload(); } else { e.target.dataset.s = 1; e.target.textContent = 'Sure? Press again'; } };
 $('#how').onclick = () => { G.back = 'title'; openSheet('pause'); };

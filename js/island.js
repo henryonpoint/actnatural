@@ -8,7 +8,7 @@ import { POP } from './rooms.js';
 import { S as SFX } from './audio.js';
 import { groundH } from './city.js';
 import { puff, mkCar } from './play.js';
-import { explode, fire as blaze, gush, wrecks } from './chaos.js';
+import { explode, fire as blaze, gush, wrecks, CRASH } from './chaos.js';
 import { smash, hitTower, scrape, shout } from './smash.js';
 import { makePlane, near, slide, paint } from './jet.js';
 import { carPark, rentLot, parkDone, parkTick } from './carpark.js';
@@ -63,7 +63,7 @@ function middle() {
 function palm(x, z, h) { for (let i = 0; i < 5; i++) k.cy(x + sin(i * .5) * .3, Y + i * h / 5, z, .34 - i * .03, h / 5 + .1, i % 2 ? '#a8784a' : '#98693f', .32 - i * .03, 'plain', 12); for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + sin(2.5) * .3; for (let q = 0; q < 4; q++) k.o(X + cos(a) * (.6 + q * .75), Y + h + .5 - q * q * .2, z + sin(a) * (.6 + q * .75), .62 - q * .09, q % 2 ? '#4fae4a' : '#3f9a44', 1, .34, 1); } addBox(x, z, .7, .7, Y - 1, Y + h); }
 function north() {
   // pilot school
-  { const x = -330, z = 960; k.bx(x, Y, z, 44, 8, 24, '#f4ead2'); useKit(k); school(x, z); k.g(x, z).add(new THREE.CylinderGeometry(12.2, 12.2, 44.4, 36, 1, false, 0, PI).rotateZ(PI / 2), x, Y + 8, z, '#5b86b8', 1, .5, 1); k.bx(x, Y, z - 12.1, 36, 7.4, .3, '#4a5a78'); for (let i = 0; i < 9; i++) k.bx(x - 16 + i * 4, Y, z - 12.3, .2, 7.4, .2, '#5a6b8a'); wall(x, z, 44, 24, 13); sign(x, Y + 9.6, z + 12.6, 0, 'Pilot School', 'No experience? No problem', '#2f8fb0', 14, 0); slab(x, z + 17, 14, 12, '#f3e4d3', Y + .08); oopsHouse(k, sign, slab); spots.school = { x: x + 7, z: z + 15, y: Y }; k.bx(x + 7, Y, z + 13.6, 1.8, 1.1, .7, '#2f8fb0'); k.bx(x + 7, Y + 1.1, z + 13.6, 2.1, .12, .9, '#fff4e0'); k.cy(x + 8.3, Y, z + 13.6, .07, 2.6, '#8a96a8'); k.bx(x + 8.3, Y + 2.1, z + 13.6, 1.5, .8, .1, '#ffd23f'); addBox(x + 7, z + 13.6, 2, .9, Y - 1, Y + 1.2); }
+  { const x = -330, z = 960; k.bx(x, Y, z, 44, 8, 24, '#f4ead2'); useKit(k); school(x, z); k.g(x, z).add(new THREE.CylinderGeometry(12.2, 12.2, 44.4, 36, 1, false, 0, PI).rotateZ(PI / 2), x, Y + 8, z, '#5b86b8', 1, .5, 1); k.bx(x, Y, z - 12.1, 36, 7.4, .3, '#4a5a78'); for (let i = 0; i < 9; i++) k.bx(x - 16 + i * 4, Y, z - 12.3, .2, 7.4, .2, '#5a6b8a'); wall(x, z, 44, 24, 13); sign(x, Y + 9.6, z + 12.6, 0, 'Pilot School', 'No experience? No problem', '#2f8fb0', 14, 0); slab(x, z + 17, 14, 12, '#f3e4d3', Y + .08); if (CRASH) oopsHouse(k, sign, slab); spots.school = { x: x + 7, z: z + 15, y: Y }; k.bx(x + 7, Y, z + 13.6, 1.8, 1.1, .7, '#2f8fb0'); k.bx(x + 7, Y + 1.1, z + 13.6, 2.1, .12, .9, '#fff4e0'); k.cy(x + 8.3, Y, z + 13.6, .07, 2.6, '#8a96a8'); k.bx(x + 8.3, Y + 2.1, z + 13.6, 1.5, .8, .1, '#ffd23f'); addBox(x + 7, z + 13.6, 2, .9, Y - 1, Y + 1.2); }
   // cargo, with trucks and a mountain of boxes
   { const x = -215, z = 962; k.bx(x, Y, z, 96, 11, 24, '#f0e4d0'); k.bx(x, Y + 11, z, 98, .8, 26, '#e8792a'); for (let i = 0; i < 9; i++) { k.bx(x - 42 + i * 10.4, Y + .4, z + 12.1, 7, 5.6, .2, i % 3 ? '#8a96a8' : '#4a4660'); k.bx(x - 42 + i * 10.4, Y + 6.2, z + 12.4, 7.6, .4, 1.6, '#e8792a'); } wall(x, z, 96, 24, 12); cargo(x, z); sign(x, Y + 12, z + 12.4, 0, 'BoxHop Cargo', 'We only dropped it once', '#e8792a', 20, 0); sign(x, Y + 12, z - 12.4, PI, 'BoxHop Cargo', 'We only dropped it once', '#e8792a', 20, 0); for (let i = 0; i < 26; i++) { const a = x - 36 + (i % 13) * 5.6, b = z - 15.4 - (i % 2) * 2.2, h = (i % 3) * 1.5; k.bx(a, Y + h * (i % 2), b, 2.1, 1.5, 2.1, ['#d9a060', '#c98d5a', '#e8b878'][i % 3]); } }
   // the fire station
