@@ -12,7 +12,7 @@ const under = (c, o) => o.by === c && o.bt > G.t;
 // two cars are touching: is one of them a monster truck going over the other?
 export function rolls(a, b, nx, nz) { return one(a, b, nx, nz) || one(b, a, -nx, -nz); }
 function one(c, o, nx, nz) {
-  if (!big(c) || !small(o)) return false; const go = c.vx * nx + c.vz * nz, come = -(o.vx * nx + o.vz * nz);
+  if (!big(c) || !small(o) || o.hit) return false; const go = c.vx * nx + c.vz * nz, come = -(o.vx * nx + o.vz * nz);
   if (!under(c, o) && !(c.y > o.y + .45) && !(go > .25 && go > come)) return false; // if the other one drives into a truck that is standing still, that is an ordinary bump
   if (!under(c, o)) hello(c, o); o.by = c; o.bt = G.t + .3; const q = .8; if (o.mode !== 'parked') { o.vx *= q; o.vz *= q; o.w *= q; } return true;
 }

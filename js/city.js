@@ -225,7 +225,7 @@ export function makeMats() {
 /* ---------- build ---------- */
 const chunks = new Map();
 // while this is on, a building keeps its walls to bump into but draws nothing: the town hall brings its own outside
-let ghost = null;
+let ghost = null; const OWN = [[-106.6, -21.4, 'hallB'], [-85.4, -85.4, 'fbiB'], [96, 158, 'ciaB']]; // these buildings draw their own outside
 export const G = (m, x, z) => { if (ghost) return ghost; const k = m + '|' + Math.floor((x + 300) / 150) + '|' + Math.floor((z + 300) / 150); return chunks.get(k) || chunks.set(k, new Geo()).get(k); };
 export const spots = { manholes: [], carts: [], parks: [], ducks: [], lamps: [], trees: [], props: [], lights: [], guards: [], cages: [], benches: [], palms: [], doors: [], fronts: [], blds: [], occ: [] };
 // buildings you can go up: footprint, roof height and how many stories the windows show
@@ -332,13 +332,13 @@ function downtown(a, b) {
   const cx = X(a) + 32, cz = X(b) + 32, core = Math.abs(a - 4) + Math.abs(b - 2.5), t = rnd(), all = [0, 1, 2, 3], hh = () => Math.max(18, rr(62, 100) - core * 13);
   G('paver', cx, cz).top(cx - 20, cz - 20, cx + 20, cz + 20, .165, '#efe6da');
   const tower = (x, z, w, d, h) => {
-    if (Math.abs(x + 106.6) < .1 && Math.abs(z + 21.4) < .1) ghost = new Geo();
+    const own = OWN.find(q => Math.abs(x - q[0]) < .1 && Math.abs(z - q[1]) < .1); if (own) ghost = new Geo();
     const st = pick(['glass', 'glass', 'office', 'brick', 'office']), col = st === 'glass' ? pick(TOWER) : st === 'brick' ? pick(BRICK) : pick(OFFICE);
     let H = bld({ x, z, w, d, h: h * .5, st, col, shop: all, roof: '#a3a7aa' }); rnd(); rnd(); const B = storey({ x, z, w, d, H: 0, rw: w - 7, rd: d - 7, n: 0, tower: 1 });
     door(x + 2.6, z + d / 2, 0, 'office', pick(['Synergy Partners', 'Blandco', 'Spreadsheets & Sons', 'Yes Sir Inc.', 'Paperclip Global', 'MegaMeh'])); enters(B); door(x + 2.6, z - d / 2, 2, 'office', pick(['Synergy Partners', 'Blandco', 'Spreadsheets & Sons', 'Paperclip Global', 'MegaMeh'])); enters(B);
     if (rnd() < .6) awning(x, z + d / 2, 0, Math.min(w - 2, 9), 3.05, pick(['#d8452f', '#1e8a7a', '#e59a22', '#2f5fa8'])); if (rnd() < .6) awning(x, z - d / 2, 2, Math.min(w - 2, 9), 3.05, pick(['#d8452f', '#1e8a7a', '#e59a22', '#2f5fa8']));
     H = bld({ x, z, w: w - 3, d: d - 3, h: h * .34, st, col, y0: H, roof: '#a3a7aa' }); H = bld({ x, z, w: w - 7, d: d - 7, h: h * .16, st, col, y0: H, roof: '#8f9498' }); B.H = H; B.n = Math.round((H - 4.35) / 3.4) + 1;
-    const g = G('plain', x, z), m = G('metal', x, z); if (rnd() < .55) { taken(x, z, 1, 1, H); addBox(x, z, .7, .7, H, H + h * .2); m.add(cyl(.3, h * .2, 8, .06), x, H, z, '#dfe5e8'); G('neon', x, z).add(new THREE.SphereGeometry(.35, 8, 6), x, H + h * .2, z, '#ff4a3a'); } else if (rnd() < .5) { B.crown = 1; for (const i of [-1, 1]) for (const j of [-1, 1]) { const a = x + i * (w / 2 - 4.1), b = z + j * (d / 2 - 4.1); g.box(a, H, b, .55, 3.9, .55, '#fff4e0'); addBox(a, b, .55, .55, H, H + 3.9); } g.add(new THREE.ConeGeometry((w - 7) * .72, 7, 4).rotateY(Math.PI / 4), x, H + 7.3, z, pick(['#4d8f86', '#c79a4a', '#6c7680']), 1, 1, (d - 7) / (w - 7)); } else roofStuff(x, z, w - 8, d - 8, H); if (ghost) { spots.hallB = B; ghost = null; }
+    const g = G('plain', x, z), m = G('metal', x, z); if (rnd() < .55) { taken(x, z, 1, 1, H); addBox(x, z, .7, .7, H, H + h * .2); m.add(cyl(.3, h * .2, 8, .06), x, H, z, '#dfe5e8'); G('neon', x, z).add(new THREE.SphereGeometry(.35, 8, 6), x, H + h * .2, z, '#ff4a3a'); } else if (rnd() < .5) { B.crown = 1; for (const i of [-1, 1]) for (const j of [-1, 1]) { const a = x + i * (w / 2 - 4.1), b = z + j * (d / 2 - 4.1); g.box(a, H, b, .55, 3.9, .55, '#fff4e0'); addBox(a, b, .55, .55, H, H + 3.9); } g.add(new THREE.ConeGeometry((w - 7) * .72, 7, 4).rotateY(Math.PI / 4), x, H + 7.3, z, pick(['#4d8f86', '#c79a4a', '#6c7680']), 1, 1, (d - 7) / (w - 7)); } else roofStuff(x, z, w - 8, d - 8, H); if (ghost) { spots[own[2]] = B; ghost = null; }
   };
   if (t < .3) { tower(cx, cz - 2, 26, 26, hh() * 1.1); for (const [i, j] of [[-16, 16], [16, 16], [-16, -17], [16, -17], [0, 17]]) { G('plain', cx, cz).box(cx + i, .15, cz + j, 2.4, .6, 2.4, '#d8cdbd'); addBox(cx + i, cz + j, 2.4, 2.4, 0, .75); tree(cx + i, cz + j, .8, .7); } }
   else if (t < .65) { tower(cx - 10.6, cz, 18, 34, hh()); tower(cx + 10.6, cz - 9.5, 18, 19, hh() * .8); const H = bld({ x: cx + 10.6, z: cz + 11, w: 18, d: 16, h: 9, st: 'office', col: pick(OFFICE), shop: all }); roofStuff(cx + 10.6, cz + 11, 18, 16, H); const B = storey({ x: cx + 10.6, z: cz + 11, w: 18, d: 16, H, rw: 18, rd: 16, n: 2 }); late.push(k => { const id = [29, 31, 12, 23, 13, 8][k % 6]; sign(cx + 10.6, 4.42, cz + 19, 0, id, 6); door(cx + 10.6, cz + 19, 0, FOODY.includes(id) ? 'cafe' : 'shop', nameOf(id), .15, DC[k % 6]); enters(B); }); taken(cx + 10.6, cz + 9, 1.2, 1.2, H); billboard(cx + 10.6, H, cz + 15, 0, 13); spots.ducks.push([cx + 10.6, H + .1, cz + 9]); }

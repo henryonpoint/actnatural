@@ -32,7 +32,7 @@ let guardT = 0; function guards(dt) {
 /* ---------- the helicopter ---------- */
 let H = null, beam = null, spot = null;
 const covered = () => groundH(P.x, P.z, P.y + 60) > P.y + 1.9; // a roof, an awning, a bridge
-export const heliSees = () => !!H && H.on > 1 && !P.in && !P.hide && !P.dead && !covered() && hypot(H.lx - P.x, H.lz - P.z) < 6.2;
+export const heliSees = () => !!H && H.on > 1 && !P.in && !P.hide && !(P.cloak > G.t) && !P.dead && !covered() && hypot(H.lx - P.x, H.lz - P.z) < 6.2;
 function build() { H = { g: makeCar('heli', G.law ? '#27396f' : '#f7f3ea'), x: P.x + 130, z: P.z - 90, h: 0, r: 0, on: 0, lx: P.x + 40, lz: P.z - 30, law: G.law }; H.y = baseH(P.x, P.z) + 40; H.g.traverse(m => { m.castShadow = false; }); scene.add(H.g); if (!beam) { const m = o => new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide }); beam = new THREE.Mesh(new THREE.CylinderGeometry(.05, 1, 1, 28, 1, true).translate(0, -.5, 0), m(.13)); spot = new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-PI / 2), m(.34)); spot.material.polygonOffset = true; spot.material.polygonOffsetFactor = -3; beam.renderOrder = spot.renderOrder = 5; } scene.add(beam, spot); SFX.alert(); toast(G.law ? 'A police helicopter! Get under something!' : 'Critter Control has a HELICOPTER? Get under something!', 1); }
 const land = () => { if (!H) return; scene.remove(H.g, beam, spot); H = null; }, up = new THREE.Vector3(0, -1, 0), dir = new THREE.Vector3();
 function heli(dt) {

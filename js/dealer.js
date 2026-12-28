@@ -44,6 +44,7 @@ export function garage() {
 }
 function sell(c) { if (P.car === c) exitCar(true); const i = mine.indexOf(c); mine.splice(i, 1); G.garage.splice(G.garage.indexOf(c.own), 1); if (cars.includes(c)) delCar(c); G.coins += worth(c); SFX.coin(); toast('Sold. You wave at it. It does not wave back.'); save(); }
 // one free car for everybody who plays with friends. Once each: 1 is in your pocket, 2 is spent
+export function giftCar(t, c) { const o = { t, c, u: {}, f: 1 }, p = roadBy(P.x, P.z) || lot(); (G.garage ||= []).push(o); const n = bring(o, ...p); G.way = { x: n.x, z: n.z, n: 'Your ' + n.S.n }; save(); return n; }
 export const coupon = () => G.cpn === 1; const worth = c => c.own.f ? 0 : round(SALE[c.type][0] / 2);
 function giveCoupon() { if (G.cpn || !G.crew?.net || !G.crew.peers.size || G.state !== 'play' || P.in === 'den' || P.out > 0) return; G.cpn = 1; SFX.win(); banner('Free car coupon!', 'One free car, for playing with friends.', 4200); burst(P.x, P.y + 1.6, P.z, 40, POP, .16, 6, 6); setTimeout(() => toast('Take your coupon to Wheel Good Deals and pick any car. It is on the GPS.'), 2800); save(); }
 let tick = 0; export function dealerTick(dt) { if ((tick -= dt) > 0) return; tick = 1; giveCoupon(); for (const c of [...mine]) if (c.sunk || !cars.includes(c)) { if (P.car === c) continue; const o = c.own; mine.splice(mine.indexOf(c), 1); if (cars.includes(c)) delCar(c); const p = lot(); bring(o, ...p); toast(`Your ${CARS[o.t].n} was towed back to Wheel Good Deals. It is damp.`); save(); } }
