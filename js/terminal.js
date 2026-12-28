@@ -191,7 +191,7 @@ export function mateActs(o) { if (!G.crew.net || P.in || P.car || P.ride || G.mi
 function hop(p) { if (!p.s.pl) return; G.av = p.id; gone = 0; base = [P.x, P.z, P.y]; let h = 0; for (const c of p.id) h = (h * 31 + c.charCodeAt(0)) % 900; board2(3000 + h); SFX.door(); toast(`You are on ${p.s.n}'s plane! Take a window seat.`); }
 function mateTick(dt) {
   const p = mateOf(); if (p?.s.pl) { gone = 0; p.cloud = p.s.pl[4] || 0; G.obj = { port: 1, title: `${p.s.n} is flying`, t: 'Look out of the window. Cheer. Or scream', x: 9999, z: 9999 }; return; }
-  if ((gone += dt) < .7) return; G.slide = null; G.av = null; dropR(); G.obj = null; if (!p || p.s.l || p.s.a[8]) { warp(...base); G.setCam(P.h, .2); toast('The plane is parked. You are back where you started.'); return; }
+  if ((gone += dt) < (p ? .7 : 8)) return; /* a hiccup in the connection is not a landing */ G.slide = null; G.av = null; dropR(); G.obj = null; if (!p || p.s.l || p.s.a[8]) { warp(...base); G.setCam(P.h, .2); toast('The plane is parked. You are back where you started.'); return; }
   warp(p.s.x + 1.6, p.s.z + .8, p.s.y); P.h = p.s.h; G.setCam(P.h, .22); G.flights = (G.flights || 0) + 1; const k = ids.find(k => hypot(DEST[k].out[0] - P.x, DEST[k].out[1] - P.z) < 30); if (k) { const s = (G.pport ||= { st: {} }).st; s[k] = (s[k] || 0) + 1; G.away = { k, bag: -1 }; } banner(k ? DEST[k].n : 'Back on the ground', `Thank you for flying with ${p.s.n}`, 3200); SFX.win(); save();
 }
 function arrive(k, bag, on) {
