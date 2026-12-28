@@ -1,4 +1,4 @@
-// Pet models: ten kinds of animal built from one recipe and one skeleton, plus their hats.
+// Pet models: thirteen kinds of animal built from one recipe and one skeleton, plus their hats.
 import * as THREE from 'three';
 import { sculpt, rc, el, rb, to, mir } from './toon.js';
 
@@ -17,17 +17,29 @@ export const PETS = {
   duckling: { n: 'Duckling', nm: 'Quackers', c: '#ffd83d', w: '#fff0a0', duck: 1, L: .13, y: .24, r: .15, eye: '#2a1c22', col: '#ff6b4a', cost: 70, say: 'quack', perk: 'Points at rubber ducks', does: 'duck' },
   turtle: { n: 'Turtle', nm: 'Turbo', c: '#8fcf62', w: '#d8efa0', sh: '#7a5a3a', L: .2, y: .2, r: .13, ear: '', tail: 'nub', eye: '#3a2418', col: '#5b86e8', cost: 75, say: 'blip', perk: 'Vans lose you faster', does: 'calmdown' },
   raccoon: { n: 'Raccoon', nm: 'Bandit', c: '#8f8b9c', w: '#f4f0f4', st: '#3d3949', mask: 1, L: .23, y: .3, r: .14, ear: 'cat', tail: 'long', eye: '#2a1c22', col: '#8a4bff', cat: 1, cost: 130, say: 'blip', perk: 'Sniffs out snacks', does: 'snack' },
-  penguin: { n: 'Penguin', nm: 'Susan', c: '#2c3a63', w: '#ffffff', duck: 1, pg: 1, L: .14, y: .26, r: .155, eye: '#1a1410', col: '#ff5b8a', cost: 140, say: 'quack', perk: 'Points at rubber ducks', does: 'duck' }
+  penguin: { n: 'Penguin', nm: 'Susan', c: '#2c3a63', w: '#ffffff', duck: 1, pg: 1, L: .14, y: .26, r: .155, eye: '#1a1410', col: '#ff5b8a', cost: 140, say: 'quack', perk: 'Points at rubber ducks', does: 'duck' },
+  snake: { n: 'Snake', nm: 'Noodle', c: '#58b84a', w: '#fff0b8', st: '#2f7f4a', snake: 1, L: .2, y: .085, r: .085, ear: '', tail: '', eye: '#ffc53d', col: '#ff5b8a', cost: 120, say: 'hiss', perk: 'Trips up anybody chasing you', does: 'guard' }
 };
 export const HATS = { none: ['No hat', 0], bow: ['Bow', 15], party: ['Party hat', 20], fedora: ['Tiny fedora', 35], shades: ['Cool shades', 30], crown: ['Crown', 75] };
 /* ---------- models ---------- */
 // bones: 0 body, 1 head, 2-5 legs, 6-7 tail, 8-9 wings
 export function rig(K) {
+  if (K.snake) { // a neck, a head, and six pieces of tail, each one hanging off the last
+    const q = (p, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); p.add(b); return b; }, root = new THREE.Group(), body = q(root, 0, K.y, 0), head = q(body, 0, .22, .17), S = [q(body, 0, 0, -.03)]; for (let i = 1; i < 6; i++) S.push(q(S[i - 1], 0, 0, -.17)); const wl = q(body, .05, 0, 0), wr = q(body, -.05, 0, 0); return { root, body, head, fl: S[0], fr: S[1], bl: S[2], br: S[3], t1: S[4], t2: S[5], wl, wr, spine: S, bones: [body, head, ...S, wl, wr], hy: K.y };
+  }
   const q = (p, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); p.add(b); return b; }, root = new THREE.Group(), body = q(root, 0, K.y, 0), hz = K.L + (K.duck ? .0 : .05), hy = K.duck ? .24 : K.cat ? .13 : .12 + K.r * .25;
   const head = q(body, 0, hy, hz), lx = K.r * .62, lz = K.L * .85, fl = q(body, lx, -.02, lz), fr = q(body, -lx, -.02, lz), bl = q(body, lx, -.02, K.duck ? 0 : -lz), br = q(body, -lx, -.02, K.duck ? 0 : -lz), t1 = q(body, 0, .06, -K.L - .08), t2 = q(t1, 0, .1, -.08), wl = q(body, K.r * .85, .06, .02), wr = q(body, -K.r * .85, .06, .02); return { root, body, head, fl, fr, bl, br, t1, t2, wl, wr, bones: [body, head, fl, fr, bl, br, t1, t2, wl, wr], hy: K.y };
 }
 const b = (i, q) => ({ ...q, bn: i }), Hd = (...p) => p.flat().map(q => b(1, q)), Bd = (...p) => p.flat().map(q => b(0, q));
+function snake(K) {
+  const R = [.084, .09, .09, .084, .07, .048, .012], neck = Bd(rc([0, 0, -.05], [0, .02, .09], .084, .08), rc([0, .02, .09], [0, .2, .165], .078, .06)), seg = [2, 3, 4, 5, 6, 7].map((n, i) => b(n, rc([0, 0, .02], [0, i > 3 ? -.012 : 0, -.175], R[i], R[i + 1]))), skull = Hd(el([0, .045, .05], [.1, .074, .125]), mir(el([.052, .03, .02], [.055, .05, .075])), el([0, .03, .135], [.07, .045, .06])), all = [...neck, ...seg, ...skull], out = [{ col: K.c, k: .05, h: .015, P: all }];
+  const ink = (col, and, inf, h = .012) => out.push({ col, k: .05, h, P: all, inf, and }); ink(K.w, [...Bd(rc([0, -.085, -.05], [0, -.05, .11], .05), rc([0, .0, .165], [0, .17, .235], .05)), ...[2, 3, 4, 5, 6].map(n => b(n, rc([0, -.095, .02], [0, -.085, -.17], .045))), ...Hd(el([0, -.02, .08], [.075, .035, .12]))], .006);
+  ink(K.st, [...[2, 3, 4, 5, 6, 7].flatMap(n => [b(n, el([0, .09, -.045], [.075, .06, .045])), b(n, el([0, .09, -.13], [.045, .05, .024]))]), ...Bd(el([0, .115, .04], [.055, .05, .05])), ...Hd(el([0, .115, .0], [.05, .03, .06]))], .008);
+  const ey = [.066, .088, .092], er = [.042, .05, .034], E = Hd(mir(el(ey, er))), on = (col, r, dy, inf, dx = 0) => out.push({ col, h: .0075, k: .004, P: E, inf, and: Hd([-1, 1].map(s => rc([s * ey[0] * .9 + dx, ey[1] + dy, 0], [s * ey[0] * .9 + dx, ey[1] + dy, .4], r))) }); out.push({ col: WHT, h: .0105, k: .004, P: E }); on(K.eye, er[0] * .76, -.004, .004); out.push({ col: INK, h: .0075, k: .004, P: E, inf: .007, and: Hd(mir(rb([ey[0] * .92, ey[1] - .004, .15], [er[0] * .24, er[1] * .6, .2], er[0] * .22))) }); on('#fff', er[0] * .2, er[1] * .3, .01, er[0] * .24);
+  out.push({ col: '#ff4f6a', k: .006, h: .007, P: Hd(rc([0, .018, .17], [0, .012, .25], .011, .009), ...[-1, 1].map(s => rc([0, .012, .25], [s * .024, .018, .29], .008, .005))) }, { col: INK, k: .004, h: .0065, P: Hd([-3, -2, -1, 0, 1, 2].map(i => rc([i * .02, .018 + i * i * .0022, .192 - i * i * .0032], [(i + 1) * .02, .018 + (i + 1) ** 2 * .0022, .192 - (i + 1) ** 2 * .0032], .0048))) }, { col: K.col, k: .02, h: .012, P: Bd(to([0, .115, .135], .07, .019, [.38, 0, 0])) }, { col: '#ffd23f', k: .02, h: .01, P: Bd(el([0, .085, .222], [.024, .028, .012])) }); return out;
+}
 function shape(K) {
+  if (K.snake) return snake(K);
   const { L, r, c, w, y } = K, out = [], leg = K.duck ? 0 : y - .05; let skull, muz, ey = [.075, .105, .135], er = [.047, .057, .032];
   if (K.duck) { skull = Hd(el([0, .07, .02], [.145, .14, .135])); muz = []; ey = [.066, .095, .115]; er = [.038, .047, .028]; }
   else if (K.cat) { skull = Hd(el([0, .07, .01], [.175, .145, .14]), mir(el([.08, .03, .07], [.08, .065, .07]))); muz = Hd(mir(el([.032, .025, .14], [.042, .033, .034]))); ey = [.079, .092, .115]; er = [.052, .058, .032]; }
