@@ -16,6 +16,7 @@ import { metroSpots } from './metro.js';
 import { homeList } from './homes.js';
 import { homesToGo } from './visit.js';
 import { FUN } from './isles.js';
+import { WSPOTS } from './woods.js';
 import { SPOTS4 } from './courts.js';
 import { holSpots, holN } from './holiday.js';
 import { inClaude } from './net.js';
@@ -93,7 +94,7 @@ function build() {
   for (const S of STORIES) add(`Story: ${S.n}`, S.id === 'main' ? 'Mo has this one. Find him in the lair.' : `${S.whoN} needs help. ${S.m.length} missions.${S.need ? ` Do ${S.need} of Mo's missions first.` : ''}`, 'Story', `story mission quest ${S.whoN || 'mo'} ` + S.m.map(m => m.n).join(' '));
   for (const [id, n, f] of SHOTS) add(n, 'A sight for your photo album. Press V to take the picture.', 'Sight', 'photo picture album see ' + id, () => { const p = f(); return p && { x: p[0], z: p[2], n }; }, .9);
   for (const [t, d] of holSpots()) add(t, d, 'Holiday', 'holiday today christmas xmas santa sleigh tree present presents skating festive decorations ' + holN(), () => { const q = holSpots().find(q => q[0] === t); return q && { x: q[2], z: q[3], n: t }; }, 1.4);
-  for (const [t, d, k, x, z] of [...FUN, ...SPOTS4]) add(t, d, 'Fun', 'fun things to do play ' + k, () => ({ x, z, n: t }), 1.15); for (const m of spots.manholes) add(m.n, 'There is a manhole here, so you can pop up any time you like.', 'Area', 'manhole travel area', () => ({ x: m.x, z: m.z, n: m.n }));
+  for (const [t, d, k, x, z] of [...FUN, ...WSPOTS, ...SPOTS4]) add(t, d, 'Fun', 'fun things to do play ' + k, () => ({ x, z, n: t }), 1.15); for (const m of spots.manholes) add(m.n, 'There is a manhole here, so you can pop up any time you like.', 'Area', 'manhole travel area', () => ({ x: m.x, z: m.z, n: m.n }));
   for (const k in PETS) add(`Pet: ${PETS[k].n}`, `${PETS[k].perk || 'A very good pet'}. $${PETS[k].cost} at the pet shop.`, 'Pet', 'pet animal adopt ' + (PETS[k].say === 'bark' ? 'dog' : PETS[k].say === 'meow' ? 'cat' : ''), () => { const d = nearest(z => z.kind === 'pets'); return d && { ...doorAt(d), n: d.name }; }); for (const f of FISH) add(f.n, `Something you can catch when you go fishing. Worth $${f.v}.`, 'Fish', 'fish fishing catch', null, .9);
   for (const r of RUNS) add(`Ski run: ${r.n}`, `At Mount Yep. How hard: ${r.k}.`, 'Skiing', 'ski snow slope mountain run', () => ({ x: -20, z: -588, n: 'Mount Yep' }));
   for (const h of homesToGo()) add(h.who ? `${h.who}'s home: ${h.name}` : `My home: ${h.name}`, h.who ? 'Your friend lives here. Go in and look around.' : 'It is yours. Your bed misses you.', 'Home', 'home house apartment mine visit friend ' + h.who.replace(/\u2060/g, ''), () => h.at, 1.6); const known = new Set(homesToGo().map(h => h.id)); for (const [id, p] of homeList()) if (!known.has(id)) add(`Home for sale: ${p.n}`, `${p.d} $${p.c}.`, 'Home', 'buy house home apartment', () => ({ x: p.door.x + p.door.nx * 2, z: p.door.z + p.door.nz * 2, n: p.n })); for (const [q, a, k, f] of HOW) add(q, a, 'How to', k, f ? () => { const r = f(); return r && { x: r[0], z: r[1], n: r[2] }; } : null, 1.35);

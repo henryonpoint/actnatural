@@ -8,7 +8,7 @@ const { hypot, max, min, atan2, sin, round } = Math, HUES = ['#ff4f8b', '#1fa8ff
 export const pcol = id => { const L = [crew.net?.id || 'me', ...crew.peers.keys()].sort(); return HUES[max(0, L.indexOf(id)) % 8]; };
 // where a friend is on the outdoor map. Indoors, that is the door they went in by
 export function whereIs(p) {
-  const l = p.s.l; if (!l) return { x: p.x, z: p.z, y: p.y }; if (l === 'L') return { t: 'in the lair' }; if (l === 'S') return { t: 'in the sewers' };
+  const l = p.s.l; if (!l) return { x: p.x, z: p.z, y: p.y }; if (l === 'L') return { t: 'in the lair' }; if (l === 'S') return { t: 'in the sewers' }; if (l === 'M') return { t: 'in the Marble Caves' };
   const n = parseInt(l.slice(1)), d = l[0] === 'r' ? spots.doors[n] : spots.doors.find(d => d.b && String(d.b.id) === String(n)); return d ? { x: d.x, z: d.z, y: d.y || 0, t: `in ${d.name}` } : { t: 'indoors' };
 }
 export function follow(p) { const w = whereIs(p); if (w.x === undefined) { toast(`${p.s.n} is ${w.t}.`); return; } setWay({ x: w.x, z: w.z, n: p.s.n, pid: p.id }); toast(`Following ${p.s.n}. The blue arrows keep up with them.`); }

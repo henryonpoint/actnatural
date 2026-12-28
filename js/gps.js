@@ -4,7 +4,7 @@ import { holSpots } from './holiday.js';
 import { G, $, P, scene, toast, openSheet, closeSheets, save, PK, wrap } from './main.js';
 import { X, edgeOK, groundH, spots } from './city.js';
 import { roadPts, ROADS, landGrid } from './terrain.js';
-import { nroad, PAD, onMoon, zoneAt } from './lands.js';
+import { nroad, TRAIL, PAD, onMoon, zoneAt } from './lands.js';
 import { DEST } from './airport.js';
 import { S as SFX } from './audio.js';
 import { tr } from './heroes.js';
@@ -18,7 +18,7 @@ const add = (x, z, y, k) => { const n = { x, z, y, nb: [], i: N.length, k }; N.p
 function build() {
   ready = true; landGrid(); const C = {}; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) C[i + ',' + j] = add(X(i), X(j), 0, 'c'); for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { if (i < 8 && edgeOK(i, j, 1, 0)) tie(C[i + ',' + j], C[i + 1 + ',' + j]); if (j < 8 && edgeOK(i, j, 0, 1)) tie(C[i + ',' + j], C[i + ',' + (j + 1)]); }
   const city = [...N], R = roadPts.map(r => add(r.x, r.z, r.y, 'r')); roadPts.forEach((r, i) => r.nb.forEach(q => { if (q.i > i) tie(R[i], R[q.i]); })); for (const z of [-64, 64]) tie(near(city, -256, z), near(R, -318, z)); tie(near(R, -346, 206), near(R, -346, 272));
-  chain([[0, -280], [0, -340], [0, -400], ...nroad, [6, -622]], near(city, 0, -256)); const e = chain([[300, -64], [340, -64], [376, -64], [412, -64], [470, -64], [520, -60], [548, -54]], near(city, 256, -64)); const cb = near(N, 412, -64); chain([[414, -40]], cb); chain([[428, -8], [428, 24]], near(N, 414, -40));
+  chain([[0, -280], [0, -340], [0, -400], ...nroad, [6, -622]], near(city, 0, -256)); const e = chain([[300, -64], [340, -64], [376, -64], [412, -64], [470, -64], [520, -60], [548, -54]], near(city, 256, -64)); const cb = near(N, 412, -64); chain([[414, -40]], cb); chain([[428, -8], [428, 24]], near(N, 414, -40)); { const wb = chain([[576, -92], [590, -114], [590, -190], [590, -262]], near(N, 548, -54)), E = TRAIL.map(t => chain(t.p.slice(1).map(q => [q[0], q[1]]), near(N, t.p[0][0], t.p[0][1]))); tie(E[1], near(N, 604, -326)); }
   { const a = chain([[256, 280], [256, 580], [256, 890], [256, 986]], near(city, 256, 256)), w = chain([[150, 986], [0, 986], [-150, 986], [-356, 986], [-356, 1040], [-300, 1040], [-150, 1040], [0, 1040], [150, 1040], [300, 1040], [356, 1040], [356, 986]], a); tie(w, a); }
   const pier = chain([[96, 276], [96, 312], [103, 330]], near(city, 64, 256)), dock = add(-60, 512); tie(pier, dock, 1, 'Take the ferry'); const vil = chain([[-60, 532], [-60, 556]], dock); chain([[-60, 580], [-88, 640], [-104, 652]], vil); chain([[-30, 552], [2, 562], [50, 560], [98, 562]], vil);
 }

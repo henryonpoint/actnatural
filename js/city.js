@@ -4,6 +4,7 @@ import { snowify } from './snow.js';
 import * as THREE from 'three';
 import { toon, sculpt, rc, el } from './toon.js';
 import { landH } from './terrain.js';
+import { inCaveBox, floorH } from './cavern.js';
 import { buildCountry, dressCountry } from './country.js';
 
 export const P = 64, N = 8, HALF = 256, R = 8;           // block pitch, blocks per side, half size, half road width
@@ -51,7 +52,7 @@ export const addBox = (x, z, w, d, y0, y1, o) => grid.add({ x0: x - w / 2, x1: x
 
 const inCity = (x, z) => x > -271 && x < 271 && z > -271 && z < 271;
 export function baseH(x, z) {
-  if (x > 900) return 0;                                  // the sewer lair lives far away
+  if (x > 900) return inCaveBox(x) ? floorH(x, z) : 0;                                  // the sewer lair lives far away
   if (!inCity(x, z)) {
     if (x < -312 || z < -424 || z > 470 || x > 318) return landH(x, z);                       // the countryside
     if (z <= -271 && x > 12 && x < 273) return landH(x, z); // the ballpark and the golf course

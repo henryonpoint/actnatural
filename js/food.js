@@ -6,10 +6,10 @@ export const FISH = [['sardine', 'Sad Sardine', 8, '#9fc4d8', .5], ['boot', 'Old
 for (const f of FISH) FOOD[f.id] = [f.n, f.v];
 Object.assign(FOOD, {
   chips: ['bag of chips', 4], soda: ['fizzy soda', 5], apple: ['shiny apple', 4], banana: ['banana', 4], popcorn: ['popcorn', 6], coffee: ['hot coffee', 5], milk: ['carton of milk', 4], bar: ['protein bar', 6], muffin: ['blueberry muffin', 7], burger: ['cheeseburger', 13], fries: ['box of fries', 7], leftovers: ['half a sandwich', 3], pancakes: ['stack of pancakes', 14], stew: ['swamp stew', 26], mega: ['mega sandwich', 28], casserole: ['mystery casserole', 20], grapes: ['bunch of grapes', 6],
-  vase: ['ancient vase', 60], mask: ['gold mask', 75], moonrock: ['moon rock', 50], painting: ['tiny painting', 65], egg: ['dinosaur egg', 70], mug: ['office mug', 6], duckie: ['fancy soap duck', 9], trophy: ['somebody\'s trophy', 32]
+  vase: ['ancient vase', 60], mask: ['gold mask', 75], moonrock: ['moon rock', 50], crystal: ['small crystal', 8], berry: ['handful of huckleberries', 3], painting: ['tiny painting', 65], egg: ['dinosaur egg', 70], mug: ['office mug', 6], duckie: ['fancy soap duck', 9], trophy: ['somebody\'s trophy', 32]
 });
 // how much of the energy bar each food fills
-export const EAT = { hotdog: .4, icecream: .3, pretzel: .3, donut: .3, noodles: .5, sandwich: .5, pie: .4, cookie: .35, candy: .2, fancy: .35, pizza: .45, croissant: .3, taco: .4, shrimp: .4, salad: .12, fruit: .25, juice: .3, chili: .6, chips: .2, soda: .2, apple: .2, banana: .25, popcorn: .25, coffee: .35, milk: .25, bar: .35, muffin: .3, burger: .6, fries: .35, leftovers: .25, pancakes: .7, stew: 1, mega: 1, casserole: .8, grapes: .2, sardine: .3, bass: .5, clown: .4, eel: .45, puffer: .5, sword: .7 };
+export const EAT = { hotdog: .4, icecream: .3, pretzel: .3, donut: .3, noodles: .5, sandwich: .5, pie: .4, cookie: .35, candy: .2, fancy: .35, pizza: .45, croissant: .3, taco: .4, shrimp: .4, salad: .12, fruit: .25, juice: .3, chili: .6, chips: .2, soda: .2, apple: .2, banana: .25, popcorn: .25, coffee: .35, milk: .25, bar: .35, muffin: .3, burger: .6, fries: .35, leftovers: .25, pancakes: .7, stew: 1, mega: 1, casserole: .8, grapes: .2, berry: .15, sardine: .3, bass: .5, clown: .4, eel: .45, puffer: .5, sword: .7 };
 for (const k in DATA) { const [n, v, e] = DATA[k]; FOOD[k] = [n, v]; if (e) EAT[k] = e; }
 for (const k in MEAL) { FOOD[k] = [MEAL[k][0], MEAL[k][1]]; EAT[k] = MEAL[k][2]; }
 export const edible = k => EAT[k] !== undefined;
