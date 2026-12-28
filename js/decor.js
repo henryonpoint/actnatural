@@ -4,7 +4,7 @@ import { Geo, mats, addBox, pushOut } from './city.js';
 import { S as SFX } from './audio.js';
 import { G, $, P, scene, toast, save, openSheet, closeSheets, portraits, PK, burst, cam, rr } from './main.js';
 import { rbox, redo, RX } from './rooms.js';
-import { owned, furnish } from './homes.js';
+import { owned, furnish, sellHome } from './homes.js';
 import { guestHere } from './visit.js';
 import { settle } from './doing.js';
 import { rest, treat } from './items.js';
@@ -100,7 +100,7 @@ export function openDecor(first) {
   const card = (k, sub, fn, off) => { const q = el('button', '', 'dcd'), i = new Image(); i.alt = ''; i.src = pic(k); q.append(i, el('b', ALL[k][0]), el('small', sub)); q.onclick = fn; q.disabled = !!off; g.append(q); };
   if (tab === 'My furniture') { if (!S.length) g.append(el('p', H ? 'Nothing in storage. Buy something from the other tabs and it goes straight into your hands.' : 'Nothing in storage.')); S.forEach((q, i) => card(q.k, H ? 'Place it' : 'Waiting at home', () => { if (!H) { toast('Go to a home you own to place it.'); return; } if (held) stash(); S.splice(S.indexOf(q), 1); closeSheets(); hold({ ...q }); })); }
   else for (const k in CAT[tab]) { const D = ALL[k]; card(k, `$${D[1]}`, () => { if (G.coins < D[1]) { toast(`That is $${D[1]}. You have $${G.coins}.`, 1); SFX.bust(); return; } G.coins -= D[1]; SFX.coin(); save(); if (H) { if (held) stash(); closeSheets(); hold({ k, c: D[5] }); toast(G.touch ? 'Walk it to the right spot, then tap Put it here.' : 'Walk it to the right spot. E puts it down, R turns it, T changes the color.'); } else { S.push({ k, c: D[5] }); toast(Object.keys(G.homes || {}).length || G.home?.own ? `${D[0]} bought. It is waiting in your furniture at home.` : `${D[0]} bought. Now you need a house to put it in. Humble Abodes sells those.`); openDecor(); } }); }
-  b.append(g); const r = el('div', '', 'pr'); if (H) { const e = el('button', 'Move things around', 'pri'); e.onclick = () => { closeSheets(); decorate(); }; r.append(e); if (G.room.door.prop) { const p = el('button', 'Paint and built-in extras'); p.onclick = () => { closeSheets(); furnish(G.room.door.prop); }; r.append(p); } } b.append(r); if (G.state !== 'menu') openSheet('dec');
+  b.append(g); const r = el('div', '', 'pr'); if (H) { const e = el('button', 'Move things around', 'pri'); e.onclick = () => { closeSheets(); decorate(); }; r.append(e); if (G.room.door.prop) { const p = el('button', 'Paint and built-in extras'); p.onclick = () => { closeSheets(); furnish(G.room.door.prop); }; r.append(p); } const s = el('button', 'Sell this home'); s.onclick = () => { closeSheets(); sellHome(G.room.kind === 'mine' ? 'mine' : G.room.door.prop); }; r.append(s); } b.append(r); if (G.state !== 'menu') openSheet('dec');
 }
 // a few pieces out on the shop floor
 export function showroom(S) { [['race', -9.6, 2.6, .5], ['duck', -6.2, 2.4, -.4], ['throne', -3.4, 2.2, .2], ['tub', .4, 2.6, 0], ['arcade', 3.4, 2, -.3]].forEach(([k, x, z, r]) => { const D = ALL[k], m = piece(k); m.position.set(RX + x * S.fx, 0, z); m.rotation.y = r; S.g.add(m); const [w, d] = foot(D, r); S.s(x, z, w * .9, d * .9, D[4] || .4); S.R.bx.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, 0, 2]); S.act(x, z + d / 2 + .8, 1.5, `Look at the ${D[0].toLowerCase()} ($${D[1]})`, () => openDecor(Object.keys(CAT).find(c => CAT[c][k]))); }); }

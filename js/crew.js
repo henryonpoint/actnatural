@@ -27,7 +27,7 @@ import { dropBeacon, follow } from './beacon.js';
 import { craneOut, craneClean, hearBoxes } from './crane.js';
 import { cardOut, cardClean, hearCard } from './cards.js';
 import { onStrip } from './airport.js';
-import { smash, setTell, scrape, sweep, messy, resetAll } from './smash.js';
+import { smash, setTell, scrape, sweep, messy, resetAll, topple } from './smash.js';
 import { posed } from './flip.js';
 import { gush, explode, wrecks, guest } from './chaos.js';
 import { knock } from './island.js';
@@ -69,7 +69,7 @@ function act(p, e) {
   else if (e.k === 'food') { const k = String(e.w || ''), ok = Object.hasOwn(FOOD, k) && edible(k) && !G.cell && G.state !== 'title' ? 1 : null; if (ok) { give(k, `A present from ${p.s.n}.`); SFX.win(); toast(`${p.s.n} gave you a ${FOOD[k][0]}!`); burst(P.x, P.y + 1.8, P.z, 14, ['#ff5b8a', '#ffd23f'], .12, 2, 3); } tell('ok', p.id, { r: num(e.r, 0, 1e10), v: ok }); }
   else if (e.k === 'mend') { if (p.md > performance.now()) return; p.md = performance.now() + 4000; broke.length = 0; seenHole.clear(); if (messy()) { resetAll(); SFX.win(); toast(`${p.s.n} had everything put back together.`); } }
   else if (e.k === 'cuff') posseHit(e.w, p);
-  else if (e.k === 'bonk' && p.s.pl && num(e.w, -999, 999) < 0 && Array.isArray(e.p) && Array.isArray(e.d)) { const w = Math.round(num(e.w, -999, -1)), [x, y, z] = [0, 1, 2].map(i => num(e.p[i], -14000, 7000)), a = num(e.d[0], -80, 80), b = num(e.d[1], -80, 80), now = performance.now(); if (w !== -1) guest(); if ((p.bang ||= []).filter(t => t > now - 1000).length > 5) return; p.bang = [...p.bang.filter(t => t > now - 1000), now]; if (w === -1) gush(x, z, a, b); else if (w === -2) explode(x, num(y, -10, 400), z, 5, { far: 1 }); else if (w <= -10) knock(-10 - w, a, b, num(y, -10, 400), 1); }
+  else if (e.k === 'bonk' && p.s.pl && num(e.w, -999, 999) < 0 && Array.isArray(e.p) && Array.isArray(e.d)) { const w = Math.round(num(e.w, -999, -1)), [x, y, z] = [0, 1, 2].map(i => num(e.p[i], -14000, 7000)), a = num(e.d[0], -80, 80), b = num(e.d[1], -80, 80), now = performance.now(); if (w !== -1) guest(); if ((p.bang ||= []).filter(t => t > now - 1000).length > 5) return; p.bang = [...p.bang.filter(t => t > now - 1000), now]; if (w === -1) gush(x, z, a, b); else if (w === -4) topple(floor(num(e.p[0], 0, 999)), num(e.p[1], 0, 200), num(e.d[0], -1, 1), num(e.d[1], -1, 1)); else if (w === -2) explode(x, num(y, -10, 400), z, 5, { far: 1 }); else if (w <= -10) knock(-10 - w, a, b, num(y, -10, 400), 1); }
   else if (e.k === 'bonk' && (p.s.pl || e.o) && Array.isArray(e.p) && Array.isArray(e.d)) { const now = performance.now(), w = floor(num(e.w, 0, 999)), at = [0, 1, 2].map(i => num(e.p[i], -1300, 1300)), key = w + at.join(); p.hits = (p.hits || []).filter(t => t > now - 1000); if (p.hits.length > 9 || seenHole.has(key)) return; p.hits.push(now); seenHole.add(key); guest(); smash(w, ...at, num(e.d[0], -80, 80), num(e.d[1], -80, 80), 1, num(e.o, 0, 600)); }
   else if (e.k === 'slap' && !P.car && !P.ride && !G.cell && p.vis && hypot(p.x - P.x, p.z - P.z) < 6) { Object.assign(P, { stun: .6, vx: num(e.x, -1, 1) * 9, vz: num(e.z, -1, 1) * 9, vy: 5, on: false }); SFX.slap(); G.shake = .2; toast(`${p.s.n} slapped you!`); }
   else if (e.k === 'fw' && Object.hasOwn(FW, String(e.w)) && Array.isArray(e.p) && !(p.fw0 > performance.now())) { p.fw0 = performance.now() + 400; const [x, y, z] = e.p.map(v => num(v, -1300, 6200)); if (hypot(x - p.x, z - p.z) < 30) lightAt(e.w, x, y, z, 1); }
