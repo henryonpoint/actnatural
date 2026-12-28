@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Open games check</title><body style="font:18px sans-serif;padding:20px"><h1>Open games check</h1><p>Two pretend players talk over the real relays. No game needed.</p><pre id="o">Starting...
+</pre><script type="module">
+import {RELAYS,mqtt} from '../js/net.js';
+const o=document.querySelector('#o'),say=t=>o.textContent+=t+'\n',id=Math.random().toString(36).slice(2),topic='actnat/lobby/check/'+id,D=new TextDecoder(),E=new TextEncoder();let ok=0;
+RELAYS().forEach((q,i)=>{const t=Date.now();let got=0,a,b;b=mqtt(q,topic,m=>{if(got||D.decode(m)!=='hello '+i)return;got=1;ok++;say('Relay '+(i+1)+': message arrived')},()=>{a=mqtt(q,topic+'/x',()=>{},()=>{const z=setInterval(()=>{if(got||Date.now()-t>15000)return clearInterval(z);a.send(topic,E.encode('hello '+i))},700)})});setTimeout(()=>{if(!got)say('Relay '+(i+1)+': no answer')},16000)});
+setTimeout(()=>say(ok?'ALL GOOD: '+ok+' of '+RELAYS().length+' relays work':'NOT WORKING'),17000);
+</script>

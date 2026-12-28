@@ -23,11 +23,11 @@ async function joinDirect(code, hear, end) {
 }
 /* ---------- the backup: encrypted messages through a public relay, over ordinary web traffic ---------- */
 const FULL = 'That crew is full.', NOBODY = 'Nobody is running that crew right now. Check the code, and that you both opened the game at the same web address.';
-const RELAYS = () => window.RELAYS || [['wss://public.cloud.shiftr.io:443/mqtt', 'public', 'public'], ['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt']];
+export const RELAYS = () => window.RELAYS || [['wss://public.cloud.shiftr.io:443/mqtt', 'public', 'public'], ['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt']];
 const T8 = new TextEncoder(), D8 = new TextDecoder(), rid = () => [...crypto.getRandomValues(new Uint8Array(9))].map(b => (b % 36).toString(36)).join(''), str = t => { const b = typeof t === 'string' ? T8.encode(t) : t; return [b.length >> 8, b.length & 255, ...b]; };
 const pack = (type, ...parts) => { const n = parts.reduce((a, p) => a + p.length, 0), h = [type]; let l = n; do { let b = l & 127; l >>= 7; if (l) b |= 128; h.push(b); } while (l); const o = new Uint8Array(h.length + n); o.set(h); let i = h.length; for (const p of parts) { o.set(p, i); i += p.length; } return o; };
 // the smallest MQTT client that does the job: connect, listen to one topic, send to another
-function mqtt([url, user, pass], topic, onMsg, onUp) {
+export function mqtt([url, user, pass], topic, onMsg, onUp) {
   let w, up = false, dead = false, buf = new Uint8Array(0), ping, tries = 0; const start = () => {
     if (dead) return; try { w = new WebSocket(url, 'mqtt'); } catch { return; } w.binaryType = 'arraybuffer'; buf = new Uint8Array(0);
     w.onopen = () => w.send(pack(16, str('MQTT'), [4, 2 | (user ? 192 : 0), 0, 40], str('an' + rid()), user ? str(user) : [], user ? str(pass) : []));
