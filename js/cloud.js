@@ -1,0 +1,31 @@
+// Saved games that follow you to any computer. There is no server of ours: the name and password are stretched into two keys right here in the
+// page. One key scrambles the save, the other signs it. Only the scrambled copy goes out, to several public Nostr relays at once, and whichever
+// one answers with the newest copy wins. The name and password never leave this page, and nobody can look them up. Forgotten means forgotten.
+const RELAYS = () => window.SAVE_RELAYS || ['wss://nos.lol', 'wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://offchain.pub', 'wss://relay.nostr.net'];
+const KIND = 30078, TE = new TextEncoder(), TD = new TextDecoder(), SALT = 'act-natural/account/1/', hex = b => [...b].map(v => v.toString(16).padStart(2, '0')).join(''), un = s => new Uint8Array(s.match(/../g).map(q => parseInt(q, 16)));
+const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }, unb = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let lib; const S = async () => (lib ||= import('./lib/secp256k1.js').catch(e => { lib = null; throw e; })), sha = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+export const tidyName = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 24);
+async function stretch(pw, salt, n) { const k = await crypto.subtle.importKey('raw', TE.encode(pw), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: TE.encode(salt), iterations: n }, k, 512)); }
+// a key ring: h is what stays on this computer while you are signed in. It is not the password, and the password cannot be worked out from it easily
+export async function ring(h) { const b = un(h), s = await S(), sk = b.slice(0, 32); return { h, sk, pub: hex(s.schnorr.getPublicKey(sk)), key: await crypto.subtle.importKey('raw', b.slice(32), 'AES-GCM', false, ['encrypt', 'decrypt']) }; }
+export const login = async (name, pw) => ring(hex(await stretch(pw.normalize('NFKC'), SALT + tidyName(name), 600000)));
+const nameRing = async name => ring(hex(await stretch(tidyName(name), SALT + 'names', 100000))); // everybody who knows a name can make this one: it only says "taken"
+/* ---------- pack it small, then lock it ---------- */
+const pipe = async (b, f) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(f)).arrayBuffer());
+async function lock(K, o) { let b = TE.encode(JSON.stringify(o)), z = 0; if (typeof CompressionStream === 'function') { b = await pipe(b, new CompressionStream('gzip')); z = 1; } const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, K.key, b)), r = new Uint8Array(13 + c.length); r[0] = z; r.set(iv, 1); r.set(c, 13); return b64(r); }
+async function unlock(K, t) { try { const r = unb(t); let b = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.slice(1, 13) }, K.key, r.slice(13))); if (r[0]) b = await pipe(b, new DecompressionStream('gzip')); return JSON.parse(TD.decode(b)); } catch { return null; } }
+/* ---------- talking to the relays ---------- */
+async function sign(K, d, content) { const s = await S(), at = Math.floor(Date.now() / 1000), tags = [['d', d]], id = await sha(TE.encode(JSON.stringify([0, K.pub, at, KIND, tags, content]))); return { id: hex(id), pubkey: K.pub, created_at: at, kind: KIND, tags, content, sig: hex(await s.schnorr.signAsync(id, K.sk)) }; }
+// open one relay, say something, and hear it out. step(message) returns true when that relay is done
+const talk = (url, first, step, ms) => new Promise(ok => { let w, over = 0; const end = r => { if (over) return; over = 1; clearTimeout(t); try { w.close(); } catch { } ok(r); }, t = setTimeout(() => end(null), ms); try { w = new WebSocket(url); } catch { return end(null); } w.onopen = () => w.send(JSON.stringify(first)); w.onerror = w.onclose = () => end(null); w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } const r = step(m); if (r !== undefined) end(r); }; });
+async function put(K, d, content, seen) { const ev = await sign(K, d, content), L = await Promise.all(RELAYS().map(u => talk(u, ['EVENT', ev], m => m[0] === 'OK' && m[1] === ev.id ? { u, ok: !!m[2] || /^duplicate/.test(m[3] || ''), why: m[3] } : undefined, 9000).then(r => { seen?.(u, r); return r; }))); return L.filter(r => r?.ok).length; }
+async function get(K, d, seen) { const all = []; const L = await Promise.all(RELAYS().map(u => talk(u, ['REQ', 's', { kinds: [KIND], authors: [K.pub], '#d': [d], limit: 3 }], m => { if (m[0] === 'EVENT' && m[2]?.pubkey === K.pub && m[2].kind === KIND && typeof m[2].content === 'string') all.push(m[2]); else if (m[0] === 'EOSE' || m[0] === 'CLOSED') return { u, ok: m[0] === 'EOSE' }; }, 7000).then(r => { seen?.(u, r); return r; }))); return { up: L.filter(r => r?.ok).length, all }; }
+export const OFFLINE = 'Could not reach the save servers. Check your internet and try again.';
+// the newest save for these keys, or null if there is none. o: { t: when it was saved, by: which computer, d: the save }
+export async function pull(K, seen) { const { up, all } = await get(K, 'save', seen); let best = null; for (const e of all) { const o = await unlock(K, e.content); if (o && typeof o.d === 'string' && (!best || o.t > best.t)) best = o; } if (!best && up < 2) throw new Error(OFFLINE); return best; }
+export async function push(K, o, seen) { const c = await lock(K, o); if (c.length > 60000) throw new Error('This save is too big to send.'); const n = await put(K, 'save', c, seen); if (!n) throw new Error(OFFLINE); return n; }
+// a spare copy that changes once a day, three days deep, in case something goes wrong with the main one
+export const spare = async (K, o) => put(K, 'spare-' + Math.floor(Date.now() / 864e5) % 3, await lock(K, o)).catch(() => 0);
+export async function claim(name, K) { return put(await nameRing(name), 'name', K.pub); }
+export async function owner(name) { const N = await nameRing(name), { all } = await get(N, 'name'); all.sort((a, b) => b.created_at - a.created_at); return all[0]?.content || null; }

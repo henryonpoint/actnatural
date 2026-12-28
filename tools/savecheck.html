@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Save check</title><style>body{font:18px system-ui;padding:24px;line-height:1.6}</style><h1>Save server check</h1><p id="s">Working...</p><pre id="o"></pre><script type="module">
+import { ring, push, pull } from '../js/cloud.js';
+const o = document.getElementById('o'), say = t => { o.textContent += t + '\n'; };
+try {
+  const h = [...crypto.getRandomValues(new Uint8Array(64))].map(b => b.toString(16).padStart(2, '0')).join(''), K = await ring(h), junk = [...crypto.getRandomValues(new Uint8Array(9000))].join('');
+  const n = await push(K, { t: Date.now(), d: junk }, (u, r) => say('save ' + u + ' ' + (r ? r.ok ? 'OK' : 'NO ' + r.why : 'no answer')));
+  await new Promise(r => setTimeout(r, 1500)); const b = await pull(await ring(h), (u, r) => say('load ' + u + ' ' + (r ? r.ok ? 'OK' : 'NO' : 'no answer')));
+  const t2 = Date.now(); await push(K, { t: t2, d: 'second' }); await new Promise(r => setTimeout(r, 1500)); const c = await pull(K);
+  document.getElementById('s').textContent = b?.d === junk && c?.t === t2 && c.d === 'second' ? `ALL GOOD. Saved on ${n} servers, read back exactly, newest copy wins.` : 'PROBLEM: ' + (b ? 'different' : 'nothing came back');
+} catch (e) { document.getElementById('s').textContent = 'FAILED: ' + e.message; }
+</script>
