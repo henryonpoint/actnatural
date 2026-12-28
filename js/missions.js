@@ -6,6 +6,7 @@ import { addBox, pushOut, WATER, X } from './city.js';
 import { TALES } from './tales.js';
 import { MAYT } from './mayortale.js';
 import { SPIES } from './agents.js';
+import { STOCKS } from './stock.js';
 // Each run() is a generator: yield a condition, continue when it comes true.
 export const talk = (a, ...l) => { a.say(...l); return () => a.G.state === 'play'; };
 export const never = () => false;
@@ -265,5 +266,6 @@ export const STORIES = [
   { id: 'noodle', n: 'Noodle War', who: 'chef', whoN: 'Chef', need: 3, m: NOOD },
   ...TALES,
   ...MAYT,
-  ...SPIES
+  ...SPIES,
+  ...STOCKS
 ];

@@ -51,7 +51,7 @@ import { fairActs, fairTick, wheelStep, wheelOff } from './fair.js';
 import { snap } from './photo.js';
 import { perform, doStep, poseNow, finish as stopDoing } from './doing.js';
 import { slideStep, hopOffRide, farActs, farTick } from './far.js';
-import { keepIn, wild, onMoon } from './lands.js';
+import { keepIn, wild, onMoon, zoneAt } from './lands.js';
 import { liftTop, skiActs, skiStep, skiTick, skiPose, chairStep, hopOff, takeOff, offSnow } from './ski.js';
 import { skateStep, skateDraw, skateAnim, skateOff, skateKey, skateActs, stepOff } from './skate.js';
 import { boomTick } from './boom.js';
@@ -425,7 +425,7 @@ let moT = 0; function talkMo() {
 /* ---------- missions ---------- */
 function setOffer() {
   if (G.mission) return; G.offers = []; G.offer = null; const h = [...spots.manholes].sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))[0];
-  for (const L of STORIES) { const i = L.id === 'main' ? G.done : G.prog[L.id] || 0, m = L.m[i]; if (!m || G.done < (L.need || 0)) continue; const at = typeof m.at === 'function' ? m.at(spots) : m.at, s = Array.isArray(at) ? { x: at[0], z: at[1] } : at === 'mo' ? null : spots[at], q = { i, line: L.id, m, who: m.who || L.who, lair: !s, x: s ? s.x : h.x, z: s ? s.z : h.z, label: m.label || (L.who ? `Talk to ${m.whoN || L.whoN}: ${m.n}` : 'Start: ' + m.n), hint: m.hint }; G.offers.push(q); if (L.id === 'main') G.offer = q; }
+  for (const L of STORIES) { const i = L.id === 'main' ? G.done : G.prog[L.id] || 0, m = L.m[i]; if (!m || G.done < (L.need || 0) || L.zone && zoneAt(P.z) !== L.zone) continue; const at = typeof m.at === 'function' ? m.at(spots) : m.at, s = Array.isArray(at) ? { x: at[0], z: at[1] } : at === 'mo' ? null : spots[at], q = { i, line: L.id, m, who: m.who || L.who, lair: !s, x: s ? s.x : h.x, z: s ? s.z : h.z, label: m.label || (L.who ? `Talk to ${m.whoN || L.whoN}: ${m.n}` : 'Start: ' + m.n), hint: m.hint }; G.offers.push(q); if (L.id === 'main') G.offer = q; }
   if (G.offers.length > (G.no || 0) && G.done > 1) { const n = G.offers.filter(q => q.line !== 'main').pop(); if (n && !G.life && !(G.told ||= {})[n.line]) { G.told[n.line] = 1; toast(`New story: ${STORIES.find(l => l.id === n.line).n}. Look for the purple dot.`); } } G.no = G.offers.length;
 }
 /* people with a story to tell wait on the street with a mark over their head */
