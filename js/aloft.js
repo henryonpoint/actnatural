@@ -4,6 +4,8 @@ import { G, P, scene, toast, clamp, banner, PK, yaw, pitchNow, burst } from './m
 import { DEST, HOME, plan, posePlane, planeOff, startOf, piloting, walking } from './airport.js';
 import { groundH } from './city.js';
 import { S as SFX } from './audio.js';
+import { keepIn } from './lands.js';
+import { warp } from './play.js';
 import { RX } from './rooms.js';
 import { FY } from './jet.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -64,4 +66,8 @@ export function frontSeat(sx, sz) {
   if (!G.frT) { G.frT = 1; toast(G.touch ? 'Best seat on the plane. Swipe to look around. Do not touch anything.' : 'Best seat on the plane. Look around with the mouse. E to stand up. Do not touch anything.'); }
 }
 /* ---------- out of the door ---------- */
-export function bailOut(leave) { const f = planeNow(); if (!f) return; const g = groundH(f.x, f.z, 300); if (g < -.4 || f.y - g < 24) { toast(g < -.4 ? 'There is only water down there, and one very interested shark. Wait for some land.' : 'Too low. That is just falling.', 1); return; } const { x, y, z, h } = f; leave(); P.in = false; Object.assign(P, { x, y: y - 3, z, h, vx: sin(h) * 9, vz: cos(h) * 9, vy: -2, on: false, swim: false, air: 0, loan: 1 }); G.setCam(h, .5); G.cam.position.set(x - sin(h) * 6, y, z - cos(h) * 6); SFX.whip(); SFX.scream(1.1); burst(x, y - 1, z, 20, ['#fff', '#dfeffb'], .3, 4, 3); banner('WHEEEEE', 'Your parachute is a borrowed umbrella', 2600); }
+export function bailOut(leave) { const f = planeNow(); if (!f) return; const g = max(-1.4, groundH(f.x, f.z, 300)), q = { x: f.x, z: f.z }; keepIn(q); if (hypot(q.x - f.x, q.z - f.z) > 2) { toast('Nothing but ocean out here, in every direction. Wait until you can see some land.', 1); return; } if (f.y - g < 24) { toast('Too low. That is just falling.', 1); return; } const { x, y, z, h } = f; try { leave(); } catch (e) { console.error('jump', e); } P.in = false; G.slide = null; G.outAt = { x, y: y - 3, z, t: G.t }; warp(x, z, y - 3); /* this also ends whatever you were in the middle of doing in the cabin */ Object.assign(P, { x, y: y - 3, z, h, vx: sin(h) * 9, vz: cos(h) * 9, vy: -2, on: false, swim: false, air: 0, loan: 1 }); G.setCam(h, .5); G.cam.position.set(x - sin(h) * 6, y, z - cos(h) * 6); SFX.whip(); SFX.scream(1.1); burst(x, y - 1, z, 20, ['#fff', '#dfeffb'], .3, 4, 3); banner('WHEEEEE', 'Your parachute is a borrowed umbrella', 2600); }
+
+// where the plane is right now, remembered every moment you are on board. If you ever turn up outside while still standing where the cabin was, this is where you belong
+export const markPlane = () => { if (P.in !== 'room' || G.room?.kind !== 'cabin') return; const f = planeNow(); if (f) G.outAt = { x: f.x, y: f.y - 3, z: f.z, t: G.t }; };
+export function lostInAir() { const o = G.outAt; if (P.in || P.x < 1200 || abs(P.z) > 60) return; if (!o) { warp(-64, 91); return; } keepIn(o); warp(o.x, o.z, max(o.y, groundH(o.x, o.z, o.y + 3))); Object.assign(P, { on: false, loan: 1, vy: -2, air: 0 }); }

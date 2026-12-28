@@ -125,6 +125,7 @@ function touch(f, s, c) {
 const burstRing = m => { m.pop = 1; m.material.color.set('#7ff0a8'); };
 function land() { const f = F; F = null; white = 0; fog(0); const n = f.all, r = { smooth: f.smooth ?? .5, rings: min(n, f.got), of: n, centre: clamp(1 - abs(f.z - f.to.r[1]) / 9, 0, 1), bumps: f.bumps, time: f.t }; clearRings(); off(); f.o.end?.(r); askMend(); }
 export { makePlane } from './jet.js';
-export const airportTick = dt => { if (F?.walk && !(P.in === 'room' && G.room?.kind === 'cabin')) { quitFlight(); askMend(); toast('The robot parks the plane by itself. It took two hours.'); } islandTick(dt); planeTick(dt); };
+export const airportTick = dt => { markPlane(); lostInAir(); if (F?.walk && !(P.in === 'room' && G.room?.kind === 'cabin')) { quitFlight(); askMend(); toast('The robot parks the plane by itself. It took two hours.'); } islandTick(dt); planeTick(dt); };
 import { planeTick } from './terminal.js';
 import { askMend } from './oops.js';
+import { markPlane, lostInAir } from './aloft.js';
