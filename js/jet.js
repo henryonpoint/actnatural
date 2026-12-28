@@ -4,7 +4,7 @@ import { Geo, mats } from './city.js';
 const { floor, sin, cos, abs, min, max, PI, sqrt } = Math, W = '#ffffff', INK = '#2a2438', K = 1.4, UV = [0, 0, 1, 0, 1, 1, 0, 1];
 export const LIV = [['#ff5b3a', '#ffc53d'], ['#2f8fb0', '#8fe3f2'], ['#5fae3f', '#ffe27a'], ['#7a5bd0', '#ff8fb4'], ['#e8384f', '#dfe6ee'], ['#22346a', '#ffd23f'], ['#c2307a', '#ffb3cf']];
 /* sizes, in meters. Along the plane is t (forward), across is u, and the wheels stand on 0 */
-export const CY = 4.2, RO = 2.62, RI = 2.45, FY = 2.85, DOOR = { t: 8.7, w: 1.6, h: 2.25 }, CDOOR = { z: .3, w: 1 }, BACKW = -8.6, FRONTW = 10.1, ROWS = [...Array(8)].map((_, i) => -5.6 + i * 1.5), COLS = [-1.62, -.84, 1.58], WINS = ROWS.map(x => x + .12), TIP = 15.8, NOSE = 14.4;
+export const CY = 4.2, RO = 2.62, RI = 2.45, FY = 2.85, DOOR = { t: 8.7, w: 1.6, h: 2.25 }, CDOOR = { z: .2, w: 1.4 }, BACKW = -8.6, FRONTW = 10.1, ROWS = [...Array(8)].map((_, i) => -5.6 + i * 1.5), COLS = [-1.62, -.84, 1.58], WINS = ROWS.map(x => x + .12), TIP = 15.8, NOSE = 14.4;
 const WW = .52, WH0 = FY + .92, WH1 = FY + 2.02, HH = (WH1 - WH0) / 2; // half a window, and where it starts and stops
 const ang = y => Math.asin(max(-1, min(1, (y - CY) / RO)));
 // a round wall with real holes in it. dir 1 faces out, -1 faces in
