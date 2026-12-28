@@ -16,5 +16,5 @@ function paint() { bar.textContent = ''; const q = L[0], b = document.createElem
 export function handDraw(dt) {
   const q = L[0], on = !!q && G.state === 'play' && !P.net, key = on ? q.k + L.length + (G.touch ? 't' : '') : ''; if (key !== bk) { bk = key; bar.style.display = on ? '' : 'none'; if (on) paint(); }
   if ((q ? q.k : '') !== mk) { if (mesh) scene.remove(mesh); mesh = null; mk = q ? q.k : ''; if (q) { mesh = itemMesh(q.k, 1.35); scene.add(mesh); } } if (!mesh) return; pop = Math.max(0, pop - dt * 3);
-  mesh.visible = !P.car && !P.ride && !P.swim && !G.slide && !P.hide && !G.shift?.has; mesh.scale.setScalar(1.35 * (1 + sin(pop * 3.1) * .5)); mesh.position.set(P.x + sin(P.h) * .6, P.y + (P.sneak ? .8 : 1.08) + sin(P.t) * .025, P.z + cos(P.h) * .6); mesh.rotation.set(0, P.h, 0);
+  mesh.visible = !P.car && !P.ride && !P.swim && !G.slide && !P.hide && !G.shift?.has; mesh.scale.setScalar(1.35 * (1 + sin(pop * 3.1) * .5)); const f = P.low ? -.05 : .6; mesh.position.set(P.x + sin(P.h) * f, P.y + (P.low ? .92 : P.sneak ? .8 : 1.08) + sin(P.t) * .025, P.z + cos(P.h) * f); // a snake carries things on its back mesh.rotation.set(0, P.h, 0);
 }

@@ -63,7 +63,7 @@ function stamps() { const n = new Set(done().map(k => BOOK[k][0])).size, i = G.s
 /* ---------- the paper bag in your arms ---------- */
 let sack = null; export function grocDraw() {
   const on = count(G.gbag) > 0 && G.state !== 'title' && !P.car && !P.ride && !P.swim && !G.slide && !P.hide && !G.skate; if (!on) { if (sack) sack.visible = false; return; } if (!sack) { const g = new Geo(); g.box(0, 0, 0, .42, .5, .3, '#c99a62'); g.box(0, .49, 0, .4, .03, .28, '#a87a46'); g.add(new THREE.CapsuleGeometry(.055, .42, 5, 12), .1, .62, .02, '#e0a050', 1, 1, 1, 0, .1, -.25); for (let i = 0; i < 5; i++) g.add(new THREE.SphereGeometry(.09, 12, 9), -.1 + (i % 3) * .05, .55 + (i % 2) * .07, -.04 + (i % 3) * .05, i % 2 ? '#5fae3f' : '#7cc24f'); g.add(new THREE.SphereGeometry(.075, 14, 10), .02, .53, .09, '#e8382c'); g.box(-.13, .4, -.05, .13, .28, .13, '#ffffff'); sack = new THREE.Mesh(g.build(), mats.plain); sack.castShadow = true; scene.add(sack); }
-  sack.visible = true; const s = Math.sin(P.h), c = Math.cos(P.h), f = .46, r = -.24; sack.position.set(P.x + s * f - c * r, P.y + (P.sneak ? .5 : .78) + Math.sin((P.t || 0) * 2) * .015, P.z + c * f + s * r); sack.rotation.set(0, P.h, 0);
+  sack.visible = true; const s = Math.sin(P.h), c = Math.cos(P.h), f = P.low ? -.3 : .46, r = P.low ? 0 : -.24; sack.position.set(P.x + s * f - c * r, P.y + (P.low ? .6 : P.sneak ? .5 : .78) + Math.sin((P.t || 0) * 2) * .015, P.z + c * f + s * r); sack.rotation.set(0, P.h, 0);
 }
 /* ---------- two more stores ---------- */
 const L5 = AISLES.map(([k]) => Object.keys(ING).filter(q => ING[q][2] === k)), shop = S => () => openGroc();
