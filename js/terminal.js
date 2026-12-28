@@ -14,7 +14,7 @@ import { FOOD } from './food.js';
 import { heroName } from './heroes.js';
 import { warp, mkCar } from './play.js';
 import { wage, rank } from './work.js';
-import { DEST, HOME, pilot, piloting, makePlane, posePlane, planeOff, startOf, myJet, livery, walking, sitDown, quitFlight, autoPilot, setCabin } from './airport.js';
+import { DEST, HOME, pilot, piloting, makePlane, posePlane, planeOff, startOf, myJet, livery, walking, sitDown, quitFlight, autoPilot, setCabin, SPD, topSpeed, setTop } from './airport.js';
 import { warm } from './smash.js';
 import { whenFree } from './oops.js';
 import { MESS, setMess, messNow, picked, bold, bestFor } from './chaos.js';
@@ -216,7 +216,13 @@ function captain() {
 // how much breaks: asked once, before the first flight. After that it is in the menu, and Captain Skye has it too
 const NAMES = ['Off', 'Low', 'Medium', 'High'];
 export function damage(go, d = messNow().lvl) { choices('Crash damage', `When a plane hits a building, how much should break? Nobody gets hurt, nobody gets a bill, and it stays broken until you ask for a reset.${picked() ? ` It is ${MESS[d].n} right now.` : ''}`, MESS.map((M, i) => [NAMES[i], () => { setMess(i); G.messT?.(); if (i) warm(); go?.(); }, M.d + (i === bestFor() ? ' Best for this device.' : '')])); }
-const ask = go => { if (!picked()) { damage(go); return; } if (bold()) warm(); go(); };
+const ask = go => { if (!picked()) { damage(go); return; } if (bold()) warm(); preflight(go); };
+// the last thing before takeoff: how fast can she go?
+const feel = v => v < 400 ? 'Easy. Good for learning.' : v <= 450 ? 'Normal.' : v <= 600 ? 'Fast. Turns get wide.' : v <= 800 ? 'Very fast. Start your turns early!' : v < 1000 ? 'Ridiculous. Hold on to your tail.' : 'MAXIMUM. The wings are screaming. So are the passengers.';
+function preflight(go) {
+  let v = topSpeed(); choices('Max speed', 'How fast can the plane go when you hold ' + (G.touch ? 'Faster?' : 'Space?'), [['Take off', () => { setTop(v); save(); go(); }, 'It remembers this for next time']]);
+  const n = $('#pkchn'), w = document.createElement('div'), big = document.createElement('b'), i = document.createElement('input'), l = document.createElement('div'); w.style.cssText = 'display:grid;gap:.5rem;margin:.9rem 0 .3rem;text-align:center'; big.id = 'spdv'; big.style.cssText = 'font-size:2.6rem;line-height:1'; i.type = 'range'; i.id = 'spdr'; i.min = SPD.lo; i.max = SPD.hi; i.step = 50; i.value = v; i.setAttribute('aria-label', 'Max speed'); i.style.cssText = 'width:100%;height:2.8rem;accent-color:#ff7a2f;cursor:pointer;touch-action:none'; { const c = document.createElement('style'); c.textContent = '#spdr{-webkit-appearance:none;appearance:none;background:none}#spdr::-webkit-slider-runnable-track{height:.8rem;border-radius:1rem;background:#ffd9b0}#spdr::-moz-range-track{height:.8rem;border-radius:1rem;background:#ffd9b0}#spdr::-webkit-slider-thumb{-webkit-appearance:none;width:2.2rem;height:2.2rem;margin-top:-.7rem;border-radius:50%;background:#ff7a2f;border:.25rem solid #fff;box-shadow:0 2px 6px #0005}#spdr::-moz-range-thumb{width:1.8rem;height:1.8rem;border-radius:50%;background:#ff7a2f;border:.25rem solid #fff}#spdr:focus-visible{outline:3px solid #14262b;border-radius:1rem}'; w.append(c); } const set = () => { v = +i.value; big.textContent = v; l.textContent = feel(v); i.setAttribute('aria-valuetext', `${v}. ${feel(v)}`); }; i.oninput = () => { set(); SFX.blip?.(.7 + v / 900); }; i.onkeydown = e => { if (e.code !== 'Escape') e.stopPropagation(); }; set(); w.append(big, i, l); n.append(w);
+}
 const LOOP = [[430, 38, 1350], [560, 62, 1290], [600, 78, 1120], [500, 84, 900], [250, 86, 790], [0, 84, 770], [-250, 82, 790], [-500, 74, 900], [-610, 62, 1130], [-560, 48, 1310], [-420, 26, 1350]], TOUR = [[430, 38, 1350], [560, 62, 1290], [610, 84, 1100], [560, 96, 700], [420, 98, 330], [250, 96, 60], [0, 96, -90], [-240, 96, 40], [-330, 96, 320], [-420, 92, 700], [-600, 80, 1000], [-650, 60, 1220], [-560, 44, 1340], [-430, 26, 1350]];
 /* ---------- the other job on board: drinks and snacks ---------- */
 export function attendant() {
