@@ -30,7 +30,7 @@ If you change a sculpted shape in `js/models.js`, the game still works (it sculp
 - Stealing (parcels, gnomes, pockets, registers, cars), witnesses, police chases, jail, and a home safe that survives an arrest
 - Suspicion meter, 7 outfits, up to 5 stars of heat, vans and agents that chase you
 - 19 story missions in three story lines: The Myth, Lost and Found, and Noodle War
-- 5 playable characters to pick and name: gator, rat, possum, pigeon and penguin
+- 8 playable characters to pick and name: gator, rat, possum, pigeon, penguin, weasel, fox and snake
 - 13 kinds of pets to adopt, name, dress up and play fetch with
 - Side activities: fishing (8 catches), 3 holes of mini golf, treasure maps, taxi shifts, an office job, an arcade game, and an apartment to buy and furnish
 - Shops stock over 160 different products on real shelves. Browse, haggle, try things out, or buy

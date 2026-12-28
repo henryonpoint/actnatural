@@ -8,7 +8,7 @@ import { crew, leader, sendJam } from './crew.js';
 import { HEROES, heroName } from './heroes.js';
 import { settle } from './doing.js';
 import { rest, chew } from './items.js';
-const { sin, cos, abs, max, min, PI, floor, random } = Math, W = '#fff4e0', WD = '#b5764a', INK = '#2a2438', MT = '#c9d3dd', POP = ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62'], COL = { gator: '#6fae3c', rat: '#c98a5a', possum: '#b05ad0', pigeon: '#5b86e8', penguin: '#ffc53d' };
+const { sin, cos, abs, max, min, PI, floor, random } = Math, W = '#fff4e0', WD = '#b5764a', INK = '#2a2438', MT = '#c9d3dd', POP = ['#ff5b4a', '#ffc53d', '#4cc9b0', '#7a5bd0', '#ff8fb4', '#7aa8f0', '#8fcf62'], COL = { gator: '#6fae3c', rat: '#c98a5a', possum: '#b05ad0', pigeon: '#5b86e8', penguin: '#ffc53d', weasel: '#3fb7c8', fox: '#4a6fe0', snake: '#8a4bd8' };
 export const members = () => { if (!crew.net) return [{ id: 'me', n: heroName(), k: G.hero || G.look, me: 1 }]; const L = leader()?.id || crew.net.id; return [{ id: crew.net.id, n: heroName(), k: G.hero || G.look, me: 1 }, ...[...crew.peers.values()].map(p => ({ id: p.id, n: p.s.n, k: p.s.k, p }))].sort((a, b) => (b.id === L) - (a.id === L) || (a.id < b.id ? -1 : 1)); };
 const beds = []; let film = null, tiles = null, jam = null, bedKey = '', wall = null, slept = 0;
 const plaque = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { c, t }; };
