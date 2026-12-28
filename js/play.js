@@ -39,6 +39,7 @@ import { houseActs } from './airhouse.js';
 import { lostInAir } from './aloft.js';
 import { softRub } from './chaos.js';
 import { over, upside, lying, posed, flipStep, flipBack, flipActs } from './flip.js';
+import { big, perch, rolls } from './bigfoot.js';
 import { loopDrive } from './island.js';
 import { openGps, gpsTick } from './gps.js';
 import { garage, dealerTick } from './dealer.js';
@@ -154,8 +155,10 @@ function stepCar(c, dt, th, st, hb) {
     const p = { x: c.x + f * o, z: c.z + k * o }, x0 = p.x, z0 = p.z; if (!pushOut(p, c.r, c.y + .62, c.y + 1.3, nv)) continue; c.x += p.x - x0; c.z += p.z - z0; const vn = c.vx * nv.x + c.vz * nv.z; if (vn >= 0) continue;
     c.vx = (c.vx - nv.x * vn * 1.28) * .985; c.vz = (c.vz - nv.z * vn * 1.28) * .985; if (o) c.h += clamp(o * (nv.x * k - nv.z * f) * -vn * .0035, -.05, .05); if (vn < -3.5) crashFx(c, -vn, p.x - nv.x * c.r, p.z - nv.z * c.r);
   }
-  info.ramp = null; info.b = null; const g = groundH(c.x, c.z, c.y, .58, info);
-  if (c.on) {
+  info.ramp = null; info.b = null; let g = groundH(c.x, c.z, c.y, .58, info); const pr = big(c) ? perch(c, g) : null; c.top = !!pr || !!c.top && (abs(c.rp) > .01 || !c.on); if (pr) g += pr.y;
+  if (c.on && (pr || c.pt)) { // up on top of somebody's car
+    const y0 = c.y; if (g < c.y - .45) { c.on = false; c.airT = 0; c.vy = min(5, max(0, c.pt || 0)); c.pt = 0; } else { c.y = damp(c.y, g, g > c.y ? 14 + sv * 1.1 : 15, dt); c.vy = 0; c.pt = pr ? damp(c.pt || 0, (c.y - y0) / max(dt, .001), 12, dt) || 1e-6 : 0; c.rp = damp(c.rp, pr ? pr.rp : 0, 11 + sv * .5, dt); c.tz = damp(c.tz || 0, pr ? pr.tz : 0, 11 + sv * .5, dt); const q = exp(-.3 * dt); c.vx *= q; c.vz *= q; }
+  } else if (c.on) {
     if (info.ramp) { const r = info.ramp; c.vy = (c.vx * r.sx + c.vz * r.sz) * r.h / r.l * 1.15; c.y = g; c.rp = damp(c.rp, -Math.atan(r.h / r.l) * cos(c.h - r.ry), 14, dt); }
     else if (g < c.y - (west(c.x) ? .55 : .3)) { c.on = false; c.airT = 0; } else { c.y = damp(c.y, g, 20, dt); c.vy = 0; if (wild(c.x, c.z)) { const s = tilt(c, dt); if (abs(vf) > 1) { const a = -s * 7 * dt - (s * Math.sign(vf) > .75 ? vf * min(1, 5 * dt) : 0); c.vx += f * a; c.vz += k * a; } } else { c.rp = damp(c.rp, 0, 10, dt); c.tz = damp(c.tz || 0, 0, 10, dt); } }
   }
@@ -169,8 +172,8 @@ function stepCar(c, dt, th, st, hb) {
 const unslot = c => { if (c.slot) { c.slot.car = null; c.slot.off = G.t + 90; c.slot = null; } };
 function carPairs() {
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
-    const a = cars[i], b = cars[j]; if (a.gub || b.gub || a.mode === b.mode && (a.mode === 'parked' || a.mode === 'traffic') || a.mode === 'parked' && b.mode === 'traffic' || a.mode === 'traffic' && b.mode === 'parked') continue; const dx = b.x - a.x, dz = b.z - a.z, R2 = (a.S.L + b.S.L) / 2; if (dx * dx + dz * dz > R2 * R2 || abs(a.y - b.y) > 1.5) continue;
-    const oa = a.S.L / 2 - a.S.W / 2, ob = b.S.L / 2 - b.S.W / 2; let best = 0, nx, nz, pa, pb; for (const p of [oa, 0, -oa]) for (const q of [ob, 0, -ob]) { const x = b.x + sin(b.h) * q - a.x - sin(a.h) * p, z = b.z + cos(b.h) * q - a.z - cos(a.h) * p, d = hypot(x, z), o = a.r + b.r - d; if (o > best) { best = o; nx = x / (d || 1); nz = z / (d || 1); pa = p; pb = q; } } if (!best) continue;
+    const a = cars[i], b = cars[j]; if (a.gub || b.gub || a.mode === b.mode && (a.mode === 'parked' || a.mode === 'traffic') || a.mode === 'parked' && b.mode === 'traffic' || a.mode === 'traffic' && b.mode === 'parked') continue; const dx = b.x - a.x, dz = b.z - a.z, R2 = (a.S.L + b.S.L) / 2; if (dx * dx + dz * dz > R2 * R2 || abs(a.y - b.y) > (a.S.lift || b.S.lift ? 2.9 : 1.5)) continue;
+    const oa = a.S.L / 2 - a.S.W / 2, ob = b.S.L / 2 - b.S.W / 2; let best = 0, nx, nz, pa, pb; for (const p of [oa, 0, -oa]) for (const q of [ob, 0, -ob]) { const x = b.x + sin(b.h) * q - a.x - sin(a.h) * p, z = b.z + cos(b.h) * q - a.z - cos(a.h) * p, d = hypot(x, z), o = a.r + b.r - d; if (o > best) { best = o; nx = x / (d || 1); nz = z / (d || 1); pa = p; pb = q; } } if (!best || rolls(a, b, nx, nz)) continue;
     const ma = a.type === 'bus' ? 3 : 1, mb = b.type === 'bus' ? 3 : 1, t = ma + mb, vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; a.x -= nx * best * mb / t; a.z -= nz * best * mb / t; b.x += nx * best * ma / t; b.z += nz * best * ma / t; if (vn >= 0) continue;
     const J = -vn * 1.35 / t; a.vx -= nx * J * mb; a.vz -= nz * J * mb; b.vx += nx * J * ma; b.vz += nz * J * ma; b.w += clamp((nx * cos(b.h) - nz * sin(b.h)) * pb * J * .22, -3, 3); a.w -= clamp((nx * cos(a.h) - nz * sin(a.h)) * pa * J * .14, -2, 2);
     if (vn < -3 && (a === P.car || b === P.car)) { a.hit && a.hit(-vn); b.hit && b.hit(-vn); } if (vn < -3) { crashFx(P.car === b ? b : a, -vn, a.x + nx * a.r, a.z + nz * a.r); for (const c of [a, b]) if (c.mode === 'traffic') { SFX.horn(); emote(c.x, 2.6, c.z, '!'); } } for (const c of [a, b]) if (c.mode === 'traffic' || c.mode === 'parked') { c.mode = 'loose'; unslot(c); }
@@ -189,6 +192,7 @@ export function spawnTraffic(any) {
   for (let t = 0; t < 12; t++) { const i = floor(random() * 9), j = floor(random() * 9), d = PK(DIRS); if (!edgeOK(i, j, ...d)) continue; const [x, z] = lane(i, j, d, rr(12, 48)), D = hypot(x - P.x, z - P.z); if (D > 190 || (!any && (D < 60 || (D < 130 && ahead(x, z)))) || cars.some(c => hypot(c.x - x, c.z - z) < 11)) continue; const c = mkCar(PK(TYPES), x, z, atan2(...d), 'traffic'); Object.assign(c, { i, j, d, sp: rr(8.5, 12.5) }); if (c.S.bike) rider(c); c.v = c.sp; route(c); return c; }
 }
 function traffic(c, dt) {
+  if (c.bt > G.t) { c.v = c.vx = c.vz = 0; return; } // there is a monster truck on the roof
   if (c.gn) return countryDrive(c, dt); if (c.loop !== undefined) return loopDrive(c, dt);
   const [dx, dz] = c.d, f = sin(c.h), k = cos(c.h), hl = c.S.L / 2; let want = c.pass ? min(c.sp, 7.5) : c.sp, blk = false;
   if (!c.pass && c.bi > 0 && c.bj > 0 && c.bi < N && c.bj < N) { const ph = phase(c.bi, c.bj), red = dz ? ph !== 0 : ph !== 2, ds = (c.stop[0] - c.x) * dx + (c.stop[1] - c.z) * dz - hl; if (red && ds > -2.5) want = min(want, sqrt(max(0, ds - .8) * 9)); }
@@ -220,7 +224,7 @@ function updCars(dt) {
     if (cars.filter(c => c.mode === 'traffic' && c.loop === undefined).length < 24) spawnTraffic(); if (G.heat && cars.filter(c => c.mode === 'cop' || c.mode === 'copstop').length < min(6, G.heat + 1)) spawnCop();
     for (const c of [...cars]) { const D = hypot(c.x - P.x, c.z - P.z); if (c === P.car || c.keep && !c.sunk || c.S.boat || c.S.fly) continue; if (c.sunk || (['traffic', 'loose'].includes(c.mode) && D > 200) || (!G.heat && c.mode === 'copstop' && D > 60) || (!G.heat && c.mode === 'cop' && D > 50)) delCar(c); }
   }
-  for (const c of [...cars]) { if (c === P.car) continue; const m = c.mode; if (m === 'traffic') traffic(c, dt); else if (m === 'cop' && G.heat) cop(c, dt); else if (m === 'ai') c.brain(c, dt); else if (m !== 'parked') { if (c.wh) c.wh = damp(c.wh, 0, 5, dt); const q = exp(-1.6 * dt); c.vx *= q; c.vz *= q; c.w *= exp(-2 * dt); if (hypot(c.vx, c.vz) > .05 || !c.on || abs(c.w) > .05 || (c.rs || 0) > .3 || c.fv || c.fix) stepCar(c, dt, 0, 0, 0); } place(c, dt); if (c.rd) ride(c); if (hypot(c.vx, c.vz) > 4) for (const p of crowd.list) dodge(p, c); } carPairs();
+  for (const c of [...cars]) { if (c === P.car) continue; const m = c.mode; if (m === 'traffic') traffic(c, dt); else if (m === 'cop' && G.heat) cop(c, dt); else if (m === 'ai') c.brain(c, dt); else if (m !== 'parked') { if (c.wh) c.wh = damp(c.wh, 0, 5, dt); const q = exp(-1.6 * dt); c.vx *= q; c.vz *= q; c.w *= exp(-2 * dt); if (hypot(c.vx, c.vz) > .05 || !c.on || abs(c.w) > .05 || (c.rs || 0) > .3 || c.fv || c.fix || c.top) stepCar(c, dt, 0, 0, 0); } place(c, dt); if (c.rd) ride(c); if (hypot(c.vx, c.vz) > 4) for (const p of crowd.list) dodge(p, c); } carPairs();
 }
 function dodge(p, c) { // nobody ever gets hit: they leap out of the way
   const sp = hypot(c.vx, c.vz); if (p.rd || ['dive', 'dizzy'].includes(p.st) || p.role === 'vendor' || abs(p.y - c.y) > 2) return; const f = c.vx / sp, k = c.vz / sp, a = (p.x - c.x) * f + (p.z - c.z) * k, b = (p.x - c.x) * k - (p.z - c.z) * f, hl = c.S.L / 2; if (a < -hl || a > hl + sp * .5 || abs(b) > c.S.W / 2 + .75 || (c.mode === 'traffic' && a > hl + 1)) return;
