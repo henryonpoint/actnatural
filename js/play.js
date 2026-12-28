@@ -8,6 +8,7 @@ import { bellActs } from './hall.js';
 import { robTick, robActs } from './rob.js';
 import { metroTick, metroActs } from './metro.js';
 import { openPhone, phoneTick } from './phone.js';
+import { guberKey } from './guber.js';
 import { chapterDone } from './life.js';
 import { jonTick, jonActs, jonStart } from './spar.js';
 import { gooseActs } from './tales.js';
@@ -115,7 +116,7 @@ function updLoose(dt) {
 const TYPES = ['compact', 'sedan', 'taxi', 'sedan', 'compact', 'pickup', 'sport', 'taxi', 'icecream', 'bus', 'pickup', 'chopper', 'racer', 'bus', 'compact', 'bug', 'muscle', 'jeep', 'bug', 'rosso', 'hotrod'];
 // somebody has to be driving that motorcycle
 function rider(c) { const S = c.S, race = S.pose === 'race', p = crowd.list.length < 78 && crowd.add({ role: 'npc', st: 'ride', x: c.x, z: c.z, y: c.y, kid: 0, s: 1, wd: 1, hs: 3, hair: race ? c.g.userData.col : '#23262e', shirt: race ? c.g.userData.col : '#2b2d35', pant: race ? '#23262e' : '#3a5080', shoe: '#22262b' }); if (p) { p.rd = race ? 2 : 1; c.rd = p; } }
-function ride(c) { const p = c.rd, [, y, z] = SEAT(c.S), f = sin(c.h), k = cos(c.h); if (c.mode !== 'traffic') { Object.assign(p, { rd: 0, role: undefined, st: 'flee', tm: 5, fa: c.h + PI / 2, y: baseH(c.x, c.z), x: c.x + k * 1.1, z: c.z - f * 1.1 }); c.rd = null; return; } Object.assign(p, { x: c.x + f * z, z: c.z + k * z, y: c.y + y - .02, h: c.h, v: 0 }); }
+function ride(c) { const p = c.rd, [, y, z] = SEAT(c.S), f = sin(c.h), k = cos(c.h); if (c.mode !== 'traffic' && !c.gub) { Object.assign(p, { rd: 0, role: undefined, st: 'flee', tm: 5, fa: c.h + PI / 2, y: baseH(c.x, c.z), x: c.x + k * 1.1, z: c.z - f * 1.1 }); c.rd = null; return; } Object.assign(p, { x: c.x + f * z, z: c.z + k * z, y: c.y + y - .02, h: c.h, v: 0 }); }
 export function mkCar(type, x, z, h, mode) { const g = makeCar(type), S = CARS[type], c = { g, S, type, x, y: max(baseH(x, z), S.fly ? groundH(x, z, 60) : -99), z, h, vx: 0, vz: 0, vy: 0, w: 0, st: 0, mode, on: true, roll: 0, pitch: 0, rp: 0, spin: 0, v: 0, slip: 0, airT: 0, slot: null, r: S.W / 2 + .05, tm: 0 }; scene.add(g); cars.push(c); place(c, 0); return c; }
 export function delCar(c) { if (c.rd) { crowd.remove(c.rd); c.rd = null; } scene.remove(c.g); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); if (c.slot) c.slot.car = null; }
 export const placeCar = (c, dt) => place(c, dt);
@@ -168,7 +169,7 @@ function stepCar(c, dt, th, st, hb) {
 const unslot = c => { if (c.slot) { c.slot.car = null; c.slot.off = G.t + 90; c.slot = null; } };
 function carPairs() {
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
-    const a = cars[i], b = cars[j]; if (a.mode === b.mode && (a.mode === 'parked' || a.mode === 'traffic') || a.mode === 'parked' && b.mode === 'traffic' || a.mode === 'traffic' && b.mode === 'parked') continue; const dx = b.x - a.x, dz = b.z - a.z, R2 = (a.S.L + b.S.L) / 2; if (dx * dx + dz * dz > R2 * R2 || abs(a.y - b.y) > 1.5) continue;
+    const a = cars[i], b = cars[j]; if (a.gub || b.gub || a.mode === b.mode && (a.mode === 'parked' || a.mode === 'traffic') || a.mode === 'parked' && b.mode === 'traffic' || a.mode === 'traffic' && b.mode === 'parked') continue; const dx = b.x - a.x, dz = b.z - a.z, R2 = (a.S.L + b.S.L) / 2; if (dx * dx + dz * dz > R2 * R2 || abs(a.y - b.y) > 1.5) continue;
     const oa = a.S.L / 2 - a.S.W / 2, ob = b.S.L / 2 - b.S.W / 2; let best = 0, nx, nz, pa, pb; for (const p of [oa, 0, -oa]) for (const q of [ob, 0, -ob]) { const x = b.x + sin(b.h) * q - a.x - sin(a.h) * p, z = b.z + cos(b.h) * q - a.z - cos(a.h) * p, d = hypot(x, z), o = a.r + b.r - d; if (o > best) { best = o; nx = x / (d || 1); nz = z / (d || 1); pa = p; pb = q; } } if (!best) continue;
     const ma = a.type === 'bus' ? 3 : 1, mb = b.type === 'bus' ? 3 : 1, t = ma + mb, vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; a.x -= nx * best * mb / t; a.z -= nz * best * mb / t; b.x += nx * best * ma / t; b.z += nz * best * ma / t; if (vn >= 0) continue;
     const J = -vn * 1.35 / t; a.vx -= nx * J * mb; a.vz -= nz * J * mb; b.vx += nx * J * ma; b.vz += nz * J * ma; b.w += clamp((nx * cos(b.h) - nz * sin(b.h)) * pb * J * .22, -3, 3); a.w -= clamp((nx * cos(a.h) - nz * sin(a.h)) * pa * J * .14, -2, 2);
@@ -326,7 +327,7 @@ export function key(k) {
   if (decoKey(k) || handKey(k)) return;
   if (crew.net && /^Digit[1-6]$/.test(k)) return speak(+k[5] - 1);
   if (k === 'KeyE') { if (G.act) perform(G.act); else if (P.doing) P.doing.T = 0; } if (k === 'KeyF') carKey(); if (k === 'KeyQ') { if (G.golf) endGolf(); else if (G.sport) sportOff(); else whip(); } if ((k === 'KeyC' || k === 'ControlLeft') && !P.car) { P.sneak = !P.sneak; SFX.ui(); } if (k === 'KeyR') eatOne(); if (k === 'KeyV') snap(); if (k === 'KeyB') peel(); if (k === 'KeyG') throwBall(); if (k === 'Space' && !P.car) P.jb = .14;
-  if (k === 'KeyK') { skateKey(); return; } if (k === 'KeyN') { openGps(); return; } if (k === 'KeyJ') { garage(); return; } if (k === 'KeyO') { openCo(); return; } if (k === 'KeyU') { coKey(); return; } if (k === 'KeyH' && P.car) { isLaw('duck') ? SFX.quack() : P.car.own?.u?.moo && !P.car.g.userData.k?.ho ? SFX.moo() : P.car.g.userData.k?.ho ? honk(P.car) : SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
+  if (k === 'KeyK') { skateKey(); return; } if (k === 'KeyY') { guberKey(); return; } if (k === 'KeyN') { openGps(); return; } if (k === 'KeyJ') { garage(); return; } if (k === 'KeyO') { openCo(); return; } if (k === 'KeyU') { coKey(); return; } if (k === 'KeyH' && P.car) { isLaw('duck') ? SFX.quack() : P.car.own?.u?.moo && !P.car.g.userData.k?.ho ? SFX.moo() : P.car.g.userData.k?.ho ? honk(P.car) : SFX.horn(P.car.type === 'bus' ? 1 : 0); for (const p of crowd.list) if (near(p.x, p.z, 9)) scare(p, .6); }
 }
 export function whip() { if (P.out > 0 || P.whip > 0 || P.car || P.ride || P.net || P.swim || G.state !== 'play') return; P.whip = 1; P.hide = null; lampOff(); SFX.whip(); P.hitT = .13; }
 function slapHit() {

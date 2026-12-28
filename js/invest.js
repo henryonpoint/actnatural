@@ -2,7 +2,7 @@
 import { G, toast, save, PK } from './main.js';
 import { S as SFX } from './audio.js';
 const { sin, PI, floor, round, min, max, abs } = Math;
-export const DAY = 600, MOST = 2000; // seconds of playing in one market day, and the most you can have invested at once
+export const DAY = 600; // seconds of playing in one market day
 const CO = [
   ['Pho Caro', 'PHO', '#e8593f', 'A new noodle was invented this morning. People are crying. Happy crying.', 'Somebody dropped the big soup. All of it.'],
   ['Gulp Soda', 'GULP', '#e8628a', 'Gulp is now legally a breakfast.', 'The new flavor is mayonnaise. Nobody asked for it.'],
@@ -26,7 +26,7 @@ let told = 0; export function investTick(dt, buzz) {
   if (I.t < 1) return; I.p = I.p.map((_, i) => { let v = price(i, 1); const h = I.h[i]; if (v > 240) { v /= 10; if (h) h[0] *= 10; } else if (v < 6) { v *= 10; if (h) h[0] /= 10; } return round(v * 100) / 100; }); I.t = 0; I.d++; plan = null; save(); if (held().length) buzz('A new market day. You still have stocks, and anything could happen to them now.');
 }
 /* ---------- buying and selling ---------- */
-function buy(i, n) { const I = inv(); n = floor(min(n, G.coins, MOST - cost())); if (n < 1) { SFX.beep?.(); toast(G.coins < 1 ? 'You have no money. That is the main ingredient.' : `You can only have $${MOST} invested at once. Sell something first.`, 1); return; } G.coins -= n; const h = I.h[i] ||= [0, 0]; h[0] += n / price(i); h[1] += n; SFX.coin(); save(); }
+function buy(i, n) { const I = inv(); n = floor(min(n, G.coins)); if (n < 1) { SFX.beep?.(); toast('You have no money. That is the main ingredient.', 1); return; } G.coins -= n; const h = I.h[i] ||= [0, 0]; h[0] += n / price(i); h[1] += n; SFX.coin(); save(); }
 function sell(i) { const I = inv(), h = I.h[i]; if (!h) return; const v = worth(i), d = v - h[1]; delete I.h[i]; G.coins += v; G.invWon = (G.invWon || 0) + d; if (d > 0) SFX.win(); else SFX.coin(); toast(d > 0 ? `Sold ${CO[i][0]} for $${v}. You made $${d}!` : d < 0 ? `Sold ${CO[i][0]} for $${v}. You lost $${-d}. ${PK(['The market is a mystery.', 'Buy low, sell... also low.', 'It happens to the best gators.'])}` : `Sold ${CO[i][0]} for $${v}. Exactly what you paid.`); save(); }
 /* ---------- on the phone ---------- */
 const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; }, btn = (t, f, c) => { const b = el('button', t, c); b.onclick = f; return b; }, UP = '#1c8a4c', DN = '#d2333f';
@@ -38,11 +38,11 @@ export function openInvest(back) {
   const L = (a, b, k) => { const d = el('div'); const q = el('b', b); if (k !== undefined) tone(q, k); d.append(el('small', a), q); t.append(d); }; L('Your money', '$' + G.coins); L('Invested', '$' + v, c ? v - c : undefined); L('Day ends in', left()); u.append(t);
   const n = el('div', '', 'ivn'); n.append(el('b', "Today's news")); for (const [i, g] of today().news) n.append(el('p', `${CO[i][0]}: ${CO[i][g ? 3 : 4]}`)); u.append(n);
   const g = el('div', '', 'ivl'); [...CO.keys()].sort((a, b) => !!I.h[b] - !!I.h[a]).forEach(i => { const b = el('button'), r = rise(i, I.t), w = el('span', '', 'ivw'), q = el('span', '', 'ivp'); b.style.borderLeft = `9px solid ${CO[i][2]}`; w.append(el('b', CO[i][0]), el('small', I.h[i] ? `You have $${worth(i)}` : CO[i][1])); if (I.h[i]) w.lastChild.style.cssText = 'color:#1c6a8a;font-weight:700'; q.append(el('b', '$' + price(i).toFixed(2)), tone(el('small', pct(r)), r)); b.append(w, chart(i, 70, 34), q); b.onclick = () => { SFX.ui(); one(i, back); }; g.append(b); }); u.append(g);
-  u.append(el('p', `Most companies grow. A good pick climbs about 10% by the end of the day, and a day is ten minutes of playing. Sell to keep what you made. Up to $${MOST} at a time.`, 'ivs'), el('p', 'Pretend stocks. Real ones do not do this.', 'ivs'));
+  u.append(el('p', `Most companies grow. A good pick climbs about 10% by the end of the day, and a day is ten minutes of playing. Sell to keep what you made.`, 'ivs'), el('p', 'Pretend stocks. Real ones do not do this.', 'ivs'));
 }
 function one(i, back) {
   const again = () => one(i, back), u = back(CO[i][0]), I = inv(), h = I.h[i], r = rise(i, I.t); u.querySelector('.phx').onclick = () => openInvest(back); const c = el('div', '', 'ivb'), top = el('div', '', 'ivh'); top.append(el('b', '$' + price(i).toFixed(2)), tone(el('span', `${pct(r)} today`), r)); c.append(top, chart(i, 290, 120, 1)); const nw = today().news.find(q => q[0] === i); if (nw) c.append(el('p', CO[i][nw[1] ? 3 : 4])); u.append(c);
   if (h) { const v = worth(i), d = v - h[1], b = el('div', '', 'ivb'); b.append(el('p', `You put in $${round(h[1])}. It is worth $${v} now.`), btn(d >= 0 ? `Sell for $${v} (you make $${round(d)})` : `Sell for $${v} (you lose $${round(-d)})`, () => { sell(i); openInvest(back); }, 'ivsell')); b.lastChild.style.background = d >= 0 ? UP : DN; u.append(b); }
-  const room = floor(min(G.coins, MOST - cost())), w = el('div', '', 'ivr'); for (const n of [25, 100, 250]) { const b = btn('$' + n, () => { buy(i, n); again(); }); b.disabled = room < n; w.append(b); } const m = btn(room > 0 ? `Max $${room}` : 'Max', () => { buy(i, room); again(); }); m.disabled = room < 1; w.append(m); u.append(el('p', h ? 'Put in more' : 'How much do you want to put in?'), w, el('p', `You have $${G.coins}. The day ends in ${left()}.`, 'ivs'));
+  const room = floor(G.coins), w = el('div', '', 'ivr'); for (const n of room >= 5000 ? [100, 1000, 5000] : [25, 100, 250]) { const b = btn('$' + n, () => { buy(i, n); again(); }); b.disabled = room < n; w.append(b); } const m = btn(room > 0 ? `All $${room}` : 'All', () => { buy(i, room); again(); }); m.disabled = room < 1; w.append(m); u.append(el('p', h ? 'Put in more' : 'How much do you want to put in?'), w, el('p', `You have $${G.coins}. The day ends in ${left()}.`, 'ivs'));
 }
 export const investTest = { inv, today, buy, sell, ENDS, CO };

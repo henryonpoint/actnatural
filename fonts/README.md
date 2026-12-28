@@ -1,0 +1,1 @@
+Lettering for cars. Latin subsets from Fontsource. Bangers, Racing Sans One, Pacifico, Press Start 2P, Creepster, Monoton, Bungee, Black Ops One, Sedgwick Ave Display and Rye are under the SIL Open Font License 1.1. Permanent Marker is under the Apache License 2.0.
