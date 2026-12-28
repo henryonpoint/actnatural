@@ -4,6 +4,7 @@ import { spots, groundH } from './city.js';
 import { G, P, cam, scene, toast } from './main.js';
 import { crew } from './crew.js';
 import { setWay } from './gps.js';
+import { meetDraw } from './meet.js';
 const { hypot, max, min, atan2, sin, round } = Math, HUES = ['#ff4f8b', '#1fa8ff', '#ff9a1f', '#8a5bff', '#17c29a', '#ff5b3a', '#e0c020', '#c94fe0'];
 export const pcol = id => { const L = [crew.net?.id || 'me', ...crew.peers.keys()].sort(); return HUES[max(0, L.indexOf(id)) % 8]; };
 // where a friend is on the outdoor map. Indoors, that is the door they went in by
@@ -22,6 +23,7 @@ const box = document.createElement('div'); box.id = 'frn'; document.querySelecto
 const gone = p => { p.beam?.removeFromParent(); p.beam?.material.dispose(); p.beam = null; p.tag?.remove(); p.tag = null; };
 export const dropBeacon = gone;
 export function beaconDraw() {
+  meetDraw(.016);
   if (!crew.net) { if (box.firstChild) box.textContent = ''; return; } const off = G.state === 'title' || G.back === 'title' || P.in || G.slide?.flush, W = innerWidth, H = innerHeight;
   for (const p of crew.peers.values()) {
     const w = whereIs(p), c = pcol(p.id), d = w.x === undefined ? 0 : hypot(w.x - P.x, w.z - P.z), on = !off && w.x !== undefined && d > 24 && P.ride !== p.id && !(p.s.rd === crew.net.id);

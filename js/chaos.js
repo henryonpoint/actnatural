@@ -64,7 +64,7 @@ function plough(q, L, W, up, car) {
   if (n && car && q === P.car) { if (!(bonk > G.t)) { bonk = G.t + .12; SFX.crash(min(1, .3 + big * .4)); G.shake = max(G.shake || 0, min(.2, .04 + big * .06)); } burst(q.x + f * L, q.y + .6, q.z + k * L, 8, ['#fff', '#d8c8b0', '#ffd23f'], .2, 6, 4); } return n;
 }
 /* ---------- fire ---------- */
-export function fire(x, y, z, fuel = 3, fix = 0) { make(); if (fires.length >= mess().fires || y < -1.1) return; for (const f of fires) if (hypot(f.x - x, f.z - z) + abs(f.y - y) < 1.5) { f.t = max(f.t, 60); return; } fires.push({ x, y, z, fuel, fix, t: rr(110, 210), a: 0, s: rr(.8, 1.5), p: random() * 9, n: rr(3, 7), sm: 0 }); mark(x, y, z, rr(1.1, 2)); }
+export function fire(x, y, z, fuel = 3, fix = 0) { make(); if (fires.length >= mess().fires || y < -1.1 || swp && !fix) return; for (const f of fires) if (hypot(f.x - x, f.z - z) + abs(f.y - y) < 1.5) { f.t = max(f.t, 60); return; } fires.push({ x, y, z, fuel, fix, t: rr(110, 210), a: 0, s: rr(.8, 1.5), p: random() * 9, n: rr(3, 7), sm: 0 }); mark(x, y, z, rr(1.1, 2)); }
 const mark = (x, y, z, r) => { make(); marks[mi] = { x, y: y + .06 + mi * .0002, z, r, t: 620 }; mi = (mi + 1) % 160; };
 const F1 = ['#ff5a1f', '#ff8a1f', '#ff7010', '#ffb52e', '#fff0a0'];
 function fireTick(dt) {

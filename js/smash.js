@@ -7,6 +7,7 @@ import { tip, upside } from './flip.js';
 import { planesDown, mendPlanes } from './island.js';
 import { toon } from './toon.js';
 import { S as SFX } from './audio.js';
+import { woodsHurt, mendWoods } from './woods.js';
 import { hook, wreck, rubble, mess, much, wrecks, harden, drops2, strewn, sweepAll } from './chaos.js';
 const { sin, cos, abs, min, max, hypot, round, floor, random, PI } = Math, CUT = 4.5;
 let down = [], T = null, tell = null; export const setTell = f => { tell = f; }, shout = (...a) => tell?.(...a);
@@ -136,8 +137,8 @@ export function topple(i, y, dx, dz) { const d = down.find(d => d.i === i), e = 
 const level2 = () => mess().bangs > 0;
 /* ---------- putting it all back: only when somebody asks ---------- */
 let swp = 0; // while this runs, everything that lies around shrinks away
-export const messy = () => down.length > 0 || bits.length > 0 || scars.some(Boolean) || gls.some(q => q && q.t > 0) || strewn() || planesDown() > 0;
-export function resetAll() { for (const d of down) if (!d.fix) { d.sag = 0; if (d.top) { d.top.g.visible = false; } d.fix = 1; d.t = -random() * 1.2; } swp = 4; for (const L of [bits, gls]) for (const q of L) if (q) q.t = min(q.t, rr(.3, 1.6)); for (const q of scars) if (q) q.t = min(q.t, rr(.5, 2.4)); gm = 1; sweepAll(); mendPlanes(); for (const c of [...cars]) { if (c === P.car || c.mode === 'ai') continue; if (c.blown && !c.own) { for (let i = 0; i < 6; i++) puff(c.x + rr(-1.5, 1.5), c.y + rr(.3, 1.6), c.z + rr(-1.5, 1.5), '#fff', .8); delCar(c); } else if (upside(c)) c.fix = -Math.sign(Math.atan2(sin(c.fl), cos(c.fl))) || 1; } }
+export const messy = () => down.length > 0 || bits.length > 0 || scars.some(Boolean) || gls.some(q => q && q.t > 0) || strewn() || planesDown() > 0 || woodsHurt();
+export function resetAll() { for (const d of down) if (!d.fix) { d.sag = 0; if (d.top) { d.top.g.visible = false; } d.fix = 1; d.t = -random() * 1.2; } swp = 4; for (const L of [bits, gls]) for (const q of L) if (q) q.t = min(q.t, rr(.3, 1.6)); for (const q of scars) if (q) q.t = min(q.t, rr(.5, 2.4)); gm = 1; sweepAll(); mendPlanes(); mendWoods(); for (const c of [...cars]) { if (c === P.car || c.mode === 'ai') continue; if (c.blown && !c.own) { for (let i = 0; i < 6; i++) puff(c.x + rr(-1.5, 1.5), c.y + rr(.3, 1.6), c.z + rr(-1.5, 1.5), '#fff', .8); delCar(c); } else if (upside(c)) c.fix = -Math.sign(Math.atan2(sin(c.fl), cos(c.fl))) || 1; } }
 /* ---------- broken glass, everywhere ---------- */
 let GS = null, gn = 0, gl0 = 0; const GN = 4000, gls = []; function shard(x, y, z, B, k) {
   if (!GS) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, -.4, 0, .5, -.3, 0, .05, .6, 0]), 3)); g.computeVertexNormals(); GS = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: .92, side: THREE.DoubleSide, depthWrite: false }), GN); GS.frustumCulled = false; scene.add(GS); }
