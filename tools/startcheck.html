@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Start check</title><style>body{font:18px system-ui;padding:24px;line-height:1.6}</style><h1>Can this browser run the game?</h1><pre id="o">Working...</pre>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+<script type="module">
+const o = document.getElementById('o'), L = [], say = t => { L.push(t); o.textContent = L.join('\n'); };
+const c = document.createElement('canvas'); say('3D graphics (WebGL2): ' + (c.getContext('webgl2') ? 'yes' : 'NO, this browser cannot draw 3D'));
+try { const t = await import('three'); say('three.js: loaded, version ' + t.REVISION); } catch (e) { say('three.js: FAILED ' + e.message); }
+for (const f of ['cloud', 'lib/secp256k1', 'careerdata', 'food', 'state', 'newcars']) try { await import('../js/' + f + '.js'); say(f + ': loaded'); } catch (e) { say(f + ': FAILED ' + e.message); }
+say('All done.');
+</script>
