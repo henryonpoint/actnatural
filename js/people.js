@@ -88,6 +88,7 @@ const HM = ['crop', 'quiff', 'curls', 'spiky', 'crop', 'quiff', 'afro', 'balding
 export const CAST = {
   caro: { skin: '#f3c6a2', doll: 'caro', wr: ['long', 'hood', 'pants'], shirt: '#d8332e', acc: '#b3211f', pant: '#3f68a8', shoe: '#2b2f3d', s: 1, wd: 1, hz: 1.2 },
   leo: { skin: '#eab98f', doll: 'leo', wr: ['tee', 'arms', 'pants'], shirt: '#3f7fc4', acc: '#3f7fc4', pant: '#3a4a6e', shoe: '#e8384f', s: 1.1, wd: .94, hz: 1.06 },
+  tio: { skin: '#dba27c', doll: 'tio', wr: ['tee', 'arms', 'collar', 'pants'], shirt: '#23242e', acc: '#14151c', pant: '#3a4a6e', shoe: '#ff7a3d', s: 1.14, wd: 1.14, hz: 1.06 },
   fifi: { skin: '#efbd96', doll: 'fifi', wr: ['long', 'pants'], shirt: '#22305c', acc: '#f0c050', pant: '#efe2c8', shoe: '#b5764a', s: 1.04, wd: .96, hz: 1.18 },
   santa: { skin: '#ffd3b0', hair: '#ffffff', hat: '#e0303a', wr: ['santa', 'under', 'beard', 'stache', 'specs', 'eyes', 'browA', 'noseB', 'grin', 'blush', 'long', 'cuffs', 'pants'], shirt: '#e0303a', acc: '#ffffff', pant: '#e0303a', shoe: '#2a2438', s: 1.16, wd: 1.55 },
   brock: { role: 'agent', skin: '#f0bd95', hair: '#4a3226', face: ['shades', 'stache', 'browA', 'noseB'], s: 1.16, wd: 1.28 },
