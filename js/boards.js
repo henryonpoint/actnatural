@@ -13,13 +13,13 @@ export const BOARDS = {
   gator: ['Gator Grin', 60, 20, 17, 7.6, 'It has more teeth than you do. Barely.', '#5fae3f', '#ffffff', {}],
   glow: ['Night Light', 85, 21, 18, 7.8, 'Wheels that glow. For being seen. Loudly.', '#2a2f5c', '#7ff0e0', { wt: 2 }],
   rocket: ['Rocket Board', 150, 30, 30, 8, 'Leo taped a toy rocket to it. Two, actually.', '#ff7a1c', '#c9d2dc', {}],
-  hover: ['Hover Board', 240, 24, 20, 9.6, 'No wheels. Works on water. Do not ask how.', '#ff8fb4', '#7ff0e0', { up: .1 }],
+  hover: ['Hover Board', 240, 52, 46, 9.6, 'No wheels. Works on water. Do not ask how.', '#ff8fb4', '#7ff0e0', { up: .1 }],
   penny: ['Loose Change', 25, 16, 22, 7, 'Tiny. Plastic. Weirdly quick.', '#3fd8e8', '#ff4fd0', { a: .36, w: .135, kick: 2.2, r: .072, tz: .27 }],
   old: ['Old School', 55, 18, 15, 8.2, 'Wide, pointy and older than Tio. Do not tell Tio.', '#ff4fd0', '#a4e22b', { a: .5, w: .21, nr: 1.3, taper: z => z > 0 ? 1 - .3 * z * z : 1 - .12 * z * z, r: .068 }],
   long: ['Long Story', 75, 25, 13, 6, 'For hills, sunsets and telling people about it.', '#a8643a', '#ff8a1f', { a: .86, w: .18, nr: 1.7, kick: .35, taper: z => 1 - .22 * z * z, r: .078, tz: .72 }],
   dirt: ['Mud Pie', 110, 22, 18, 8.4, 'Fat tires. Grass, sand and flower beds. Sorry, flowers.', '#3fae4a', '#26282f', { a: .72, w: .19, kick: 1.2, y: .25, r: .135, tw: .11, tz: .62, wx: .27 }],
   pogo: ['Boing', 130, 18, 16, 12.4, 'Eight springs. Nobody asked for eight springs.', '#a04bff', '#ffd23f', { y: .24 }],
-  mag: ['Mag-Lev One', 600, 37, 34, 9, 'Magnets so strong the ground lets go.', '#141826', '#3fd8e8', { a: .74, w: .2, nr: 1.9, kick: .5, y: .2, up: .3 }] };
+  mag: ['Mag-Lev One', 600, 76, 76, 9, 'Magnets so strong the ground lets go.', '#141826', '#3fd8e8', { a: .74, w: .2, nr: 1.9, kick: .5, y: .2, up: .3 }] };
 export const floats = k => k === 'hover' || k === 'mag', shape = k => ({ a: .62, w: .17, nr: 1, kick: 1.5, y: .15, r: .062, tw: .07, tz: .42, wx: .15, up: 0, wt: 0, taper: () => 1, ...BOARDS[k][8] }), standOn = k => shape(k).y + .04;
 /* ---------- what Tio can do. Saved by number, so only ever add to the end of a list ---------- */
 export const BO = {

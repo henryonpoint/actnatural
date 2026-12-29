@@ -365,7 +365,7 @@ function camera(dt) {
   for (let t = .5; t <= D; t += .3) { let hit = false; const x = ax + dx * t, y = ay + dy * t, z = az + dz * t; grid.near(x, z, .22, b => { if (!b.thin && x > b.x0 - .22 && x < b.x1 + .22 && z > b.z0 - .22 && z < b.z1 + .22 && y > b.y0 - .1 && y < b.y1 + .15) hit = true; }); const bh = baseH(x, z); if (hit || P.in === 'marble' && y > caveTop(x, z) - .3 || P.in === 'den' && y > denTop(x, z) - .3 || (y < bh + .15 && bh > -1)) { d = max(.9, t - .35); break; } }
   G.cd = damp(G.cd || D, d, d < (G.cd || D) ? 22 : 4, dt); const f = 1 - exp(-18 * dt); cp.x += (ax - cp.x) * f; cp.z += (az - cp.z) * f; cp.y += (ay - cp.y) * (1 - exp(-10 * dt)); if (hypot(ax - cp.x, az - cp.z) > 12) cp.set(ax, ay, az);
   G.shake = max(0, G.shake - dt * 1.1); const s = G.shake * .3; cam.position.set(cp.x + dx * G.cd + rr(-s, s), max(cp.y + dy * G.cd, P.swim ? WATER + .3 : -9) + rr(-s, s), cp.z + dz * G.cd); const lift = c ? 0 : clamp(2.6 - G.cd, 0, 1.7) * .55; cam.position.y += lift; if (!c) gator.root.visible = !P.hide && !(P.cloak > G.t) && !G.slide?.inside && G.cd > 1.15; cam.lookAt(cp.x, cp.y + .12 + lift * .35, cp.z);
-  const fv = c ? 60 + clamp(sp / 46, 0, 1) * 20 : P.run ? 66 : 58; if (abs(cam.fov - fv) > .05) { cam.fov = damp(cam.fov, fv, 5, dt); cam.updateProjectionMatrix(); }
+  const fv = c ? 60 + clamp(sp / 46, 0, 1) * 20 : G.skate ? 58 + clamp((sp - 14) / 70, 0, 1) * 24 : P.run ? 66 : 58; if (abs(cam.fov - fv) > .05) { cam.fov = damp(cam.fov, fv, 5, dt); cam.updateProjectionMatrix(); }
 }
 /* ---------- hud ---------- */
 const ho = {}, put = (e, k, v) => { if (ho[k] !== v) { ho[k] = v; e.textContent = v; } }, show = (e, k, v) => { if (ho[k] !== v) { ho[k] = v; e.classList.toggle('hide', !v); } };
