@@ -12,6 +12,7 @@ import { myCars, garage, moveCar, addCar, secretCar } from './dealer.js';
 import { homeAt } from './visit.js';
 import { PROPS, owned, buyHome } from './homes.js';
 import { arcade } from './grand.js';
+import { pole } from './secret.js';
 import { kit, toW, toL, YS, sky3, skySign } from './ratz.js';
 const { sin, cos, PI, min, max, abs, hypot, round } = Math, GO = '#e8b23a', WH = '#fffaf0', DK = '#23242e', NV = '#1b2450', RED = '#a8233f';
 export const GD = 29; // half as deep as the building
@@ -70,7 +71,7 @@ export const baysNow = () => { const L = []; for (const c of myCars()) if (inGar
 function parkOne(c) { if (c.own?.sec) { put(c, vault()); return true; } for (let i = 0; i < 12; i++) { const q = bay(i); if (freeAt(q)) { put(c, q); return true; } } return false; }
 /* ---------- the parts that come and go ---------- */
 export function garageFill(S) {
-  const { b, bs, c, o, act, R } = S, { H: own, guest, n } = homeAt(R.door), mine = own && !guest; for (let i = 0; i < 2; i++) sofa(S, -17.4 + i * 0, i ? 27.4 : 23.4, 4.4, i ? '#1f3f8f' : '#1f3f8f', i ? PI : 0); bs(-17.4, 0, 25.4, 2.2, .42, 1, '#b5764a', .06); b(-17.4, .42, 25.4, 2.3, .06, 1.1, WH, .02); S.item('juice', -17.8, .48, 25.4, 1.2); S.item('donut', -16.9, .48, 25.4, 1.2);
+  const { b, bs, c, o, act, R } = S, { H: own, guest, n } = homeAt(R.door), mine = own && !guest; S.shut ||= () => { if (mine || guest) return 0; toast('Owners only.'); return 1; }; pole(S, 3); for (let i = 0; i < 2; i++) sofa(S, -17.4 + i * 0, i ? 27.4 : 23.4, 4.4, i ? '#1f3f8f' : '#1f3f8f', i ? PI : 0); bs(-17.4, 0, 25.4, 2.2, .42, 1, '#b5764a', .06); b(-17.4, .42, 25.4, 2.3, .06, 1.1, WH, .02); S.item('juice', -17.8, .48, 25.4, 1.2); S.item('donut', -16.9, .48, 25.4, 1.2);
   act(-14.2, 25.4, 1.4, 'Sit and look at the cars', () => { rest(.1); toast(PK(['You look at the cars. The cars look at you. Everybody is happy.', 'You are not doing nothing. You are "in the garage".'])); });
   for (const [x, k] of [[-9.6, RED], [-7.7, '#1f3f8f']]) { bs(x, 0, 27.6, 1.7, 1.5, .8, k); for (let i = 0; i < 4; i++) { b(x, .2 + i * .33, 27.16, 1.5, .25, .05, WH, .02); b(x, .3 + i * .33, 27.12, .5, .05, .05, GO, .01); } } act(-8.6, 26, 1.4, 'Polish a wrench', () => { SFX.clank(); toast(PK(['It was already clean. Now it is cleaner.', 'All of these wrenches are gold. None of them have ever been used.'])); });
   S.npc(9.4, 26.6, { calm: 1, slv: 1, tie: 1, post: 1, h: PI }); S.talk(8.9, 25, 'Talk to the valet', mine ? ['"Twelve cars, twelve spots. That is all there is. I have said too much."', '"Some people count thirteen. I count twelve. I am paid to count twelve."', '"That gold rat by the end wall? He likes it when you rub his nose. So I hear."', '"I wash the wheels twice. Nobody has asked me to."'] : ['"This is the private garage of whoever owns the penthouse. Beautiful, no?"', '"There is a story about this garage. I am only allowed to tell the owner."']);

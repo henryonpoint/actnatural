@@ -331,7 +331,7 @@ function billboard(x, y, z, side, w) {
 }
 // the Ratz-Curlton: one wide stone tower where a plain glass one would have been. The bank keeps a corner of the ground floor
 function ratzLot(B) {
-  const s0 = seed, [bank, hotel] = B.doors, H = bld({ x: 32, z: -32, w: 34, d: 34, h: 87, st: 'office', col: '#ffe9c8', shop: [0, 1, 2, 3], roof: '#a3a7aa' }); seed = s0; Object.assign(B, { x: 32, z: -32, w: 34, d: 34, rw: 34, rd: 34, H: 120.2, n: 28, crown: 0, hut: undefined, body: H });
+  const s0 = seed, [bank, hotel] = B.doors, H = bld({ x: 32, z: -32, w: 34, d: 34, h: 79, st: 'office', col: '#ffe9c8', shop: [0, 1, 2, 3], roof: '#a3a7aa' }); seed = s0; Object.assign(B, { x: 32, z: -32, w: 34, d: 34, rw: 34, rd: 34, H: 117.8, n: 28, crown: 0, hut: undefined, body: H });
   Object.assign(bank, { x: 42.6, z: -14.1 }); Object.assign(hotel, { x: 32, z: -49.9 }); bank.b = { ...B, ratz: 1, n: 3, tower: 0, doors: [bank] }; B.doors = [hotel]; const front = { ...hotel, x: 26, z: -14.1, nz: 1, i: 986, ri: hotel.i, b: B }; B.doors.push(front); B.ways = [[front], [hotel]]; spots.ratz = B; spots.ratzDoor = front;
 }
 function downtown(a, b) {

@@ -1,11 +1,11 @@
 // Furniture you buy and put exactly where you want it: walk it into place, turn it, pick a color, set it down. Pick it up again any time.
 import * as THREE from 'three';
-import { Geo, mats, addBox, pushOut } from './city.js';
+import { groundH, Geo, mats, addBox, pushOut } from './city.js';
 import { S as SFX } from './audio.js';
 import { G, $, P, scene, toast, save, openSheet, closeSheets, portraits, PK, burst, cam, rr } from './main.js';
 import { rbox, redo, RX } from './rooms.js';
 import { owned, furnish, sellHome, inOwn } from './homes.js';
-import { level, hereR, reSky, toL, toW } from './ratz.js';
+import { level, hereR, reSky, toL, toW, HOLES, STAIRS } from './ratz.js';
 import { guestHere } from './visit.js';
 import { settle } from './doing.js';
 import { rest, treat } from './items.js';
@@ -71,7 +71,7 @@ export function piece(k, hue) {
 const foot = (D, r) => { const s = abs(sin(r)), c = abs(cos(r)); return [D[2] * c + D[3] * s, D[2] * s + D[3] * c]; };
 // everything you have put down in this home, built along with the room
 export function placeAll(S, H) {
-  const R = S.R; for (const q of H.put ||= []) { const D = ALL[q.k]; if (!D || (q.v || 0) !== level(R)) continue; const m = piece(q.k, q.c); q.X = RX + q.x; q.Z = q.z; m.position.set(q.X, 0, q.Z); m.rotation.y = q.r; S.g.add(m); const [w, d] = foot(D, q.r); if (D[4]) { if (R.sky) S.s(q.x, q.z, w * .92, d * .92, D[4]); else addBox(q.X, q.Z, w * .92, d * .92, 0, D[4], { room: 1 }); R.bx.push([q.x * S.fx - w / 2, q.x * S.fx + w / 2, q.z - d / 2, q.z + d / 2, 0, D[4]]); }
+  const R = S.R; for (const q of H.put ||= []) { const D = ALL[q.k]; if (!D || (q.v || 0) !== level(R)) continue; if (R.sky && R.k < 3 && [...HOLES[R.k], ...STAIRS[R.k] || []].some(([a, b, c, d]) => q.x > a - .6 && q.x < b + .6 && q.z > c - .6 && q.z < d + .6)) { q.x = 20.6; q.z = 7.4; } /* there are stairs there now */ const m = piece(q.k, q.c); q.X = RX + q.x; q.Z = q.z; m.position.set(q.X, 0, q.Z); m.rotation.y = q.r; S.g.add(m); const [w, d] = foot(D, q.r); if (D[4]) { if (R.sky) S.s(q.x, q.z, w * .92, d * .92, D[4]); else addBox(q.X, q.Z, w * .92, d * .92, 0, D[4], { room: 1 }); R.bx.push([q.x * S.fx - w / 2, q.x * S.fx + w / 2, q.z - d / 2, q.z + d / 2, 0, D[4]]); }
     if (D[7]) { const f = D[3] / 2 + .55, a = { x: q.X + (D[4] ? sin(q.r) * f : 0), z: q.Z + (D[4] ? cos(q.r) * f : 0), r: D[4] ? 1.3 : 1.2, label: D[7][0], fn: () => D[7][1](q) }; if (R.sky) [a.x, a.z] = toW(R.k, a.x - RX, a.z); a.ok = () => !on; R.acts.push(a); } }
 }
 /* ---------- decorating ---------- */
@@ -82,7 +82,7 @@ const store = () => G.decoS ||= [];
 export function decorate() { if (!homeHere()) { toast('You can only do that in a home you own.', 1); return; } on = true; toast(G.touch ? 'Walk up to anything you placed and tap Pick up.' : 'Walk up to anything you placed and press E to pick it up.'); }
 function hold(q) { held = q; q.r ??= round((P.h - (G.sky && !P.in ? PI : 0)) / (PI / 4)) * PI / 4 + PI; on = true; drawG(); SFX.grab(); }
 function drawG() { if (ghost) scene.remove(ghost); ghost = null; if (!held) { box.visible = false; return; } ghost = piece(held.k, held.c); scene.add(ghost, box); }
-function spot() { const D = ALL[held.k], [w, d] = foot(D, held.r), R = hereR(), l = at(R), f = max(1.1, (abs(sin(l.h)) * w + abs(cos(l.h)) * d) / 2 + .75), sn = v => round(v * 4) / 4; let x = sn(l.x + sin(l.h) * f), z = sn(l.z + cos(l.h) * f); x = max(-R.W / 2 + w / 2 + .05, min(R.W / 2 - w / 2 - .05, x)); z = max(-R.D / 2 + d / 2 + .05, min(R.D / 2 - d / 2 - .05, z)); let ok = !(R.pool && z < -7.6 && x < 9.2); if (D[4]) { if (abs(x) < w / 2 + .9 && z + d / 2 > R.D / 2 - 1.7) ok = false; for (let i = 0; i <= 4 && ok; i++) for (let j = 0; j <= 4 && ok; j++) { const [u, v] = out(R, x + (i / 4 - .5) * w * .84, z + (j / 4 - .5) * d * .84), Y = R.y || 0; if (pushOut({ x: u, z: v }, .04, Y + .06, Y + max(.3, D[4] - .05))) ok = false; } } return { x, z, w, d, ok }; }
+function spot() { const D = ALL[held.k], [w, d] = foot(D, held.r), R = hereR(), l = at(R), f = max(1.1, (abs(sin(l.h)) * w + abs(cos(l.h)) * d) / 2 + .75), sn = v => round(v * 4) / 4; let x = sn(l.x + sin(l.h) * f), z = sn(l.z + cos(l.h) * f); x = max(-R.W / 2 + w / 2 + .05, min(R.W / 2 - w / 2 - .05, x)); z = max(-R.D / 2 + d / 2 + .05, min(R.D / 2 - d / 2 - .05, z)); let ok = !(R.pool && z < -7.6 && x < 9.2); if (R.sky && groundH(...out(R, x, z), R.y + .3) < R.y - .3) ok = false; if (D[4]) { if (abs(x) < w / 2 + .9 && z + d / 2 > R.D / 2 - 1.7) ok = false; for (let i = 0; i <= 4 && ok; i++) for (let j = 0; j <= 4 && ok; j++) { const [u, v] = out(R, x + (i / 4 - .5) * w * .84, z + (j / 4 - .5) * d * .84), Y = R.y || 0; if (pushOut({ x: u, z: v }, .04, Y + .06, Y + max(.3, D[4] - .05))) ok = false; } } return { x, z, w, d, ok }; }
 function put() { const s = spot(); if (!s.ok) { toast('It does not fit there.', 1); SFX.bust(); return; } const H = homeHere(); if (!H) return; (H.put ||= []).push({ k: held.k, c: held.c, r: held.r, x: s.x, z: s.z, v: level(hereR()) }); held = null; drawG(); SFX.land(); burst(P.x + sin(P.h), P.y + .4, P.z + cos(P.h), 14, ['#fff', '#ffd23f'], .12, 3); again(); save(); }
 const nearest = () => { const H = homeHere(); let b = null, bd = 9; for (const q of H?.put || []) { if ((q.v || 0) !== level(hereR())) continue; const D = ALL[q.k], l = at(hereR()), d = Math.hypot(q.x - l.x, q.z - l.z) - max(D[2], D[3]) / 2; if (d < bd && d < 1.5) { bd = d; b = q; } } return b; };
 function lift() { const q = nearest(), H = homeHere(); if (!q) { toast('Get closer to something you placed.'); return; } H.put.splice(H.put.indexOf(q), 1); again(); hold({ k: q.k, c: q.c, r: q.r }); }
