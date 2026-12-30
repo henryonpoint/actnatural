@@ -77,7 +77,7 @@ export function placeAll(S, H) {
 /* ---------- decorating ---------- */
 let on = false, held = null, ghost = null, gk = ''; const box = new THREE.Mesh(new THREE.BoxGeometry(1, .04, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false }));
 const at = R => R.sky ? toL(R) : { x: P.x - RX, z: P.z, y: P.y, h: P.h }, out = (R, x, z) => R.sky ? toW(R.k, x, z) : [RX + x, z], again = () => G.sky && !P.in ? reSky() : redo();
-export const homeHere = () => { const R = hereR(); if (!R || guestHere()) return null; if (R.kind === 'mine') return G.home?.own ? G.home : null; const id = R.door.prop; return id && owned(id) && inOwn(R) ? owned(id) : null; };
+export const homeHere = () => { const R = hereR(); if (!R || R.k === 3 || guestHere()) return null; if (R.kind === 'mine') return G.home?.own ? G.home : null; const id = R.door.prop; return id && owned(id) && inOwn(R) ? owned(id) : null; };
 const store = () => G.decoS ||= [];
 export function decorate() { if (!homeHere()) { toast('You can only do that in a home you own.', 1); return; } on = true; toast(G.touch ? 'Walk up to anything you placed and tap Pick up.' : 'Walk up to anything you placed and press E to pick it up.'); }
 function hold(q) { held = q; q.r ??= round((P.h - (G.sky && !P.in ? PI : 0)) / (PI / 4)) * PI / 4 + PI; on = true; drawG(); SFX.grab(); }

@@ -3,6 +3,8 @@ import { G, P, toast } from './main.js';
 import { spots } from './city.js';
 import { crew } from './crew.js';
 import { hereR } from './ratz.js';
+import { baysNow } from './skygar.js';
+import { CARS } from './models.js';
 import { PROPS, saleSigns, inOwn } from './homes.js';
 import { pieces, HUES } from './decor.js';
 import { redo } from './rooms.js';
@@ -11,9 +13,9 @@ export const myHome = id => id === 'mine' ? G.home?.own ? G.home : null : (G.hom
 const known = id => id === 'mine' || Object.hasOwn(PROPS, id), hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 /* ---------- a home as one short line of text ---------- */
 export const wins = () => [G.kartWins, G.slalom && G.slalom < 28, G.fair, G.yeti, (G.dug || 0) > 0, G.escaped].map(v => v ? 1 : 0);
-const pack = H => [H.p || 0, H.f.join('.'), Object.keys(G.fish || {}).slice(0, 8).join('.'), wins().join(''), (H.put || []).slice(0, MAXP).map(q => [q.k, q.c ?? '', ((round(q.r / (PI / 4)) % 8) + 8) % 8, round(q.x * 100), round(q.z * 100), q.v || 0].join(',')).join(';')].join('|');
+const pack = (H, id) => [H.p || 0, H.f.join('.'), Object.keys(G.fish || {}).slice(0, 8).join('.'), wins().join(''), (H.put || []).slice(0, MAXP).map(q => [q.k, q.c ?? '', ((round(q.r / (PI / 4)) % 8) + 8) % 8, round(q.x * 100), round(q.z * 100), q.v || 0].join(',')).join(';'), ...(id === 'super' ? [baysNow()] : [])].join('|');
 const int = (v, a, b) => { const n = parseInt(v, 10); return Number.isFinite(n) ? min(b, max(a, n)) : 0; };
-function unpack(s) { const [p, f, fi, w, put] = s.split('|'), A = pieces(); return { p: int(p, 0, 7), f: (f || '').split('.').slice(0, 30).map(word).filter(Boolean), fi: (fi || '').split('.').slice(0, 8).map(word), w: [...(w || '')].slice(0, 6).map(c => c === '1' ? 1 : 0), put: (put || '').split(';').slice(0, MAXP).map(t => t.split(',')).filter(q => Object.hasOwn(A, q[0])).map(q => ({ k: q[0], c: q[1] === '' ? undefined : int(q[1], 0, HUES.length - 1), r: int(q[2], 0, 7) * PI / 4, x: int(q[3], -2400, 2400) / 100, z: int(q[4], -1700, 1700) / 100, v: int(q[5], 0, 2) })) }; }
+function unpack(s) { const [p, f, fi, w, put, cr] = s.split('|'), A = pieces(); return { cars: (cr || '').split(';').slice(0, 12).map(t => t.split(',')).filter(q => Object.hasOwn(CARS, q[1]) && !CARS[q[1]].boat && !CARS[q[1]].fly && /^[0-9a-f]{6}$/i.test(q[2])).map(q => [int(q[0], 0, 11), q[1], q[2]]), p: int(p, 0, 7), f: (f || '').split('.').slice(0, 30).map(word).filter(Boolean), fi: (fi || '').split('.').slice(0, 8).map(word), w: [...(w || '')].slice(0, 6).map(c => c === '1' ? 1 : 0), put: (put || '').split(';').slice(0, MAXP).map(t => t.split(',')).filter(q => Object.hasOwn(A, q[0])).map(q => ({ k: q[0], c: q[1] === '' ? undefined : int(q[1], 0, HUES.length - 1), r: int(q[2], 0, 7) * PI / 4, x: int(q[3], -2400, 2400) / 100, z: int(q[4], -1700, 1700) / 100, v: int(q[5], 0, 2) })) }; }
 // every home worth driving to: mine first, then each friend's. For the GPS and for searching
 export function homesToGo() {
   const at = id => { const d = id === 'mine' ? spots.doors.find(d => d.kind === 'mine') : PROPS[id].door; return d && { x: d.x + d.nx * 1.6, z: d.z + d.nz * 1.6, name: d.name }; }, L = [], put = (id, who) => { const q = at(id); if (q) L.push({ who, name: q.name, id, at: { x: q.x, z: q.z, n: who ? `${who}'s home` : q.name } }); }, ids = [...Object.keys(PROPS), 'mine'];
@@ -21,7 +23,7 @@ export function homesToGo() {
 }
 /* ---------- telling and asking ---------- */
 let mineT = 0, list = {}, text = {}, want = null, turn = 0; const got = new Map(), later = new Map();
-function fresh() { const n = performance.now(); if (n < mineT) return; mineT = n + 700; list = {}; text = {}; for (const id of [...Object.keys(PROPS), 'mine']) { const H = myHome(id); if (H) list[id] = hash(text[id] = pack(H)); } }
+function fresh() { const n = performance.now(); if (n < mineT) return; mineT = n + 700; list = {}; text = {}; for (const id of [...Object.keys(PROPS), 'mine']) { const H = myHome(id); if (H) list[id] = hash(text[id] = pack(H, id)); } }
 export function visitOut() {
   fresh(); const o = {}; if (Object.keys(list).length) o.hs = list; if (want) o.hw = [want.o, want.id, want.v, want.L.findIndex(t => t === undefined)];
   const A = [...crew.peers.values()].map(p => p.s.hw).filter(w => w && w[0] === crew.net?.id && list[w[1]] === w[2]); if (A.length) { const [, id, v, i] = A[floor(performance.now() / 900) % A.length], s = text[id], n = max(1, Math.ceil(s.length / CUT)); if (i < n) o.hd = [id, v, i, n, s.slice(i * CUT, i * CUT + CUT)]; } return o;

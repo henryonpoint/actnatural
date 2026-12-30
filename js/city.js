@@ -277,7 +277,7 @@ function roofStuff(x, z, w, d, H, lv = 1) {
   for (let i = 0; i < n; i++) { const a = x + rr(-.3, .3) * w, b = z + rr(-.3, .3) * d, s = rr(1.2, 2.2); g.box(a, H, b, s, s * .7, s, '#c9cdd0', '#8b9196'); m.add(cyl(s * .3, .12), a, H + s * .7, b, '#596067'); addBox(a, b, s, s, H, H + s * .7, {}); }
   if (rnd() < .4 && w > 7 && d > 7) { const a = x + rr(-.2, .2) * w, b = z + rr(-.2, .2) * d; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.box(a + i * .8, H, b + j * .8, .16, 1.8, .16, '#4b3a30'); g.add(cyl(1.25, 2.3, 14), a, H + 1.8, b, '#9a6a45'); g.add(new THREE.ConeGeometry(1.4, .9, 14), a, H + 4.5, b, '#5d6a70'); addBox(a, b, 2.2, 2.2, H, H + 4.1, {}); }
 }
-const tree = (x, z, s = 1, y = .15) => { const T = [x, y, z, s * rr(.85, 1.2), rnd() * 6.28, Math.floor(rnd() * 3)]; if (x > -116 && x < -97 && z > -11 && z < -5) return; /* keep the steps of Town Hall clear */ if (x > 179 && x < 189 && z > 12 && z < 52 || x > 141 && x < 166 && z > 50 && z < 58) return; /* and the way out of the C.C.C.C. garage */ spots.trees.push(T); addBox(x, z, .5, .5, 0, 3, { thin: 1 }); };
+const tree = (x, z, s = 1, y = .15) => { const T = [x, y, z, s * rr(.85, 1.2), rnd() * 6.28, Math.floor(rnd() * 3)]; if (x > -116 && x < -97 && z > -11 && z < -5) return; /* keep the steps of Town Hall clear */ if (x > 179 && x < 189 && z > 12 && z < 52 || x > 141 && x < 166 && z > 50 && z < 58) return; /* and the way out of the C.C.C.C. garage */ if ([[54.9, -31], [33, -54.9], [24, -9.1]].some(q => Math.abs(x - q[0]) < .8 && Math.abs(z - q[1]) < .8)) return; /* or the doors of the Ratz-Curlton */ spots.trees.push(T); addBox(x, z, .5, .5, 0, 3, { thin: 1 }); };
 const prop = (t, x, z, ry = 0, y = .15) => spots.props.push({ t, x, y, z, ry });
 function dumpster(x, z, ry = 0) { const g = G('plain', x, z), w = ry ? 1.3 : 2.4, d = ry ? 2.4 : 1.3; g.box(x, .3, z, w, 1, d, '#2f7a5a'); g.box(x, 1.3, z, w + .1, .14, d + .1, '#23403a'); g.box(x, .15, z, w * .8, .2, d * .8, '#222'); addBox(x, z, w, d, 0, 1.44, { hide: 1 }); }
 
@@ -331,7 +331,7 @@ function billboard(x, y, z, side, w) {
 }
 // the Ratz-Curlton: one wide stone tower where a plain glass one would have been. The bank keeps a corner of the ground floor
 function ratzLot(B) {
-  const s0 = seed, [bank, hotel] = B.doors, H = bld({ x: 32, z: -32, w: 34, d: 34, h: 91, st: 'office', col: '#ffe9c8', shop: [0, 1, 2, 3], roof: '#a3a7aa' }); seed = s0; Object.assign(B, { x: 32, z: -32, w: 34, d: 34, rw: 34, rd: 34, H: 117.8, n: 28, crown: 0, hut: undefined, body: H });
+  const s0 = seed, [bank, hotel] = B.doors, H = bld({ x: 32, z: -32, w: 34, d: 34, h: 87, st: 'office', col: '#ffe9c8', shop: [0, 1, 2, 3], roof: '#a3a7aa' }); seed = s0; Object.assign(B, { x: 32, z: -32, w: 34, d: 34, rw: 34, rd: 34, H: 120.2, n: 28, crown: 0, hut: undefined, body: H });
   Object.assign(bank, { x: 42.6, z: -14.1 }); Object.assign(hotel, { x: 32, z: -49.9 }); bank.b = { ...B, ratz: 1, n: 3, tower: 0, doors: [bank] }; B.doors = [hotel]; const front = { ...hotel, x: 26, z: -14.1, nz: 1, i: 986, ri: hotel.i, b: B }; B.doors.push(front); B.ways = [[front], [hotel]]; spots.ratz = B; spots.ratzDoor = front;
 }
 function downtown(a, b) {
