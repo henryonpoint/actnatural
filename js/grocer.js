@@ -1,4 +1,5 @@
 // Grocery stores, the pantry and the cookbook. Buy ingredients, carry them home, cook. Missing something? Run to the store and back, or pay a rider.
+import { goSky } from './ratz.js';
 import * as THREE from 'three';
 import { S as SFX } from './audio.js';
 import { G, $, P, scene, toast, save, openSheet, closeSheets, PK } from './main.js';
@@ -32,11 +33,11 @@ const swoosh = (t, fn) => { let e = $('#zoomy'); if (!e) { e = el('div'); e.id =
 const store = () => { const D = spots.doors.filter(d => STORES.includes(d.kind)), d = P.in === 'room' ? G.room.door : { x: P.in ? 0 : P.x, z: P.in ? 0 : P.z }; return D.sort((a, b) => hypot(a.x - d.x, a.z - d.z) - hypot(b.x - d.x, b.z - d.z))[0]; };
 export const STORES = ['market', 'yum', 'fern'];
 function runStore(id) {
-  if (G.heat) { toast('Not while somebody is chasing you. Groceries can wait.', 1); return; } const d = store(); if (!d) return; trip = { lair: P.in === true, door: G.room?.door, fl: G.room?.fl || 0, x: P.x, z: P.z, h: P.h, id }; closeSheets(); cart = {}; for (const k of lacking(id)) cart[k] = 1;
+  if (G.heat) { toast('Not while somebody is chasing you. Groceries can wait.', 1); return; } const d = store(); if (!d) return; trip = { lair: P.in === true, sky: P.in ? null : G.sky?.k, door: G.room?.door, fl: G.room?.fl || 0, x: P.x, z: P.z, h: P.h, id }; closeSheets(); cart = {}; for (const k of lacking(id)) cart[k] = 1;
   swoosh('To the store!', () => { enter(d); toast(`${cap(d.name)}. Everything on your list is already in the cart.`); openGroc(id); });
 }
 function goBack() {
-  const T = trip; if (!T) return; closeSheets(); swoosh('Home again!', () => { trip = null; if (T.lair) toLair(); else if (T.fl) { G.lastDoor = T.door; arrive(T.door); P.in = 'room'; toFloor(T.door, T.fl); } else enter(T.door); warp(T.x, T.z, 0); P.h = T.h; openBook(T.id); });
+  const T = trip; if (!T) return; closeSheets(); swoosh('Home again!', () => { trip = null; if (T.lair) toLair(); else if (T.sky != null) { goSky(T.sky); warp(T.x, T.z, G.sky.y); P.h = T.h; openBook(T.id); return; } else if (T.fl) { G.lastDoor = T.door; arrive(T.door); P.in = 'room'; toFloor(T.door, T.fl); } else enter(T.door); warp(T.x, T.z, 0); P.h = T.h; openBook(T.id); });
 }
 export const grocActs = o => { if (trip && P.in === 'room' && STORES.includes(G.room?.kind)) o(P.x, P.z, 9, 'Run home with the groceries', goBack); };
 /* ---------- the cookbook ---------- */

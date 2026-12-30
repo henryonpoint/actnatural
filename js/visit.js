@@ -2,6 +2,7 @@
 import { G, P, toast } from './main.js';
 import { spots } from './city.js';
 import { crew } from './crew.js';
+import { hereR } from './ratz.js';
 import { PROPS, saleSigns, inOwn } from './homes.js';
 import { pieces, HUES } from './decor.js';
 import { redo } from './rooms.js';
@@ -42,7 +43,7 @@ const look = d => V && V.d === d ? V : first(d);
 const EMPTY = { p: 0, f: [], put: [], fi: [], w: [] };
 export function homeAt(d) { const v = look(d); if (!v || !v.o) return { H: null, guest: false, n: '' }; if (v.o === 'me') return { H: myHome(v.id), guest: false, n: '' }; return { H: homeOf(v.o, v.id)?.H || EMPTY, guest: true, n: bare(v.n) }; }
 const inHome = R => !!R && !!idOf(R.door) && inOwn(R);
-export const guestHere = () => P.in === 'room' && inHome(G.room) && homeAt(G.room.door).guest, safeHome = R => inHome(R) && !!homeAt(R.door).H;
+export const guestHere = () => inHome(hereR()) && homeAt(hereR().door).guest, safeHome = R => inHome(R) && !!homeAt(R.door).H;
 // two people in two versions of one home are not in the same room
 export const homeTag = () => { if (!crew.net || !inHome(G.room)) return ''; const v = look(G.room.door); return v && v.o ? '~' + hash(v.o === 'me' ? crew.net.id : v.o).slice(-4) : ''; };
 export const ownerOf = id => { const p = friends(id)[0]; return p ? bare(p.s.n) : ''; };
@@ -53,7 +54,7 @@ export function doorbell(S, x, z) {
 }
 export function visitTick() {
   const k = crew.net ? [...crew.peers.values()].map(p => p.id + p.s.n + Object.keys(p.s.hs).join()).join() : ''; if (k !== sk) { sk = k; saleSigns(); } if (!crew.net) { want = null; return; } fetch();
-  if (P.in !== 'room' || !inHome(G.room)) return; if (!V || V.d !== G.room.door) arrive(G.room.door); if (!V || V.o === 'me' || G.state !== 'play') return;
+  const HR = hereR(); if (!inHome(HR)) return; if (!V || V.d !== HR.door) arrive(HR.door); if (!V || V.o === 'me' || G.state !== 'play') return;
   if (!V.o) { if (V.had) return; const p = friends(V.id)[0]; if (!p) return; V.had = 1; toast(`${p.s.n} bought this place!`); show(p.id, p.s.n); return; }
   if (!crew.peers.has(V.o)) { const p = friends(V.id).find(p => p.s.n === V.n); if (!p) return; V.o = p.id; } const q = homeOf(V.o, V.id); if (q && q.v !== V.v) show(V.o, crew.peers.get(V.o).s.n);
 }

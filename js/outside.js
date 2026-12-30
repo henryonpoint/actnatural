@@ -51,7 +51,7 @@ function umbrella(B, g, x, z, H, act) {
 export function buildOutside(city) {
   signs(city); const cells = new Map(), geo = (t, x, z) => { const k = t + floor((x + 300) / 100) + '|' + floor((z + 300) / 100); return cells.get(k) || cells.set(k, Object.assign(new Geo(), { t })).get(k); };
   for (const B of spots.blds) {
-    if (!B.doors.some(d => d.kind !== 'jail')) continue; let s = B.id * 131 + 7; const R = () => (s = (s * 211 + 1663) % 7875) / 7875, g = geo('plain', B.x, B.z), n = geo('neon', B.x, B.z), act = (x, z, r, label, fn) => { const a = { x, z, r, label, fn, y: B.H }; acts.push(a); return a; };
+    if (B.ways || !B.doors.some(d => d.kind !== 'jail')) continue; let s = B.id * 131 + 7; const R = () => (s = (s * 211 + 1663) % 7875) / 7875, g = geo('plain', B.x, B.z), n = geo('neon', B.x, B.z), act = (x, z, r, label, fn) => { const a = { x, z, r, label, fn, y: B.H }; acts.push(a); return a; };
     hut(B, g, n, R); if (!B.hut) { console.warn('no roof hatch', B.id); continue; }
     const put = (w, d, f) => { const q = room(B, w, d, R); if (q) { hold(B, q[0], q[1], w, d); f(B, g, q[0], q[1], B.H, act, R); } return q; };
     if (B.tower) put(1.3, 1.3, umbrella); const L = Object.keys(TOYS); for (let i = 0, k = B.tower ? 3 : R() < .55 ? 1 : 0; i < k && L.length; i++) { const [w, d, f] = TOYS[L.splice(floor(R() * L.length), 1)[0]]; put(w, d, f); }

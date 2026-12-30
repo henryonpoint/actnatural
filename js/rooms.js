@@ -20,6 +20,7 @@ import { stockOf } from './stores.js';
 import { STOCK } from './goods.js';
 import { MENU, cafeTick, dropOrder } from './cafe.js';
 import { sureBuy, tower } from './homes.js';
+import { goSky } from './ratz.js';
 import { populate, folkTick } from './folk.js';
 import { rest, chew, full, choices, itemGeo, openFridge } from './items.js';
 import { Pet, PETS, addPet, openPets, active } from './pets.js';
@@ -115,7 +116,7 @@ function ride(R, i) { // doors shut, a short trip, and the next floor is there
   if (R.going || cur !== R) return; R.going = 1; const st = R.FL.stairs, L = R.lf; if (!st) { P.x = RX + L.s * (R.W / 2 + 1.1) * (R.mx || 1); P.z = L.z; SFX.door(); } else SFX.step(1); let t = st ? .28 : 1.25; P.hold = t + .2; if (!st) toast(PK(['Elevator music plays. You hum along.', 'You press all the buttons. Then the right one.', 'You face the back wall. Everyone hates that.', 'Ding.']));
   R.tick.push(dt => { if ((t -= dt) > 0) { if (!st) G.shake = Math.max(G.shake, .05); return; } if (cur === R) { t = 9e9; G.pend = [R.door, i === 'roof' ? i : i - R.FL.g]; } });
 }
-export function toFloor(d, fl) { drop(); cur = G.room = build(d, fl); scene.add(cur.g); const L = cur.lf; P.hold = .1; if (L) { warp(RX + L.s * cur.mx * (cur.W / 2 - (cur.FL.stairs ? .9 : .6)), L.z, 0); P.h = -L.s * cur.mx * Math.PI / 2; G.setCam(Math.PI + L.s * cur.mx * .5, .34); } else warp(RX, cur.D / 2 - 1.3, 0); if (!cur.FL.stairs) SFX.ding(); G.sus = 0; (G.rode ||= {})[d.kind + fl] = 1; }
+export function toFloor(d, fl) { const F = floorsOf(d), q = F?.l[F.g + fl]; if (q?.sky != null) { goSky(q.sky); return; } drop(); cur = G.room = build(d, fl); scene.add(cur.g); const L = cur.lf; P.hold = .1; if (L) { warp(RX + L.s * cur.mx * (cur.W / 2 - (cur.FL.stairs ? .9 : .6)), L.z, 0); P.h = -L.s * cur.mx * Math.PI / 2; G.setCam(Math.PI + L.s * cur.mx * .5, .34); } else warp(RX, cur.D / 2 - 1.3, 0); if (!cur.FL.stairs) SFX.ding(); G.sus = 0; (G.rode ||= {})[d.kind + fl] = 1; }
 // out through the little hut on top, and back in again
 export function toRoof(d) { if (G.cell) return; const B = d.b, h = B.hut; drop(); G.room = null; P.in = false; popOut({ x: h.x + h.nx * 1.2, z: h.z + h.nz * 1.2, y: B.H, nx: h.nx, nz: h.nz }); SFX.door(); if (!G.roofed) { G.roofed = 1; toast('You are on the roof. Tiny cars down there. The hut takes you back inside.'); } }
 export function fromRoof(d) { drop(); P.in = 'room'; P.sneak = false; const F = floorsOf(d); toFloor(d, F.l.length - 1 - F.g); }

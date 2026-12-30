@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { toon } from './toon.js';
 import { guestHere } from './visit.js';
 import { PROPS, inOwn } from './homes.js';
+import { toW } from './ratz.js';
 import { PETS, HATS, rig, petGeo, hatGeo } from './petmodels.js';
 import { groundH, pushOut, WATER, spots } from './city.js';
 import { S as SFX } from './audio.js';
@@ -68,7 +69,7 @@ function follow(dt) {
   me.pose(dt, me.stand > .4 ? wrap(atan2(P.x - me.x, P.z - me.z) - me.h) : 0);
 }
 /* pets that are not out with you laze around the lair and the apartment */
-function lounge(dt) { const id = P.in === 'room' && G.room?.door.prop && G.homes?.[G.room.door.prop] && inOwn(G.room) && !(G.room.zb && !G.room.pool) && !guestHere() ? G.room.door.prop : '', k = P.in === true ? 'lair' : id ? 'at:' + id : P.in === 'room' && G.room?.kind === 'mine' && G.home?.own && !guestHere() ? 'mine' : ''; if (k !== roomK) { roomK = k; room.forEach(p => p.drop()); room = []; if (k) mine().forEach((a, i) => { if (i === G.pet || (id ? a.at !== id : a.at)) return; const n = room.length, x = k === 'lair' ? LX - 3 + (n % 4) * 1.9 : 1300 - 3.5 + (n % 4) * 1.9, z = k === 'lair' ? .4 + floor(n / 4) * 1.7 : .2 + floor(n / 4) * 1.5, p = new Pet(a.k, x, z, .05).into(scene).hat(a.hat); p.h = rr(-1, 1); p.ox = x; p.oz = z; room.push(p); }); } for (const p of room) { p.tm -= dt; if (p.tm < 0) { p.tm = rr(2, 7); p.wantSit = random() < .6; p.tx = p.ox + rr(-.8, .8); p.tz = p.oz + rr(-.6, .6); } if (!p.wantSit) p.go(p.tx, p.tz, 1, dt, 0); else p.v = 0; p.pose(dt, wrap(atan2(P.x - p.x, P.z - p.z) - p.h)); } }
+function lounge(dt) { const sky = !P.in && G.sky?.k === 0 && G.homes?.super && !guestHere(), id = sky ? 'super' : P.in === 'room' && G.room?.door.prop && G.homes?.[G.room.door.prop] && inOwn(G.room) && !guestHere() ? G.room.door.prop : '', k = P.in === true ? 'lair' : id ? 'at:' + id : P.in === 'room' && G.room?.kind === 'mine' && G.home?.own && !guestHere() ? 'mine' : ''; if (k !== roomK) { roomK = k; room.forEach(p => p.drop()); room = []; if (k) mine().forEach((a, i) => { if (i === G.pet || (id ? a.at !== id : a.at)) return; const n = room.length, x = k === 'lair' ? LX - 3 + (n % 4) * 1.9 : 1300 - 3.5 + (n % 4) * 1.9, z = k === 'lair' ? .4 + floor(n / 4) * 1.7 : .2 + floor(n / 4) * 1.5, [wx, wz] = sky ? toW(0, x - 1300, z) : [x, z], p = new Pet(a.k, wx, wz, .05).into(scene).hat(a.hat); if (sky) p.y = G.sky.y; p.h = rr(-1, 1); p.ox = wx; p.oz = wz; room.push(p); }); } for (const p of room) { p.tm -= dt; if (p.tm < 0) { p.tm = rr(2, 7); p.wantSit = random() < .6; p.tx = p.ox + rr(-.8, .8); p.tz = p.oz + rr(-.6, .6); } if (!p.wantSit) p.go(p.tx, p.tz, 1, dt, 0); else p.v = 0; p.pose(dt, wrap(atan2(P.x - p.x, P.z - p.z) - p.h)); } }
 /* ---------- dogs on walks ---------- */
 const walkers = []; let rope; const V = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0);
 export function maybeDog(p) { if (walkers.length >= 5 || p.kid || random() > .2 || p.idle) return; const d = new Pet(PK(['corgi', 'beagle', 'poodle', 'dachs', 'husky']), p.x + .7, p.z, p.y).into(scene); d.own = p; p.leash = d; p.sp = min(p.sp, 1.5); d.rope = new THREE.Mesh(rope ||= new THREE.CylinderGeometry(.013, .013, 1, 5), new THREE.MeshBasicMaterial({ color: d.K.col })); scene.add(d.rope); walkers.push(d); }

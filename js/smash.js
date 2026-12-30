@@ -83,7 +83,7 @@ export const smashed = () => down;
 /* ================= gravity: when there is not enough wall left to hold it up, the top comes down ================= */
 // walk round the walls at every height and see what is still there. Gives back where it breaks and which way it falls, or null
 function weak(d) {
-  const g = T[d.i], top = max(...g.map(q => q.H)); let best = null; if (top < 9) return null; for (let y = CUT + .9; y < top - 3; y += .8) {
+  const g = T[d.i], top = max(...g.map(q => q.H)); let best = null; if (top < 9 || g[0].keep) return null; for (let y = CUT + .9; y < top - 3; y += .8) {
     let all = 0, n = 0, mx = 0, mz = 0, mm = 0; const live = []; for (const q of g) { if (q.H < y) continue; const m = q.w * q.d * (q.H - max(y, q.y)); mx += q.x * m; mz += q.z * m; mm += m; if (q.y > y) continue; const nx = max(3, round(q.w / 1.4)), nz = max(3, round(q.d / 1.4)), put = (x, z) => { if (g.some(o => o !== q && o.y <= y && o.H > y && abs(x - o.x) < o.w / 2 - .4 && abs(z - o.z) < o.d / 2 - .4)) return; all++; if (d.B.some(B => !B.far(x, y, z, .1) && B.in(x, y, z))) return; n++; live.push([x, z]); }; for (let i = 0; i <= nx; i++) for (const s of [-1, 1]) put(q.x - q.w / 2 + q.w * i / nx, q.z + s * q.d / 2); for (let i = 1; i < nz; i++) for (const s of [-1, 1]) put(q.x + s * q.w / 2, q.z - q.d / 2 + q.d * i / nz); }
     if (!all || !mm) continue; mx /= mm; mz /= mm; let lo = 1e9, ax = 0, az = 0; for (let i = 0; i < 24; i++) { const a = i * PI / 12, u = sin(a), v = cos(a); let m = -1e9, w = 0; for (const [x, z] of live) m = max(m, (x - mx) * u + (z - mz) * v); for (const q of g) if (q.y <= y && q.H > y) w = max(w, (q.x - mx) * u + (q.z - mz) * v + abs(u) * q.w / 2 + abs(v) * q.d / 2); const k = live.length ? m / max(1, w) : -1; if (k < lo) { lo = k; ax = u; az = v; } }
     const bad = min(lo - .12, n / all - .3); if (bad < 0 && (!best || bad < best.bad)) best = { bad, y, dx: ax, dz: az, left: n / all, lo };
@@ -133,7 +133,7 @@ function crumble(d, f, b, x, y, z, gy, show) {
   if (f.hits < 2 && level2() && gy > 6 && y > 6) { f.hits++; blast(x, y, z, 5.5, 1); }
 }
 // a friend's game says this one came down: ours does too
-export function topple(i, y, dx, dz) { const d = down.find(d => d.i === i), e = hypot(dx, dz) || 1; if (!d || d.top || d.sag || d.fix || !wrecks() || max(...T[i].map(q => q.H)) < y + 1.5 || y < CUT) return; d.sag = .25; d.mine = 0; d.weak = { y, dx: dx / e, dz: dz / e, left: .3, lo: 0 }; }
+export function topple(i, y, dx, dz) { const d = down.find(d => d.i === i), e = hypot(dx, dz) || 1; if (!d || d.top || d.sag || d.fix || T[i][0].keep || !wrecks() || max(...T[i].map(q => q.H)) < y + 1.5 || y < CUT) return; d.sag = .25; d.mine = 0; d.weak = { y, dx: dx / e, dz: dz / e, left: .3, lo: 0 }; }
 const level2 = () => mess().bangs > 0;
 /* ---------- putting it all back: only when somebody asks ---------- */
 let swp = 0; // while this runs, everything that lies around shrinks away
