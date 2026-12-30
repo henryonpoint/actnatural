@@ -10,6 +10,9 @@ import { puff, warp } from './play.js';
 import { arrive, homeAt } from './visit.js';
 import { PROPS, buyHome, sellHome, owned } from './homes.js';
 import { addCar, mantaCar } from './dealer.js';
+import { decoHall, decoLibrary, decoDining, decoMusic } from './wongdeco.js';
+import { paintNext } from './art.js';
+import { butlerTick, butlerOff } from './butler.js';
 import { TOP, FL, HOUSE, MOUTH, DOOR2, TX, TZ, TW, NW, DRIVE, BRIDGE, CAVE, caveH, caveTop, under } from './wongland.js';
 import { shell, ground, upper } from './wonghall.js';
 import { caveShell, caveFill, caveGlow, heroTick, heroActs } from './wongcave.js';
@@ -91,7 +94,10 @@ function cliffs(a, n, gl, solid) {
 }
 /* ---------- the parts that come and go ---------- */
 const KS = [4, 6, 5], FILL = { 4: ground, 5: caveFill, 6: upper }, L = {}; let far = 0, sig = '';
-function load(k) { if (L[k]) return; const S = kit(k, door), R = S.R, h = homeAt(door); S.H = h.H; S.guest = h.guest; S.who = h.n; S.mine = h.H && !h.guest; S.shut = () => { if (S.H) return false; toast('That is for whoever lives here. You are only looking.', 1); return true; }; FILL[k](S); L[k] = S.flush(); }
+const lived = S => { const h = homeAt(door); S.H = h.H; S.guest = h.guest; S.who = h.n; S.mine = h.H && !h.guest; S.shut = () => { if (S.H) return false; toast('That is for whoever lives here. You are only looking.', 1); return true; }; return S; };
+function load(k) { if (L[k]) return; const S = lived(kit(k, door)); FILL[k](S); const R = L[k] = S.flush(); if (k === 4) R.more = [S => { decoHall(S); decoLibrary(S); }, S => { decoDining(S); decoMusic(S); }]; }
+// the furniture downstairs comes in afterwards, half at a time, so that nobody has to stand still and wait
+function furnish(R) { const S = lived(kit(R.k, door)), f = R.more.shift(); if (!R.more.length) R.more = null; f(S); const q = S.flush(), g = q.g; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); R.g.add(g); R.acts.push(...q.acts); R.tick.push(...q.tick); R.boxes.push(...q.boxes); (R.off ||= []).push(...(q.off || [])); }
 function unload(k) { const R = L[k]; if (!R) return; delete L[k]; R.dead = 1; for (const f of R.off || []) f(); if (G.sky === R) G.sky = null; R.g.removeFromParent(); R.g.traverse(m => { if (m.isMesh && !m.isSkinnedMesh) { m.geometry.dispose(); if (!m.material.map?.keep) m.material.map?.dispose(); } }); for (const b of R.boxes) grid.del(b); for (const p of R.npcs) crowd.remove(p); }
 const redo = () => { const L0 = KS.filter(k => L[k]); for (const k of KS) unload(k); arrive(door); for (const k of L0) load(k); };
 // the car waits on its turntable
@@ -99,10 +105,11 @@ export const padAt = () => { const [x, z] = toW(5, -4, 0); return [x, YS[5] + .1
 const nowMine = () => { redo(); if (!mantaCar()) { addCar({ t: 'manta', c: '#1a2358', u: {}, f: 1, wong: 1 }, ...padAt()); save(); } };
 /* ---------- every frame ---------- */
 let ck = 0, wasU = 0; export function wongTick(dt) {
-  heroTick();   G.under = 0; if (P.in || !W) { if (W) W.visible = !P.in; return; } const d = hypot(P.x + 480, P.z - 640), near = d < 330; W.visible = d < 900; if (!near) { far += dt; if (far > 5) for (const k of KS) if (L[k]) { unload(k); break; } rock.visible = false; return; } far = 0;
-  const h = homeAt(door), s = `${h.guest ? 1 : 0}|${h.H ? 1 : 0}|${h.n}`; if (s !== sig) { sig = s; redo(); } if ((ck -= dt) < 0) { ck = .15; const k = KS.filter(k => !L[k] && (d < 190 || k === 5 && P.y < 20)).sort((a, b) => abs(YS[a] - P.y) - abs(YS[b] - P.y))[0]; if (k) { if (!KS.some(k => L[k])) arrive(door); load(k); } }
+  heroTick();   G.under = 0; if (P.in || !W) { if (W) W.visible = !P.in; butlerOff(); return; } const d = hypot(P.x + 480, P.z - 640), near = d < 330; W.visible = d < 900; if (!near) { butlerOff(); far += dt; if (far > 5) for (const k of KS) if (L[k]) { unload(k); break; } rock.visible = false; return; } far = 0; if (paintNext() && d > 60) return;
+  const h = homeAt(door), s = `${h.guest ? 1 : 0}|${h.H ? 1 : 0}|${h.n}`; if (s !== sig) { sig = s; redo(); } if ((ck -= dt) < 0) { ck = .15; if (L[4]?.more) { furnish(L[4]); return; } const k = KS.filter(k => !L[k] && (d < 190 || k === 5 && P.y < 20)).sort((a, b) => abs(YS[a] - P.y) - abs(YS[b] - P.y))[0]; if (k) { if (!KS.some(k => L[k])) arrive(door); load(k); } }
   const top = landH(P.x, P.z), c = under(P.x, P.z, P.y, top); G.under = c !== null && P.y < top - 3 ? 1 : 0; const o = letIn(); rock.visible = G.under || P.y < 17 || d < 60; caveGlow(dt, G.under);
   if (G.under) { G.sky = L[5] || null; G.skyIn = 1; G.skyOpen = 0; } else { const x = HX - P.x, z = HZ - P.z; if (abs(x) < 34 && abs(z) < 17 && P.y > TOP - .5 && P.y < TOP + 13) { const up = P.y > YS[6] - .6 ? 6 : 4; G.sky = L[up] || L[4] || null; G.skyIn = G.sky ? 1 : 0; G.skyOpen = abs(x) < 12 && up === 4 ? 1 : 0; } }
+  butlerTick(dt, k => !!L[k] && !L[k].more, G.under ? (caveH(P.x, P.z) === FL && P.x < -470 && P.z > 614 ? 5 : 0) : G.sky?.k > 3 ? G.sky.k : 0);
   if (G.sky && G.skyIn && P.vy > 0) { const t = G.under ? caveTop(P.x, P.z) - 2.2 : TOP + 12.4 - 2.35; if (P.y > t) { P.y = t; P.vy = -.5; } } for (const k of KS) if (L[k] && (k !== 5 || G.under || d < 60)) for (const f of L[k].tick) f(dt);
   for (const g of gates) { const q = hypot(P.x - g.x, P.z - g.z) < g.r && (g.k !== 'rock' || o && abs(P.x - g.x) < 12 && P.y < 13), w = q ? 1 : 0; if (g.v === w) continue; if (g.s > 0 && (g.v === 0 && w || g.v === 1 && !w)) g.k === 'rock' ? (SFX.creak?.(1), G.shake = max(G.shake, .12)) : SFX.door(); g.v += Math.sign(w - g.v) * dt * (g.k === 'rock' ? .9 : 1.5); if (g.v < 0 || g.v > 1) g.v = w; const e = g.v * g.v * (3 - 2 * g.v); if (g.k === 'rock') g.m.position.x = g.x + g.s * e * (NW - .3); else g.m.rotation.y = g.s * e * 1.65 * (g.k === 'door' ? 1 : -1); if (g.b) g.b.off = g.v > .55; }
   if (!o && P.car === null && hypot(P.x - TX, P.z - DOOR2 + 4) < 6 && !(G.wk > G.t)) { G.wk = G.t + 20; toast('Just rocks. Very square rocks. With a hinge. Hm.'); }
