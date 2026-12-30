@@ -26,7 +26,7 @@ export function homesToGo() {
 let mineT = 0, list = {}, text = {}, want = null, turn = 0; const got = new Map(), later = new Map();
 function fresh() { const n = performance.now(); if (n < mineT) return; mineT = n + 700; list = {}; text = {}; for (const id of [...Object.keys(PROPS), 'mine']) { const H = myHome(id); if (H) list[id] = hash(text[id] = pack(H, id)); } }
 export function visitOut() {
-  fresh(); const o = flatOut(); if (Object.keys(list).length) o.hs = list; if (want) o.hw = [want.o, want.id, want.v, want.L.findIndex(t => t === undefined)];
+  fresh(); const o = flatOut(); o.hs = list; /* even when it is empty: friends have to hear that you have no home any more */ if (want) o.hw = [want.o, want.id, want.v, want.L.findIndex(t => t === undefined)];
   const A = [...crew.peers.values()].map(p => p.s.hw).filter(w => w && w[0] === crew.net?.id && list[w[1]] === w[2]); if (A.length) { const [, id, v, i] = A[floor(performance.now() / 900) % A.length], s = text[id], n = max(1, Math.ceil(s.length / CUT)); if (i < n) o.hd = [id, v, i, n, s.slice(i * CUT, i * CUT + CUT)]; } return o;
 }
 export function visitClean(q) {
@@ -35,7 +35,8 @@ export function visitClean(q) {
 }
 const has = (p, id) => p.s.hs && Object.hasOwn(p.s.hs, id), key = (o, id) => o + '/' + id, homeOf = (o, id) => o?.[0] === '~' ? snap(o.slice(1)) : got.get(key(o, id));
 function fetch() {
-  const t = performance.now(); if (want) { const p = crew.peers.get(want.o); if (!p || p.s.hs[want.id] !== want.v) want = null; else { const d = p.s.hd; if (d && d[0] === want.id && d[1] === want.v) { if (want.L.length !== d[3]) want.L = Array(d[3]).fill(undefined); if (d[2] < d[3] && want.L[d[2]] === undefined) { want.L[d[2]] = d[4]; want.t = t; } if (!want.L.includes(undefined)) { const H = unpack(want.L.join('')); if (want.id === 'super') flatSeen(p, H); got.set(key(want.o, want.id), { v: want.v, H }); want = null; } } if (want && t - want.t > 9000) { later.set(key(want.o, want.id), t + 6000); want = null; } } }
+  const t = performance.now(); for (const p of crew.peers.values()) if (got.size && p.s.hs) for (const k of got.keys()) if (k.startsWith(p.id + '/') && !Object.hasOwn(p.s.hs, k.slice(p.id.length + 1))) got.delete(k); /* gone. If it comes back it is news again */
+  if (want) { const p = crew.peers.get(want.o); if (!p || p.s.hs[want.id] !== want.v) want = null; else { const d = p.s.hd; if (d && d[0] === want.id && d[1] === want.v) { if (want.L.length !== d[3]) want.L = Array(d[3]).fill(undefined); if (d[2] < d[3] && want.L[d[2]] === undefined) { want.L[d[2]] = d[4]; want.t = t; } if (!want.L.includes(undefined)) { const H = unpack(want.L.join('')); if (want.id === 'super') flatSeen(p, H); got.set(key(want.o, want.id), { v: want.v, H }); want = null; } } if (want && t - want.t > 9000) { later.set(key(want.o, want.id), t + 6000); want = null; } } }
   if (want && !(V && V.o && !ready() && want.id !== V.id)) return; const L = []; for (const p of crew.peers.values()) for (const id in p.s.hs) if (homeOf(p.id, id)?.v !== p.s.hs[id] && !(later.get(key(p.id, id)) > t)) L.push([p.id, id, p.s.hs[id]]); if (!L.length) return; const q = V && L.find(q => q[0] === V.o && q[1] === V.id) || L[turn++ % L.length]; if (want && want.o === q[0] && want.id === q[1]) return; want = { o: q[0], id: q[1], v: q[2], L: [undefined], t };
 }
 /* ---------- whose version of a home am I looking at? V.o: 'me', a friend, or '' for the empty one that is for sale ---------- */

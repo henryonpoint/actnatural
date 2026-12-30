@@ -1,5 +1,6 @@
 // Living together. The owner of the penthouse gives friends a bedroom of their own. Whoever lives in a room decides what it looks like, and the owner can change any of them.
 // The owner's game holds the house. Roommates ask it for every change. If the owner is not playing, the changes wait here and go over the next time you meet.
+import { putOut } from './manager.js';
 import { G, P, $, toast, banner, save, burst, openSheet, closeSheets } from './main.js';
 import { S as SFX } from './audio.js';
 import { crew, askHome } from './crew.js';
@@ -49,6 +50,8 @@ const give = (u, q) => ((G.backs ||= {})[u] ||= []).push({ k: q.k, c: q.c });
 export const giveBack = q => { if (!q.u) return false; const H = mineH(), w = Object.values(H?.rm || {}).find(w => w?.u === q.u); give(q.u, q); toast(`That one belongs to ${w ? w.n : 'an old roommate'}. It goes back to them.`); return true; };
 function clearOut(H, i) { const w = H.rm?.[i]; if (!w) return; H.put = (H.put || []).filter(q => { if (q.u !== w.u) return true; give(w.u, q); return false; }); delete H.rm[i]; }
 export function sellOut(H) { for (let i = 0; i < 4; i++) clearOut(H, i); for (const q of H.put || []) if (q.u) give(q.u, q); H.put = (H.put || []).filter(q => !q.u); if (H.sh) { const s = G.safe ||= { coins: 0, items: [] }; s.coins += H.sh.coins; s.items.push(...H.sh.items); H.sh = null; } }
+// everything on the shared shelf goes to the safe in the lair. If there is no other home, so does the private safe
+export function moveShelf(H, all) { const s = G.safe ||= { coins: 0, items: [] }, n = H.sh && (H.sh.coins || H.sh.items.length); for (const b of [H.sh, all ? G.hsafe : null]) if (b) { s.coins += b.coins; s.items.push(...b.items); b.coins = 0; b.items = []; } return !!n; }
 export function homeAsk(p, o) { // a roommate wants something
   const H = mineH(), u = p.s.u; if (!u || !o || typeof o !== 'object') return null; if (o.o === 'b') { const L = G.backs?.[u] || [], q = L.splice(0, 6); if (!L.length && G.backs) delete G.backs[u]; save(); return q; } if (!H) return null; const i = roomOf(H, u); if (i < 0) return null;
   if (o.o === 'v') return applyTo(shelf(H), o.q, 60); if (o.o === 's') { if (!Object.hasOwn(pieces(), String(o.k))) return null; (G.decoS ||= []).push({ k: String(o.k), c: int(o.c, 0, HUES.length - 1) }); save(); return 1; }
@@ -65,12 +68,12 @@ export function flatSeen(p, H) {
   if (!F) { if (Object.keys(L).length > 5) return; L[u] = { n: p.s.n, r: i, H, q: [] }; SFX.win(); burst(P.x, P.y + 2, P.z, 60, ['#ffd23f', '#ff8fb4', '#8fdcf2'], .16, 6, 6); banner('You got a room!', `${p.s.n} gave you ${AREA[i].n.toLowerCase()} in the Ratz-Curlton. Decorate it any way you like.`, 5200); } else { if (F.r !== i) toast(`Your room is now ${AREA[i].n.toLowerCase()}.`); F.n = p.s.n; F.r = i; if (!F.q.length) F.H = H; } save();
 }
 export const snap = u => G.flats?.[u] ? { v: '~', H: Object.assign(G.flats[u].H, { own: u }) } : null, anyFlat = () => { const u = Object.keys(G.flats || {})[0]; return u ? { u, n: G.flats[u].n } : null; };
-export const flatOut = () => { const o = { u: pid() }, H = mineH(), us = new Set([...crew.peers.values()].map(p => p.s.u)); if (H?.rm && Object.values(H.rm).some(w => w && us.has(w.u))) { const s = shelf(H); o.hq = [s.coins, ...s.items]; } const b = Object.keys(G.backs || {}).filter(u => us.has(u)); if (b.length) o.bk = b.slice(0, 6); return o; };
+export const flatOut = () => { const o = { u: pid() }, H = mineH(), us = new Set([...crew.peers.values()].map(p => p.s.u)); if (H?.rm && Object.values(H.rm).some(w => w && us.has(w.u))) { const s = shelf(H); o.hq = [s.coins, ...s.items]; } const b = Object.keys(G.backs || {}).filter(u => us.has(u)); o.bk = b.slice(0, 6); return o; };
 export const flatClean = (q, FOOD) => ({ u: word(q.u), hq: Array.isArray(q.hq) ? { coins: int(q.hq[0], 0, 1e9), items: q.hq.slice(1, 61).filter(k => Object.hasOwn(FOOD, String(k))) } : null, bk: Array.isArray(q.bk) ? q.bk.slice(0, 6).map(word) : [] });
 let next = 0, busy = 0, js = ''; const gone = {};
 export function flatTick() {
   const t = performance.now(); if (t < next) return; next = t + 400; if (!crew.net) return; const L = G.flats || {}; { const v = hostP(hostU()), k = JSON.stringify(v?.s.hq || 0); if (k !== js) { js = k; onSafe(); } }
-  for (const p of crew.peers.values()) { const F = L[p.s.u]; if (F && !p.s.hs?.[ID]) { gone[p.s.u] ||= t; if (t - gone[p.s.u] > 5000) { delete L[p.s.u]; delete gone[p.s.u]; toast(`${p.s.n} sold the penthouse. You need a new room.`); save(); } } else delete gone[p.s.u]; if (busy) continue;
+  for (const p of crew.peers.values()) { const F = L[p.s.u]; if (F && !p.s.hs?.[ID]) { gone[p.s.u] ||= t; if (t - gone[p.s.u] > 5000) { delete L[p.s.u]; delete gone[p.s.u]; toast(`${p.s.n} does not have the penthouse right now, so your room is gone too.`); if (G.sky && !P.in && !mineH() && !Object.keys(L).length) putOut(); save(); } } else delete gone[p.s.u]; if (busy) continue;
     if (p.s.bk.includes(pid())) { busy = 1; askHome(p.id, { o: 'b' }).then(q => { busy = 0; next = performance.now() + 1500; if (!Array.isArray(q)) return; const A = pieces(), K = q.filter(q => q && Object.hasOwn(A, String(q.k))).slice(0, 6); for (const q of K) (G.decoS ||= []).push({ k: q.k, c: int(q.c, 0, HUES.length - 1) }); if (K.length) toast(`${K.length} of your things came back from ${p.s.n}'s place. They are in your furniture.`); save(); }); }
     else if (F?.q.length) { busy = 1; const o = F.q[0]; askHome(p.id, o).then(r => { busy = 0; if (r === null && (F.miss = (F.miss || 0) + 1) < 3) return; F.miss = 0; F.q.shift(); if (!F.q.length) toast(`${p.s.n} has seen what you did with your room.`); save(); }); } }
 }
