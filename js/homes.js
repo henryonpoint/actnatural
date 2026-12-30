@@ -14,6 +14,7 @@ import { openDecor, placeAll } from './decor.js';
 import { guardActs } from './pets.js';
 import { hereR, reSky, isSky, ratzLobby } from './ratz.js';
 import { NM } from './tippy.js';
+import { sellOut } from './flat.js';
 import { inGarage } from './skygar.js';
 import { leaveGarage } from './dealer.js';
 import { homeAt, arrive, doorbell, wins, ownerOf } from './visit.js';
@@ -38,9 +39,9 @@ export function furnish(id) {
 // nothing about a house happens by accident: both buying and selling ask first
 export function sellHome(id) {
   const H = id === 'mine' ? G.home : owned(id); if (!H || id === 'mine' && !H.own) return; const n = id === 'mine' ? 'your apartment' : PROPS[id].n, back = (id === 'mine' ? 250 : id === 'super' ? H.pd || 5000 : PROPS[id].c) + (id === 'mine' ? 0 : H.f.reduce((a, k) => a + (FURN2[k]?.[1] || 0), 0)), put = H.put || [], last = Object.keys(G.homes || {}).filter(k => k !== id && PROPS[k]).length + (id !== 'mine' && G.home?.own ? 1 : 0) === 0, box = G.hsafe, pet = (G.pets || []).filter(a => a.at === id);
-  const keep = [put.length && 'Your furniture goes into storage.', last && box && (box.coins || box.items.length) && 'Everything in your private safe comes with you.', id === 'super' && G.garage?.some(o => o.sec) && 'The secret car stays with the penthouse.', pet.length && `${pet.map(a => a.name).join(' and ')} moves back to the lair.`].filter(Boolean).join(' ');
+  const keep = [put.length && 'Your furniture goes into storage.', last && box && (box.coins || box.items.length) && 'Everything in your private safe comes with you.', id === 'super' && G.garage?.some(o => o.sec) && 'The secret car stays with the penthouse.', id === 'super' && Object.values(H.rm || {}).some(Boolean) && 'Everybody who lives with you has to move out.', id === 'super' && H.sh && (H.sh.coins || H.sh.items.length) && 'What is on the shared shelf goes to your safe in the lair.', pet.length && `${pet.map(a => a.name).join(' and ')} moves back to the lair.`].filter(Boolean).join(' ');
   choices('Are you sure?', `You are about to sell ${n}. You get all $${back} back. ${keep}`, [['No, keep it', () => { SFX.ui(); toast('Phew. The house is still yours.'); }], [`Yes, sell it for $${back}`, () => {
-    for (const q of put) (G.decoS ||= []).push({ k: q.k, c: q.c }); for (const a of pet) delete a.at; if (last && box) { G.coins += box.coins; const s = G.safe ||= { coins: 0, items: [] }; s.items.push(...box.items); box.coins = 0; box.items = []; } if (id === 'mine') G.home = { own: 0, f: [] }; else { delete G.homes[id]; if (id === 'super') leaveGarage(inGarage); } G.coins += back; SFX.coin(); burst(P.x, P.y + 2, P.z, 40, ['#6fe04a', '#ffd23f', '#fff'], .14, 5, 5); banner('Sold!', `${n[0].toUpperCase() + n.slice(1)} is on the market again. +$${back}`, 3400); saleSigns(); save(); arrive(hereR().door); redo();
+    if (id === 'super') sellOut(H); for (const q of H.put || []) (G.decoS ||= []).push({ k: q.k, c: q.c }); for (const a of pet) delete a.at; if (last && box) { G.coins += box.coins; const s = G.safe ||= { coins: 0, items: [] }; s.items.push(...box.items); box.coins = 0; box.items = []; } if (id === 'mine') G.home = { own: 0, f: [] }; else { delete G.homes[id]; if (id === 'super') leaveGarage(inGarage); } G.coins += back; SFX.coin(); burst(P.x, P.y + 2, P.z, 40, ['#6fe04a', '#ffd23f', '#fff'], .14, 5, 5); banner('Sold!', `${n[0].toUpperCase() + n.slice(1)} is on the market again. +$${back}`, 3400); saleSigns(); save(); arrive(hereR().door); redo();
   }, `You can always buy it again for $${id === 'mine' ? 250 : PROPS[id].c}`]]);
 }
 export const sureBuy = (n, c, go) => { if (G.coins < c) { go(); return; } choices('Are you sure?', `${n} costs $${c}. You have $${G.coins}.`, [[`Yes, buy it for $${c}`, go], ['No, just looking', () => SFX.ui()]]); };
