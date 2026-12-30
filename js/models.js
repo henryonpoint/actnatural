@@ -1,4 +1,5 @@
 // Characters and vehicles. Each one is sculpted as a single blended skin (see toon.js). Forward is +z.
+import { mantaGeo } from './mantageo.js';
 import { MORE, shape } from './newcars.js';
 import { strike } from './poses.js';
 import * as THREE from 'three';
@@ -107,6 +108,7 @@ function ship(type, S) {
 }
 const bodyCache = {};
 function carGeo(type) {
+  if (type === 'manta') return bodyCache[type] ||= mantaGeo();
   if (bodyCache[type]) return bodyCache[type]; if (type === 'kart') return bodyCache[type] = kartGeo(); const S = CARS[type], { L, W, hb, hr, wr } = S, hw = W / 2, hl = L / 2, wz = S.wz || L * .31, g = .3, T = [], E = [], X = new Geo(), GL = '#23405c', cr = '#fff6e6'; let P, h = .05;
   if (S.own) { const r = shape(type, S, { rb, el, rc, cy, to, mir }); return bodyCache[type] = [sculpt([r.P]), sculpt(r.T), r.E.length ? sculpt(r.E) : new THREE.BufferGeometry()]; }
   let F = null, FP = null; if (['boat', 'sailboat', 'schooner', 'yacht'].includes(type)) return bodyCache[type] = ship(type, S); const CH = '#d5dbe4', BK = '#2b2d35';

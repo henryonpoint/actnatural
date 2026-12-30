@@ -1,5 +1,6 @@
 // The countryside west of the city: its roads and the shape of the land, worked out once as a height grid.
 import { landAt, gridH, snowW } from './lands.js';
+import './wongland.js';
 export const LAND = { x0: -924, x1: -312, z0: -444, z1: 444, s: 4 };
 export const ROADS = [
   { w: 9, p: [[-318, -64], [-350, -64], [-420, -64], [-490, -64], [-550, -44], [-592, 6], [-588, 62], [-540, 100], [-480, 108], [-410, 92], [-360, 64], [-318, 64]] },   // the big loop

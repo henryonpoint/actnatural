@@ -22,6 +22,7 @@ export function countryDrive(c, dt) {
   c.h += clamp(dh, -1.9 * dt, 1.9 * dt) * min(1, c.v / 3); c.st = clamp(dh * 2, -1, 1); c.vx = sin(c.h) * c.v; c.vz = cos(c.h) * c.v; c.x += c.vx * dt; c.z += c.vz * dt; c.y = damp(c.y, landH(c.x, c.z), 25, dt); tilt(c, dt); c.roll = damp(c.roll, 0, 5, dt); c.pitch = 0;
 }
 export function tilt(c, dt) { // lean a vehicle to match the hill under it; returns how steep it is ahead
+  if (c.x < -468 && c.z > 500 && c.y < landH(c.x, c.z) - 3) { c.rp = damp(c.rp, 0, 10, dt); c.tz = damp(c.tz || 0, 0, 10, dt); return 0; } /* that hill is over you */
   const f = sin(c.h), k = cos(c.h), a = 1.6, s = (landH(c.x + f * a, c.z + k * a) - landH(c.x - f * a, c.z - k * a)) / 3.2, r = (landH(c.x + k, c.z - f) - landH(c.x - k, c.z + f)) / 2; c.rp = damp(c.rp, -Math.atan(s), 10, dt); c.tz = damp(c.tz || 0, Math.atan(r), 10, dt); return s;
 }
 export function countryPed(any, ahead) { for (let t = 0; t < 14; t++) { const n = PK(roadPts); if (n.r === 3 || !n.nb.length) continue; const D = hypot(n.x - P.x, n.z - P.z); if (D > 85 || D < (any ? 7 : 26) || (!any && D < 55 && ahead(n.x, n.z))) continue; const s = PK([-1, 1]), b = PK(n.nb), [x, z] = lane(b, n, s * 5.6), o = crowd.add({ x, z, y: landH(x, z) }); if (o) { Object.assign(o, { rd: b, pr: n, sd: -s }); [o.tx, o.tz] = lane(n, b, -s * 5.6); o.h = atan2(o.tx - x, o.tz - z); } return o; } }

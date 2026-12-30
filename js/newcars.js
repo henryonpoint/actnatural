@@ -7,6 +7,7 @@ export const MORE = {
   jeep: { n: 'Mud Pie', L: 4, W: 2.06, hb: 1.3, hr: 2.1, zc: -.3, cl: 1.6, top: 34, acc: 19, grip: 9, wr: .58, own: 1, seat: [.62, -.12], cols: ['#5b8f3f', '#e8792a', '#c9a35a', '#2f7fbf', '#ffd23f'] },
   formula: { n: 'Fast Noodle', L: 4.8, W: 2.04, hb: .66, hr: 1.1, zc: -.3, cl: 1, top: 70, acc: 42, grip: 14.5, wr: .47, own: 1, seat: [-.02, -.12], snd: 2.3, cols: ['#ff3d2e', '#1f5ad8', '#ff8a1f', '#23a86a', '#f4f4f0'] },
   ratzo: { n: 'Ratzatti Royale', L: 4.7, W: 2.2, hb: .86, hr: 1.27, zc: -.2, cl: 2, top: 120, acc: 96, grip: 16, flat: 1, wr: .47, own: 1, sec: 1, snd: 1.25, cols: ['#1b2f86'] }, // nobody sells this one
+  manta: { n: 'The Midnight Manta', L: 6.2, W: 2.7, hb: 1.02, hr: 1.64, zc: .28, cl: 2.2, top: 104, acc: 82, grip: 16, wr: .47, own: 1, wong: 1, seat: [.08, .05], cam: 10, snd: 1.1, cols: ['#1a2358'] }, // js/manta.js has the rest of it. Nobody sells this one either
   buggy: { n: 'Moon Buggy', L: 3.5, W: 2.2, hb: .95, hr: 1.05, zc: -.2, cl: 1, top: 30, acc: 17, grip: 6.4, wr: .54, own: 1, seat: [.42, -.3], snd: 1.5, cols: ['#ff7a1a', '#f4f4f0', '#ffc53d', '#8a4bff'] }
 };
 const GL = '#23405c', SK = '#8fd0ee', BK = '#2b2d35', CH = '#d5dbe4', LT = '#fffbe0', RD = '#ff3b30', DG = '#1d1f27', GD = '#ffc53d', { cos, sin, PI } = Math;

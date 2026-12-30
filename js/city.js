@@ -3,6 +3,7 @@ import { buildCourts } from './courtgeo.js';
 import { snowify } from './snow.js';
 import * as THREE from 'three';
 import { toon, sculpt, rc, el } from './toon.js';
+import { under } from './wongland.js';
 import { landH } from './terrain.js';
 import { inCaveBox, floorH } from './cavern.js';
 import { inDenBox, denFloor } from './denmap.js';
@@ -69,7 +70,7 @@ export function baseH(x, z) {
 }
 // height of whatever you'd be standing on at x,z if your feet are at y
 export function groundH(x, z, y, step = .45, info) {
-  let h = baseH(x, z);
+  let h = baseH(x, z); if (x < -468 && x > -640 && z > 500 && z < 678) { const c = under(x, z, y, h); if (c !== null) h = c; } /* Wong Island is hollow */
   grid.near(x, z, .1, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + step && b.y1 > h) { h = b.y1; if (info) info.b = b; } });
   for (const r of ramps) {
     const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > (r.R || 120)) continue;
