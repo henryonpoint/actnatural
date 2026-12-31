@@ -21,8 +21,8 @@ import { hatch, trampoline, EXIT } from './prank.js';
 import { collection } from './art.js';
 import { mgrLobby } from './manager.js';
 import { garageShell, garageFill, liftActs, GD } from './skygar.js';
-const { sin, cos, PI, min, max, abs, hypot, round, atan2 } = Math, W = '#fff4e0', WH = '#ffffff', DK = '#2a2438', GO = '#e8b23a', RED = '#a8233f', CR = '#fff0d8', STEP = 12, HS = [9.4, 8.2, 8.2, 5.4, 13, 19, 6.8]; // how tall each floor is. All of them are for showing off
-export const CX = 32, HALF = 24, HD = 17, ZB = -5, BASE = 92, YS = [BASE, BASE + 9.4, BASE + 17.6, BASE - 5.95, 26.14, 1.2, 32.34], OZ = [-20, -20 - STEP, -20 - 2 * STEP, -32, 652, 644, 652], CXS = [32, 32, 32, 32, -470, -518, -470], DEEP = [HD, HD, HD, GD], BACK = [41, 29, HD, GD]; // behind the first two floors there is more than the agent tells you
+const { sin, cos, PI, min, max, abs, hypot, round, atan2 } = Math, W = '#fff4e0', WH = '#ffffff', DK = '#2a2438', GO = '#e8b23a', RED = '#a8233f', CR = '#fff0d8', STEP = 12, HS = [9.4, 8.2, 8.2, 5.4, 20.6, 19, 10.4, 6.2]; // how tall each floor is. All of them are for showing off
+export const CX = 32, HALF = 24, HD = 17, ZB = -5, BASE = 92, YS = [BASE, BASE + 9.4, BASE + 17.6, BASE - 5.95, 26.14, 1.2, 36.14, 46.64], OZ = [-20, -20 - STEP, -20 - 2 * STEP, -32, 652, 644, 652, 652], CXS = [32, 32, 32, 32, -470, -518, -470, -470], DEEP = [HD, HD, HD, GD], BACK = [41, 29, HD, GD]; // behind the first two floors there is more than the agent tells you
 // openings in each floor: the big stairs, and one golden pole
 export const HOLES = [[[-7.38, -6.02, 34.32, 35.68]], [[3.2, 12.3, 1.5, 5], [12.3, 17.1, -4, 5], [-7.38, -6.02, 22.32, 23.68]], [[4, 16.7, -1.5, 4.95], [-7.38, -6.02, 10.32, 11.68]]], STAIRS = [[[12.2, 17.2, 5.4, 13.4], [2.6, 17.2, 13.4, 17]], [[3.6, 16.8, 9.8, 17]]]; // each floor steps back twelve meters, so every balcony is open to the sky
 // inside a floor, x and z are its own: the balcony is toward minus z. Outside, that is south, over the park
@@ -32,7 +32,7 @@ const lift = { value: .3 }; let M = null; // rooms keep their own light, day and
 const mt = () => M ||= { in: toon({ vertexColors: true }, s => { s.uniforms.uLift = lift; s.fragmentShader = 'uniform float uLift;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * uLift;\n#include <opaque_fragment>'); }), st: marble(lift), glass: new THREE.MeshBasicMaterial({ color: '#bfeaff', transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide }) };
 const cyl = (r, h, r2 = r, s = 20) => new THREE.CylinderGeometry(r2, r, h, s).translate(0, h / 2, 0);
 /* ---------- the kit: the same building blocks the rooms use, but at the top of a real tower ---------- */
-export { sign as skySign };
+export { sign as skySign }; export const roomMat = () => mt().in;
 export function kit(k, door, solid) {
   const g = new THREE.Group(), a = new Geo(), n = new Geo(), gl = new Geo(), st = new Geo(), y0 = YS[k]; g.position.set(CXS[k] + RX, y0, OZ[k]); g.rotation.y = PI; const boxes = [], add = (x, z, w, d, a0, a1, o) => { const [p, q] = toW(k, x, z), b = addBox(p, q, w, d, y0 + a0, y0 + a1, o); boxes.push(b); return b; };
   const R = { sky: 1, k, y: y0, door, fl: k + 1, fn: k === 5 ? 'The Manta Cave' : k > 3 ? 'Wong Mansion' : k === 3 ? 'The Sky Garage' : 'Penthouse ' + (k + 1), ht: HS[k], name: k > 3 ? 'Wong Mansion' : 'the Ratz-Curlton penthouse', kind: 'prop', g, acts: [], npcs: [], tick: [], W: 48, D: 34, bx: [], walls: [], gaps: [], paths: [], rug: [], desks: [], chairs: [], loos: [], mx: 1, boxes, pal: door ? skyPal(door) : [] };

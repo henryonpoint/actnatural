@@ -386,7 +386,7 @@ function walk(dt) {
     if (P.y > top - .45) { if (abs(a) < hl && abs(b) < hw) { cg = max(cg, top); if (P.on) { P.x += c.vx * dt; P.z += c.vz * dt; } } continue; }
     const pa = hl + .35 - abs(a), pb = hw + .35 - abs(b); if (pa < pb) { const s = a < 0 ? -1 : 1; P.x += f * s * pa; P.z += q * s * pa; } else { const s = b < 0 ? -1 : 1; P.x += q * s * pb; P.z -= f * s * pb; } if (hypot(c.vx, c.vz) > 5 && P.stun <= 0) { Object.assign(P, { stun: .8, vx: c.vx * 1.1, vz: c.vz * 1.1, vy: 6, on: false }); SFX.slap(); G.shake = .3; }
   } P.stun -= dt;
-  info.b = null; info.ramp = null; const g = max(cg, groundH(P.x, P.z, P.y, P.on ? .5 : .3, info)), wtr = skyPool()?.y ?? WATER, deep = g < wtr - .5 && (!P.in || wtr !== WATER); P.sw = (P.sw || 0) - dt; P.glide = false;
+  info.b = null; info.ramp = null; const g = max(cg, groundH(P.x, P.z, P.y, P.on ? G.steps ? .95 : .5 : .3, info)), wtr = skyPool()?.y ?? WATER, deep = g < wtr - .5 && (!P.in || wtr !== WATER); P.sw = (P.sw || 0) - dt; P.glide = false;
   if (P.swim) { P.y = damp(P.y, wtr - .55 + sin(G.t * 2) * .06, 6, dt); P.vy = 0; if (!deep) { P.swim = false; P.on = true; P.y = max(P.y, g); } if (P.mv && random() < dt * 14) puff(P.x, wtr, P.z, '#e8fbff', .22); }
   else if (P.on) { if (g < P.y - .5 || deep && cg < -90 && P.y < wtr - .9) P.on = false; else { P.y = damp(P.y, g, 22, dt); P.vy = 0; } }
   if (!P.on && !P.swim) {

@@ -31,7 +31,7 @@ export function arcade(S, o) {
     for (const v of [-1, 1]) { const k = new THREE.TorusGeometry(w / 2 + .07, .07, 6, 26, PI); if (!X) k.rotateY(PI / 2); S.a.add(k, S.ox + (X ? c : at + v * hw), y + s, X ? at + v * hw : c, tr); for (const e of [-1, 1]) box(S.a, c + e * (w / 2 + .07), y0 || .5, v * hw, .12, s - (y0 || .5), .12, tr); box(S.st, c, s + w / 2 - .12, v * (hw + .02), .4, .62, .16, base); }
     sol(c - w / 2, c + w / 2, s + w / 2 - .1, h); if (y0) { sol(c - w / 2, c + w / 2, 0, y0); box(S.st, c, y0 - .14, 0, w + .5, .16, t + .3, base); }
     if (gl) { const e = new THREE.Shape(); e.moveTo(c - w / 2, y0 + .02); e.lineTo(c + w / 2, y0 + .02); e.lineTo(c + w / 2, s); e.absarc(c, s, w / 2, 0, PI, false); e.closePath(); const k = new THREE.ShapeGeometry(e, 14).translate(0, y, 0); if (!X) k.rotateY(-PI / 2); S.gl.add(k, S.ox + (X ? 0 : at), 0, X ? at : 0, '#ffffff'); sol(c - w / 2, c + w / 2, y0, s + w / 2, 1);
-      box(S.a, c, y0, 0, w, .1, .16, WH); box(S.a, c, s - .05, 0, w, .1, .14, WH); for (const u of w > 3 ? [-w / 6, w / 6] : [0]) box(S.a, c + u, y0, 0, .09, s - y0 + (w > 3 ? w * .46 : w / 2), .14, WH); if (s - y0 > 3) box(S.a, c, y0 + (s - y0) * .5, 0, w, .08, .12, WH); }
+      box(S.a, c, y0, 0, w, .1, .16, WH); box(S.a, c, s - .05, 0, w, .1, .14, WH); for (const u of w > 3 ? [-w / 6, w / 6] : [0]) box(S.a, c + u, y0, 0, .09, s - y0 + (w > 3 ? w * .46 : w / 2), .14, WH); if (S.k > 3 && s - y0 > 3) { for (let i = 1; i < (s - y0) / 1.7; i++) box(S.a, c, y0 + i * 1.7, 0, w, .08, .12, WH); } else if (s - y0 > 3) box(S.a, c, y0 + (s - y0) * .5, 0, w, .08, .12, WH); }
   }
 }
 export function column(S, x, z, h, r = .42, col = '#f7f0e2', solid = 1) {
